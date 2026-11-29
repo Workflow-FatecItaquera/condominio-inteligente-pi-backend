@@ -49,6 +49,7 @@ class SecurityConfiguration(
                 authorize("/swagger-ui.html", permitAll)
                 authorize("/swagger-ui/**", permitAll)
                 authorize("/v3/api-docs/**", permitAll)
+                authorize("/error", permitAll)
 
                 authorize("/auth/**", permitAll)
                 authorize("/public/**", permitAll)
