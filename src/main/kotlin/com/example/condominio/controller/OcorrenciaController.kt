@@ -1,5 +1,10 @@
 package com.example.condominio.controller
 
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
 import com.example.condominio.dto.OcorrenciaDTORequest
 import com.example.condominio.dto.OcorrenciaDTOResponse
 import com.example.condominio.mapper.OcorrenciaMapper
@@ -9,17 +14,31 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
 @RestController
+@Tag(name = "Ocorrências", description = "Registro e acompanhamento de ocorrências")
+@SecurityRequirement(name = "bearerAuth")
+@ApiResponses(
+    ApiResponse(responseCode = "403", description = "Sem token JWT válido ou papel do usuário sem permissão para este endpoint")
+)
 @RequestMapping("/api/ocorrencias")
 class OcorrenciaController(
     private val service: OcorrenciaService,
     private val mapper: OcorrenciaMapper
 ) {
 
+    @Operation(summary = "Lista ocorrências", description = "Retorna todos os registros de ocorrências.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Lista de ocorrências")
+    )
     @GetMapping
     fun lerTodos(): List<OcorrenciaDTOResponse> {
         return service.lerTodos().map { mapper.toResponse(it) }
     }
 
+    @Operation(summary = "Busca ocorrência por id", description = "Retorna a ocorrência com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Ocorrência encontrada"),
+        ApiResponse(responseCode = "404", description = "Ocorrência não encontrada")
+    )
     @GetMapping("/{id}")
     fun lerPorId(@PathVariable("id") id: Long): ResponseEntity<OcorrenciaDTOResponse> {
         val ocorrencia = service.lerPorId(id)
@@ -27,6 +46,11 @@ class OcorrenciaController(
         return ResponseEntity.ok(mapper.toResponse(ocorrencia))
     }
 
+    @Operation(summary = "Busca ocorrências por categoria", description = "Retorna ocorrências que correspondem ao categoria informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Registros encontrados"),
+        ApiResponse(responseCode = "404", description = "Nenhum registro encontrado")
+    )
     @GetMapping("/busca/{categoria}")
     fun buscaPorCategoria(
         @PathVariable("categoria") categoria: String
@@ -45,6 +69,12 @@ class OcorrenciaController(
         return ResponseEntity.ok(resposta)
     }
 
+    @Operation(summary = "Cadastra nova ocorrência", description = "Cria uma ocorrência a partir dos dados enviados.")
+    @ApiResponses(
+        ApiResponse(responseCode = "201", description = "Ocorrência cadastrada"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos (campos obrigatórios ou formato)"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao salvar")
+    )
     @PostMapping
     fun cadastrar(@Valid @RequestBody ocorrenciaDto: OcorrenciaDTORequest): ResponseEntity<String> {
         return try {
@@ -55,6 +85,13 @@ class OcorrenciaController(
         }
     }
 
+    @Operation(summary = "Atualiza ocorrência", description = "Atualiza os dados da ocorrência com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Ocorrência atualizada"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos"),
+        ApiResponse(responseCode = "404", description = "Ocorrência não encontrada"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao atualizar")
+    )
     @PutMapping("/{id}")
     fun atualizar(
         @PathVariable("id") id: Long,
@@ -71,6 +108,12 @@ class OcorrenciaController(
         }
     }
 
+    @Operation(summary = "Remove ocorrência", description = "Remove a ocorrência com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Ocorrência removida"),
+        ApiResponse(responseCode = "404", description = "Ocorrência não encontrada"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao remover")
+    )
     @DeleteMapping("/{id}")
     fun apagar(@PathVariable("id") id: Long): ResponseEntity<String> {
         return try {

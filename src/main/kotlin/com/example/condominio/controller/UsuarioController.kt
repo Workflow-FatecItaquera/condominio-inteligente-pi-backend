@@ -1,5 +1,10 @@
 package com.example.condominio.controller
 
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
 import com.example.condominio.dto.UsuarioDTORequest
 import com.example.condominio.dto.UsuarioDTOResponse
 import com.example.condominio.dto.UsuarioPapelDTO
@@ -10,17 +15,31 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
 @RestController
+@Tag(name = "Usuários", description = "Gerenciamento de usuários e seus papéis")
+@SecurityRequirement(name = "bearerAuth")
+@ApiResponses(
+    ApiResponse(responseCode = "403", description = "Sem token JWT válido ou papel do usuário sem permissão para este endpoint")
+)
 @RequestMapping("/api/usuarios")
 class UsuarioController(
     private val service: UsuarioService,
     private val mapper: UsuarioMapper
 ) {
 
+    @Operation(summary = "Lista usuários", description = "Retorna todos os registros de usuários.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Lista de usuários")
+    )
     @GetMapping
     fun lerTodos(): List<UsuarioDTOResponse> {
         return service.lerTodos().map { mapper.toResponse(it) }
     }
 
+    @Operation(summary = "Busca usuário por id", description = "Retorna o usuário com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Usuário encontrado"),
+        ApiResponse(responseCode = "404", description = "Usuário não encontrado")
+    )
     @GetMapping("/{id}")
     fun lerPorId(@PathVariable("id") id: Long): ResponseEntity<UsuarioDTOResponse> {
         val usuario = service.lerPorId(id)
@@ -28,6 +47,11 @@ class UsuarioController(
         return ResponseEntity.ok(mapper.toResponse(usuario))
     }
 
+    @Operation(summary = "Busca usuários por nome", description = "Retorna usuários que correspondem ao nome informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Registros encontrados"),
+        ApiResponse(responseCode = "404", description = "Nenhum registro encontrado")
+    )
     @GetMapping("/busca/{nome}")
     fun lerPorNome(@PathVariable("nome") nome: String): ResponseEntity<List<UsuarioDTOResponse>> {
         val usuario = service.lerPorNome(nome)
@@ -45,6 +69,13 @@ class UsuarioController(
 
     // o Post de usuario é o registro em AuthController.
 
+    @Operation(summary = "Atualiza usuário", description = "Atualiza os dados do usuário com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Usuário atualizado"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos"),
+        ApiResponse(responseCode = "404", description = "Usuário não encontrado"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao atualizar")
+    )
     @PutMapping("/{id}")
     fun atualizar(
         @PathVariable("id") id: Long,
@@ -61,6 +92,12 @@ class UsuarioController(
         }
     }
 
+    @Operation(summary = "Altera o papel do usuário", description = "Define o papel (MORADOR, PORTARIA, SINDICO ou ADMIN). Somente ADMIN.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Papel alterado"),
+        ApiResponse(responseCode = "400", description = "Papel inválido"),
+        ApiResponse(responseCode = "404", description = "Usuário não encontrado")
+    )
     @PutMapping("/{id}/papeis")
     fun alterarPapel(
         @PathVariable("id") id: Long,
@@ -77,6 +114,12 @@ class UsuarioController(
         }
     }
 
+    @Operation(summary = "Remove usuário", description = "Remove o usuário com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Usuário removido"),
+        ApiResponse(responseCode = "404", description = "Usuário não encontrado"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao remover")
+    )
     @DeleteMapping("/{id}")
     fun apagar(@PathVariable("id") id: Long): ResponseEntity<String> {
         return try {

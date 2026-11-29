@@ -89,6 +89,43 @@ Para executar os testes automatizados, utilize:
 
 <br>
 
+## Documentação da API (Swagger / OpenAPI)
+
+A API é documentada com **springdoc-openapi** (OpenAPI 3). Com a aplicação rodando:
+
+| O quê | URL |
+| --- | --- |
+| Swagger UI (testar os endpoints) | `http://localhost:8080/swagger-ui.html` |
+| Contrato OpenAPI em JSON | `http://localhost:8080/v3/api-docs` |
+
+Essas rotas são públicas. Os endpoints `/api/**` exigem JWT.
+
+### Testando pelo Swagger UI
+
+1. Abra o Swagger UI e expanda **Autenticação > `POST /auth/signin`**.
+2. Clique em **Try it out**. O corpo já vem preenchido com o admin inicial (`admin@condominio.com` / `admin123`, valores padrão de `AdminInicial`; use os seus se tiver alterado em `application.properties`) e clique em **Execute**.
+3. Copie o token retornado no corpo da resposta.
+4. Clique em **Authorize** (cadeado), cole o token (sem o prefixo `Bearer`) e confirme.
+5. Execute qualquer endpoint de `/api/**`. O Swagger UI envia o header `Authorization: Bearer <token>` e mostra o status e o corpo da resposta, além do `curl` equivalente.
+
+> Cada operação lista os códigos de resposta possíveis (200, 201, 400, 403, 404, 409, 500) e os DTOs de entrada vêm com exemplos válidos.
+
+### Testes automatizados do Swagger
+
+```sh
+.\gradlew.bat test --tests "com.example.condominio.swagger.*"
+```
+
+`SwaggerOpenApiTests` sobe a aplicação em porta aleatória (H2 em memória) e verifica:
+
+- `/v3/api-docs` e `/swagger-ui/index.html` acessíveis sem token;
+- todos os caminhos dos 11 controllers + `/auth/**` presentes no contrato, com as tags e o esquema `bearerAuth` (JWT);
+- chamadas reais aos controllers: login (200/401), signup (201/409/400), acesso sem token, listagem de todos os recursos como ADMIN (200), CRUD de condomínio e apartamento (201/200/404/400) e bloqueio de MORADOR (403).
+
+Cada requisição e resposta é registrada em `build/swagger-evidencias/chamadas.md`.
+
+<br>
+
 ## Como contribuir
 
 ### Como desenvolver:

@@ -7,6 +7,13 @@ import com.example.condominio.security.JwtUtils
 import com.example.condominio.security.Papeis
 import com.example.condominio.security.UserDetailImplementation
 import com.example.condominio.service.UsuarioService
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.ExampleObject
+import io.swagger.v3.oas.annotations.media.Schema
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -18,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
+@Tag(name = "Autenticação", description = "Login e cadastro de moradores. Endpoints públicos (não exigem token).")
 @RequestMapping("/auth")
 class AuthController(
     private val service: UsuarioService,
@@ -25,6 +33,25 @@ class AuthController(
     private val authenticationManager: AuthenticationManager
 ) {
 
+    @Operation(
+        summary = "Autentica o usuário e gera o token JWT",
+        description = "Recebe e-mail e senha e devolve o token JWT (texto puro). " +
+            "Use o token no botão **Authorize** do Swagger UI para chamar os demais endpoints."
+    )
+    @ApiResponses(
+        ApiResponse(
+            responseCode = "200",
+            description = "Autenticado com sucesso; o corpo é o token JWT",
+            content = [Content(mediaType = "application/json", schema = Schema(type = "string"),
+                examples = [ExampleObject(value = "eyJhbGciOiJIUzI1NiJ9...")])]
+        ),
+        ApiResponse(
+            responseCode = "401",
+            description = "Credenciais inválidas ou usuário desativado",
+            content = [Content(mediaType = "application/json", schema = Schema(type = "string"),
+                examples = [ExampleObject(value = "Credenciais inválidas")])]
+        )
+    )
     @PostMapping("/signin")
     fun login(@RequestBody credenciaisDTO: CredenciaisDTO): ResponseEntity<Any> {
         return try {
@@ -59,6 +86,15 @@ class AuthController(
         }
     }
 
+    @Operation(
+        summary = "Cadastra um novo morador",
+        description = "Cria um usuário com o papel MORADOR. O papel pode ser alterado depois por um ADMIN."
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "201", description = "Usuário cadastrado com sucesso"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos (campos obrigatórios ou formato)"),
+        ApiResponse(responseCode = "409", description = "E-mail ou CPF já cadastrado")
+    )
     @PostMapping("/signup")
     fun register(@Valid @RequestBody usuarioCadastroDTO: UsuarioCadastroDTO): ResponseEntity<String> {
         val usuario = Usuario(

@@ -1,5 +1,10 @@
 package com.example.condominio.controller
 
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
 import com.example.condominio.dto.AreaComumDTORequest
 import com.example.condominio.dto.AreaComumDTOResponse
 import com.example.condominio.mapper.AreaComumMapper
@@ -9,17 +14,31 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
 @RestController
+@Tag(name = "Áreas comuns", description = "Gerenciamento das áreas comuns (salão, churrasqueira, piscina...)")
+@SecurityRequirement(name = "bearerAuth")
+@ApiResponses(
+    ApiResponse(responseCode = "403", description = "Sem token JWT válido ou papel do usuário sem permissão para este endpoint")
+)
 @RequestMapping("/api/areascomuns")
 class AreaComumController(
     private val service: AreaComumService,
     private val mapper: AreaComumMapper
 ) {
 
+    @Operation(summary = "Lista áreas comuns", description = "Retorna todos os registros de áreas comuns.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Lista de áreas comuns")
+    )
     @GetMapping
     fun lerTodos(): List<AreaComumDTOResponse> {
         return service.lerTodos().map { mapper.toResponse(it) }
     }
 
+    @Operation(summary = "Busca área comum por id", description = "Retorna a área comum com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Área comum encontrada"),
+        ApiResponse(responseCode = "404", description = "Área comum não encontrada")
+    )
     @GetMapping("/{id}")
     fun lerPorId(@PathVariable("id") id: Long): ResponseEntity<AreaComumDTOResponse> {
         val areaComum = service.lerPorId(id)
@@ -27,6 +46,12 @@ class AreaComumController(
         return ResponseEntity.ok(mapper.toResponse(areaComum))
     }
 
+    @Operation(summary = "Cadastra nova área comum", description = "Cria uma área comum a partir dos dados enviados.")
+    @ApiResponses(
+        ApiResponse(responseCode = "201", description = "Área comum cadastrada"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos (campos obrigatórios ou formato)"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao salvar")
+    )
     @PostMapping
     fun cadastrar(@Valid @RequestBody areaComumDto: AreaComumDTORequest): ResponseEntity<String> {
         return try {
@@ -37,6 +62,13 @@ class AreaComumController(
         }
     }
 
+    @Operation(summary = "Atualiza área comum", description = "Atualiza os dados da área comum com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Área comum atualizada"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos"),
+        ApiResponse(responseCode = "404", description = "Área comum não encontrada"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao atualizar")
+    )
     @PutMapping("/{id}")
     fun atualizar(
         @PathVariable("id") id: Long,
@@ -53,6 +85,12 @@ class AreaComumController(
         }
     }
 
+    @Operation(summary = "Remove área comum", description = "Remove a área comum com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Área comum removida"),
+        ApiResponse(responseCode = "404", description = "Área comum não encontrada"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao remover")
+    )
     @DeleteMapping("/{id}")
     fun apagar(@PathVariable("id") id: Long): ResponseEntity<String> {
         return try {
@@ -66,6 +104,11 @@ class AreaComumController(
         }
     }
 
+    @Operation(summary = "Busca áreas comuns por nome", description = "Retorna áreas comuns que correspondem ao nome informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Registros encontrados"),
+        ApiResponse(responseCode = "404", description = "Nenhum registro encontrado")
+    )
     @GetMapping("/busca/{nome}")
     fun buscarPorNome(
         @PathVariable("nome") nome: String

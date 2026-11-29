@@ -11,3 +11,11 @@ spring.jpa.show-sql=true
 
 app.jwt.secret=
 app.jwt.expiration=86400000
+
+# Swagger UI / OpenAPI (springdoc)
+springdoc.swagger-ui.path=/swagger-ui.html
+springdoc.api-docs.path=/v3/api-docs
+springdoc.swagger-ui.tags-sorter=alpha
+springdoc.swagger-ui.operations-sorter=method
+springdoc.swagger-ui.display-request-duration=true
+springdoc.swagger-ui.persist-authorization=true

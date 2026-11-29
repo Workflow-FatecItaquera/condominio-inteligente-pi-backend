@@ -1,5 +1,10 @@
 package com.example.condominio.controller
 
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
 import com.example.condominio.dto.DespesaDTORequest
 import com.example.condominio.dto.DespesaDTOResponse
 import com.example.condominio.mapper.DespesaMapper
@@ -9,17 +14,31 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
 @RestController
+@Tag(name = "Despesas", description = "Despesas do condomínio")
+@SecurityRequirement(name = "bearerAuth")
+@ApiResponses(
+    ApiResponse(responseCode = "403", description = "Sem token JWT válido ou papel do usuário sem permissão para este endpoint")
+)
 @RequestMapping("/api/despesas")
 class DespesaController(
     private val service: DespesaService,
     private val mapper: DespesaMapper
 ) {
 
+    @Operation(summary = "Lista despesas", description = "Retorna todos os registros de despesas.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Lista de despesas")
+    )
     @GetMapping
     fun lerTodos(): List<DespesaDTOResponse> {
         return service.lerTodos().map { mapper.toResponse(it) }
     }
 
+    @Operation(summary = "Busca despesa por id", description = "Retorna a despesa com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Despesa encontrada"),
+        ApiResponse(responseCode = "404", description = "Despesa não encontrada")
+    )
     @GetMapping("/{id}")
     fun lerPorId(@PathVariable("id") id: Long): ResponseEntity<DespesaDTOResponse> {
         val despesa = service.lerPorId(id)
@@ -27,6 +46,12 @@ class DespesaController(
         return ResponseEntity.ok(mapper.toResponse(despesa))
     }
 
+    @Operation(summary = "Cadastra nova despesa", description = "Cria uma despesa a partir dos dados enviados.")
+    @ApiResponses(
+        ApiResponse(responseCode = "201", description = "Despesa cadastrada"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos (campos obrigatórios ou formato)"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao salvar")
+    )
     @PostMapping
     fun cadastrar(@Valid @RequestBody despesaDto: DespesaDTORequest): ResponseEntity<String> {
         return try {
@@ -37,6 +62,13 @@ class DespesaController(
         }
     }
 
+    @Operation(summary = "Atualiza despesa", description = "Atualiza os dados da despesa com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Despesa atualizada"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos"),
+        ApiResponse(responseCode = "404", description = "Despesa não encontrada"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao atualizar")
+    )
     @PutMapping("/{id}")
     fun atualizar(
         @PathVariable("id") id: Long,
@@ -53,6 +85,12 @@ class DespesaController(
         }
     }
 
+    @Operation(summary = "Remove despesa", description = "Remove a despesa com o id informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Despesa removida"),
+        ApiResponse(responseCode = "404", description = "Despesa não encontrada"),
+        ApiResponse(responseCode = "500", description = "Erro interno ao remover")
+    )
     @DeleteMapping("/{id}")
     fun apagar(@PathVariable("id") id: Long): ResponseEntity<String> {
         return try {
@@ -66,6 +104,11 @@ class DespesaController(
         }
     }
 
+    @Operation(summary = "Busca despesas por categoria", description = "Retorna despesas que correspondem ao categoria informado.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Registros encontrados"),
+        ApiResponse(responseCode = "404", description = "Nenhum registro encontrado")
+    )
     @GetMapping("/busca/{categoria}")
     fun buscarPorCategoria(
         @PathVariable("categoria") categoria: String

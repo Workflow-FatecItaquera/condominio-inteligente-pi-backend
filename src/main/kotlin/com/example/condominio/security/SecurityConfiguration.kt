@@ -45,6 +45,11 @@ class SecurityConfiguration(
             formLogin { disable() }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
+                // documentação Swagger/OpenAPI (pública)
+                authorize("/swagger-ui.html", permitAll)
+                authorize("/swagger-ui/**", permitAll)
+                authorize("/v3/api-docs/**", permitAll)
+
                 authorize("/auth/**", permitAll)
                 authorize("/public/**", permitAll)
                 authorize("/admin/**", hasRole("ADMIN"))
