@@ -1,6 +1,7 @@
 package com.example.condominio.security
 
 import com.example.condominio.service.UsuarioService
+import jakarta.servlet.DispatcherType
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -14,6 +15,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+import org.springframework.security.web.util.matcher.AndRequestMatcher
+import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatcher
 
 @Configuration
 class SecurityConfiguration(
@@ -42,9 +46,23 @@ class SecurityConfiguration(
     fun filterChain(http: HttpSecurity, jwtAuthenticationFilter: JwtAuthenticationFilter): SecurityFilterChain {
         http {
             csrf { disable() }
+            exceptionHandling {
+                authenticationEntryPoint = org.springframework.security.web.authentication.HttpStatusEntryPoint(
+                    org.springframework.http.HttpStatus.UNAUTHORIZED
+                )
+            }
+            cors { configurationSource = origensDoFrontend() }
             formLogin { disable() }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
+                // Preserva o status original quando o servlet encaminha uma falha para /error.
+                authorize(
+                    AndRequestMatcher(
+                        DispatcherTypeRequestMatcher(DispatcherType.ERROR),
+                        PathPatternRequestMatcher.withDefaults().matcher("/error")
+                    ),
+                    permitAll
+                )
                 authorize("/auth/**", permitAll)
                 authorize("/public/**", permitAll)
                 authorize("/admin/**", hasRole("ADMIN"))
@@ -99,5 +117,18 @@ class SecurityConfiguration(
             addFilterBefore<UsernamePasswordAuthenticationFilter>(jwtAuthenticationFilter)
         }
         return http.build()
+    }
+
+    @Bean
+    fun origensDoFrontend(): org.springframework.web.cors.CorsConfigurationSource {
+        val config = org.springframework.web.cors.CorsConfiguration().apply {
+            allowedOriginPatterns = listOf("http://localhost:[*]", "http://127.0.0.1:[*]")
+            allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS")
+            allowedHeaders = listOf("Authorization", "Content-Type", "Accept")
+        }
+        return org.springframework.web.cors.UrlBasedCorsConfigurationSource().apply {
+            registerCorsConfiguration("/auth/**", config)
+            registerCorsConfiguration("/api/**", config)
+        }
     }
 }

@@ -25,7 +25,7 @@ class AuthController(
     private val authenticationManager: AuthenticationManager
 ) {
 
-    @PostMapping("/signin")
+    @PostMapping("/login", "/signin")
     fun login(@RequestBody credenciaisDTO: CredenciaisDTO): ResponseEntity<Any> {
         return try {
             val authentication = authenticationManager.authenticate(
@@ -59,7 +59,7 @@ class AuthController(
         }
     }
 
-    @PostMapping("/signup")
+    @PostMapping("/register", "/signup")
     fun register(@Valid @RequestBody usuarioCadastroDTO: UsuarioCadastroDTO): ResponseEntity<String> {
         val usuario = Usuario(
             nome = usuarioCadastroDTO.nome,
