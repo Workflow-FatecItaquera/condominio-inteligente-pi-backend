@@ -25,7 +25,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
 
     // Documentação da API (Swagger UI + OpenAPI 3). Linha 3.1.x do springdoc acompanha o Spring Boot 4.1.x
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")

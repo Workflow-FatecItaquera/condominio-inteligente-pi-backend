@@ -52,7 +52,7 @@ class AuthController(
                 examples = [ExampleObject(value = "Credenciais inválidas")])]
         )
     )
-    @PostMapping("/signin")
+    @PostMapping("/login", "/signin")
     fun login(@RequestBody credenciaisDTO: CredenciaisDTO): ResponseEntity<Any> {
         return try {
             val authentication = authenticationManager.authenticate(
@@ -95,7 +95,7 @@ class AuthController(
         ApiResponse(responseCode = "400", description = "Dados inválidos (campos obrigatórios ou formato)"),
         ApiResponse(responseCode = "409", description = "E-mail ou CPF já cadastrado")
     )
-    @PostMapping("/signup")
+    @PostMapping("/register", "/signup")
     fun register(@Valid @RequestBody usuarioCadastroDTO: UsuarioCadastroDTO): ResponseEntity<String> {
         val usuario = Usuario(
             nome = usuarioCadastroDTO.nome,
