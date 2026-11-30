@@ -55,6 +55,11 @@ class SecurityConfiguration(
             formLogin { disable() }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
+                // documentação Swagger/OpenAPI (pública)
+                authorize("/swagger-ui.html", permitAll)
+                authorize("/swagger-ui/**", permitAll)
+                authorize("/v3/api-docs/**", permitAll)
+
                 // Preserva o status original quando o servlet encaminha uma falha para /error.
                 authorize(
                     AndRequestMatcher(
