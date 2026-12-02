@@ -26,10 +26,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
-
-    // Documentação da API (Swagger UI + OpenAPI 3). Linha 3.1.x do springdoc acompanha o Spring Boot 4.1.x
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
-
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
