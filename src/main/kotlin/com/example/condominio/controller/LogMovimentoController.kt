@@ -7,18 +7,18 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
 @RestController
-@RequestMapping("/api/logs-movimento")
+@RequestMapping("/api/dispositivos")
 class LogMovimentoController(
     private val service: LogMovimentoService,
     private val mapper: LogMovimentoMapper
 ) {
 
-    @GetMapping
+    @GetMapping("/logs-movimento")
     fun lerTodos(): List<LogMovimentoDTOResponse> {
         return service.lerTodos().map { mapper.toResponse(it) }
     }
 
-    @GetMapping("/device/{deviceId}")
+    @GetMapping("/{deviceId}")
     fun listarPorDispositivo(@PathVariable("deviceId") deviceId: String): ResponseEntity<List<LogMovimentoDTOResponse>> {
         val resultado = service.listarPorDispositivo(deviceId)
 
@@ -31,5 +31,11 @@ class LogMovimentoController(
         }
 
         return ResponseEntity.ok(resposta)
+    }
+
+    @PostMapping("/{deviceId}/abrir")
+    fun abrirPorta(@PathVariable("deviceId") deviceId: String): ResponseEntity<String> {
+        service.publicarComandoAbertura(deviceId)
+        return ResponseEntity.ok("Comando de abertura enviado com sucesso para o dispositivo: $deviceId")
     }
 }

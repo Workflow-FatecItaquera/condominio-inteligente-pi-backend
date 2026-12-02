@@ -75,4 +75,32 @@ class LogMovimentoService(
     fun listarPorDispositivo(deviceId: String): List<LogMovimento> {
         return repository.findByDeviceIdOrderByTimestampDesc(deviceId)
     }
+
+    fun publicarComandoAbertura(deviceId: String) {
+        try {
+            val publisherId = "condominio-backend-publisher-$deviceId"
+            val publisherClient = MqttClient(brokerUrl, publisherId, org.eclipse.paho.client.mqttv3.persist.MemoryPersistence())
+
+            val options = MqttConnectOptions().apply {
+                isCleanSession = true
+                connectionTimeout = 10
+            }
+
+            publisherClient.connect(options)
+
+            val topicoComando = "condominio/$deviceId/comandos"
+            val payload = "{\"command\":\"OPEN\"}"
+
+            val message = MqttMessage(payload.toByteArray())
+            message.qos = 1
+
+            publisherClient.publish(topicoComando, message)
+            publisherClient.disconnect()
+            publisherClient.close()
+
+            println("Comando OPEN enviado com sucesso via MQTT para o dispositivo: $deviceId")
+        } catch (e: MqttException) {
+            println("Erro ao enviar comando MQTT: ${e.message}")
+        }
+    }
 }
