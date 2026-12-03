@@ -1,0 +1,23 @@
+# Backend com um MySQL de DESENVOLVIMENTO.
+# 1) copie para application-dev.properties (ignorado pelo Git)
+# 2) defina as variáveis de ambiente; nenhum segredo vai neste arquivo
+# 3) .\gradlew.bat bootRun --args="--spring.profiles.active=dev"
+# Use um banco vazio e exclusivo: ddl-auto=update altera o esquema do banco apontado.
+spring.application.name=condominio
+spring.datasource.url=jdbc:mysql://localhost:3306/lumen_dev?createDatabaseIfNotExist=true
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+spring.datasource.username=${LUMEN_DB_USUARIO}
+spring.datasource.password=${LUMEN_DB_SENHA}
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+
+# pelo menos 32 caracteres
+app.jwt.secret=${LUMEN_JWT_SEGREDO}
+app.jwt.expiration=86400000
+app.admin.senha=${LUMEN_ADMIN_SENHA}
+
+# Sem conexão com o broker MQTT. Ligue somente para testar com hardware, com autorização.
+app.mqtt.enabled=false
+
+springdoc.swagger-ui.path=/swagger-ui.html
+springdoc.api-docs.path=/v3/api-docs

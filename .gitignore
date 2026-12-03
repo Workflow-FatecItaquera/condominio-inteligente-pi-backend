@@ -41,3 +41,10 @@ out/
 
 ## Environment
 src/main/resources/application.properties
+
+# Configuracoes privadas e bancos locais
+src/main/resources/application-*.properties
+.env
+.env.*
+dados-demo/
+*.mv.db
