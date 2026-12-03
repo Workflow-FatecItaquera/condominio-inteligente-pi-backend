@@ -96,6 +96,8 @@ class SecurityConfiguration(
                 // Rotas aninhadas dos módulos: o vínculo é exigido pelo CondominioMembroInterceptor
                 // e a permissão específica pelo serviço de cada módulo.
                 authorize("/api/condominios/*/*/**", authenticated)
+                // cadastro autônomo: quem cria vira síndico de um condomínio pendente de verificação
+                authorize(HttpMethod.POST, "/api/condominios", authenticated)
                 authorize(HttpMethod.GET, "/api/condominios/**", authenticated)
                 authorize(HttpMethod.PUT, "/api/condominios/**", hasAnyRole("SINDICO", "ADMIN"))
                 authorize("/api/condominios/**", hasRole("ADMIN"))

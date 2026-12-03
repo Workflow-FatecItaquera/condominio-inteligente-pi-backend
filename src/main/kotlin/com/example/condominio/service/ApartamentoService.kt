@@ -2,6 +2,7 @@ package com.example.condominio.service
 
 import com.example.condominio.model.Apartamento
 import com.example.condominio.repository.ApartamentoRepository
+import com.example.condominio.repository.VinculoApartamentoRepository
 import com.example.condominio.security.Permissao.GERENCIAR_UNIDADES
 import com.example.condominio.security.Permissao.VER_CONDOMINIO
 import com.example.condominio.security.conflito
@@ -12,7 +13,8 @@ import java.time.Instant
 @Service
 class ApartamentoService(
     private val repository: ApartamentoRepository,
-    private val autorizacao: AutorizacaoCondominioService
+    private val autorizacao: AutorizacaoCondominioService,
+    private val ocupacoes: VinculoApartamentoRepository
 ) {
 
     fun lerTodos(): List<Apartamento> {
@@ -45,6 +47,9 @@ class ApartamentoService(
     fun apagar(id: Long): Boolean {
         val apartamento = lerPorId(id) ?: return false
         autorizacao.exigir(apartamento.condominio.id, GERENCIAR_UNIDADES)
+        if (ocupacoes.findAllByApartamentoIdAndFimEmIsNull(id).isNotEmpty()) {
+            throw conflito("A unidade tem moradores associados")
+        }
         repository.save(apartamento.copy(active = false, atualizadoEm = Instant.now()))
         return true
     }

@@ -205,7 +205,7 @@ class SwaggerOpenApiTests {
 
     @Test
     @Order(31)
-    fun `MORADOR nao pode criar condominio (papel insuficiente)`() {
+    fun `conta comum nao cadastra condominio com CNPJ ja usado`() {
         val login = chamar(
             "Login do morador criado no signup", "POST", "/auth/signin",
             """{"email":"maria.swagger@email.com","senha":"senha123"}"""
@@ -218,6 +218,6 @@ class SwaggerOpenApiTests {
             """{"nome":"X","rua":"Rua","numero":1,"bairro":"B","cidade":"C","cnpj":"12345678000199"}""",
             tokenMorador
         )
-        assertEquals(403, r.status)
+        assertEquals(409, r.status)
     }
 }

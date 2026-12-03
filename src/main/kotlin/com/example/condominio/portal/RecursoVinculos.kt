@@ -4,6 +4,7 @@ import com.example.condominio.model.*
 import com.example.condominio.repository.VinculoApartamentoRepository
 import com.example.condominio.repository.VinculoCondominioRepository
 import com.example.condominio.repository.VinculoPapelRepository
+import com.example.condominio.security.Permissao.GERENCIAR_MEMBROS
 import com.example.condominio.security.requisicaoInvalida
 import com.example.condominio.service.AutorizacaoCondominioService
 import com.example.condominio.service.SolicitacaoIngressoService
@@ -58,6 +59,9 @@ class RecursoVinculos(
                 put("condominioId", s.condominio.nome)
                 unidade?.let { put("apartamentoId", it) }
             },
+            acoes = if (s.status == StatusSolicitacao.PENDENTE && autorizacao.pode(s.condominio.id, GERENCIAR_MEMBROS)) {
+                listOf("aprovar", "recusar")
+            } else emptyList(),
             podeExcluir = minha && s.status == StatusSolicitacao.PENDENTE,
             // Os próprios pedidos aparecem mesmo com outro condomínio selecionado.
             condominioId = if (minha) null else s.condominio.id
@@ -77,4 +81,19 @@ class RecursoVinculos(
     }
 
     override fun excluir(id: Long) = service.cancelar(id)
+
+    override fun agir(id: Long, operacao: String, dados: DadosPortal) {
+        when (operacao) {
+            "aprovar" -> service.aprovar(
+                id,
+                dados.texto("tipo")?.let { nome ->
+                    TipoOcupacao.entries.find { it.name == nome } ?: throw requisicaoInvalida("Tipo de ocupação inválido")
+                } ?: TipoOcupacao.PROPRIETARIO,
+                dados.texto("responsavelFinanceiro")?.toBooleanStrictOrNull()
+            )
+            // O portal envia o texto do diálogo no campo "resposta".
+            "recusar" -> service.recusar(id, dados.texto("resposta"))
+            else -> throw operacaoIndisponivel()
+        }
+    }
 }

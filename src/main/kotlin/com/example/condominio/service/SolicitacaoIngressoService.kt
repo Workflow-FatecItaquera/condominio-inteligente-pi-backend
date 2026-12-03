@@ -20,7 +20,8 @@ class SolicitacaoIngressoService(
     private val vinculos: VinculoCondominioRepository,
     private val papeis: VinculoPapelRepository,
     private val ocupacoes: VinculoApartamentoRepository,
-    private val autorizacao: AutorizacaoCondominioService
+    private val autorizacao: AutorizacaoCondominioService,
+    private val membros: VinculoService
 ) {
 
     private val limitePendentes = 10
@@ -100,6 +101,62 @@ class SolicitacaoIngressoService(
         if (solicitacao.usuario.id != autorizacao.usuarioAtual().id) throw acessoNegado("Somente quem pediu pode cancelar")
         exigirPendente(solicitacao)
         solicitacoes.save(solicitacao.copy(status = StatusSolicitacao.CANCELADA, decididaEm = Instant.now()))
+    }
+
+    /** Pedidos aguardando decisão nos condomínios que a sessão administra. */
+    fun pendentesParaDecidir(): List<SolicitacaoIngresso> {
+        val escopo = autorizacao.escopo(GERENCIAR_MEMBROS)
+        return solicitacoes.findAllByStatus(StatusSolicitacao.PENDENTE)
+            .filter { escopo.inclui(it.condominio.id) }
+            .sortedBy { it.id }
+    }
+
+    /**
+     * Transforma o pedido em vínculo, papel e ocupação na mesma transação: ou tudo vale, ou nada.
+     * Sem [responsavelFinanceiro] informado, assume a cobrança quem chega primeiro à unidade.
+     */
+    fun aprovar(id: Long, tipo: TipoOcupacao = TipoOcupacao.PROPRIETARIO, responsavelFinanceiro: Boolean? = null) {
+        val (solicitacao, aprovador) = decisao(id)
+        val condominio = solicitacao.condominio
+        if (!condominio.habilitado()) throw conflito("O condomínio não está habilitado")
+        if (!solicitacao.usuario.active) throw conflito("A conta que fez o pedido está desativada")
+        val usuarioId = requireNotNull(solicitacao.usuario.id)
+        val cid = requireNotNull(condominio.id)
+        if (vinculos.findByUsuarioIdAndCondominioId(usuarioId, cid)?.status == StatusVinculo.SUSPENSO) {
+            throw conflito("O vínculo desta conta está suspenso; reative-o antes de aprovar")
+        }
+        val vinculo = membros.vincular(usuarioId, cid, setOf(solicitacao.papel), aprovador)
+        solicitacao.apartamento?.let { unidade ->
+            val unidadeId = requireNotNull(unidade.id)
+            if (apartamentos.findByIdAndActiveTrue(unidadeId) == null) throw conflito("A unidade foi arquivada")
+            val vinculoId = requireNotNull(vinculo.id)
+            if (ocupacoes.findByVinculoIdAndApartamentoIdAndFimEmIsNull(vinculoId, unidadeId) == null) {
+                val financeiro = responsavelFinanceiro
+                    ?: ocupacoes.findAllByApartamentoIdAndFimEmIsNull(unidadeId).none { it.responsavelFinanceiro }
+                membros.associarApartamento(vinculoId, unidadeId, tipo, financeiro)
+            }
+        }
+        solicitacoes.save(
+            solicitacao.copy(status = StatusSolicitacao.APROVADA, decididaEm = Instant.now(), decididaPor = aprovador)
+        )
+    }
+
+    fun recusar(id: Long, motivo: String? = null) {
+        val (solicitacao, aprovador) = decisao(id)
+        if (motivo != null && motivo.length > 255) throw requisicaoInvalida("O motivo aceita até 255 caracteres")
+        solicitacoes.save(
+            solicitacao.copy(
+                status = StatusSolicitacao.RECUSADA, decididaEm = Instant.now(), decididaPor = aprovador, motivo = motivo
+            )
+        )
+    }
+
+    /** Pedido de condomínio que a sessão não administra responde como inexistente. */
+    private fun decisao(id: Long): Pair<SolicitacaoIngresso, VinculoCondominio?> {
+        val solicitacao = buscarVisivel(id) ?: throw naoEncontrado("Pedido não encontrado")
+        val contexto = autorizacao.exigir(solicitacao.condominio.id, GERENCIAR_MEMBROS)
+        exigirPendente(solicitacao)
+        return solicitacao to contexto.vinculo
     }
 
     private fun exigirPendente(solicitacao: SolicitacaoIngresso) {

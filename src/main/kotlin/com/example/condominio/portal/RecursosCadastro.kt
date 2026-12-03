@@ -42,7 +42,8 @@ class RecursoCondominios(
         CampoPortal("descricao", false)
     )
 
-    override fun menu(contexto: ContextoMenu) = ItemMenu(id, "Condomínios", "building", contexto.admin, campos)
+    // Qualquer conta pode cadastrar um condomínio, que nasce pendente de verificação.
+    override fun menu(contexto: ContextoMenu) = ItemMenu(id, "Condomínios", "building", true, campos)
 
     private fun registro(c: Condominio): RegistroPortal {
         val cid = requireNotNull(c.id)
@@ -52,6 +53,9 @@ class RecursoCondominios(
                 "nome" to c.nome, "cnpj" to c.cnpj, "rua" to c.rua, "numero" to c.numero, "bairro" to c.bairro,
                 "cidade" to c.cidade, "uf" to c.uf, "cep" to c.cep, "descricao" to c.descricao
             ),
+            acoes = if (c.statusVerificacao == StatusVerificacao.PENDENTE && autorizacao.ehAdminPlataforma()) {
+                listOf("aprovar", "recusar")
+            } else emptyList(),
             podeEditar = autorizacao.pode(cid, ADMINISTRAR_CONDOMINIO),
             podeExcluir = autorizacao.ehAdminPlataforma()
         )
@@ -82,6 +86,14 @@ class RecursoCondominios(
 
     override fun excluir(id: Long) {
         if (!service.apagar(id)) throw naoEncontrado()
+    }
+
+    override fun agir(id: Long, operacao: String, dados: DadosPortal) {
+        when (operacao) {
+            "aprovar" -> service.verificar(id, true)
+            "recusar" -> service.verificar(id, false)
+            else -> throw operacaoIndisponivel()
+        }
     }
 }
 

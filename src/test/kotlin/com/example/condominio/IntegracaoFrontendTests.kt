@@ -62,7 +62,8 @@ class IntegracaoFrontendTests {
             .header("Authorization", "Bearer ${login.body()}")
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString("{}")))
-        assertEquals(403, tentativaMorador.statusCode())
+        // O cadastro é aberto a qualquer conta; um corpo incompleto é apenas inválido.
+        assertEquals(400, tentativaMorador.statusCode())
 
         val usuario = requireNotNull(usuarios.findByEmail(email))
         usuarios.save(usuario.copy(papeis = "ADMIN"))
