@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.math.BigDecimal
@@ -45,6 +46,9 @@ class IsolamentoMultiTenantTests {
     ) {
         @GetMapping("/api/condominios/{cid}/sonda/livre")
         fun livre(@PathVariable("cid") cid: Long) = "ok $cid"
+
+        @PostMapping("/api/condominios/{cid}/sonda")
+        fun criar(@PathVariable("cid") cid: Long) = "criado em $cid"
 
         @GetMapping("/api/condominios/{cid}/sonda/portao")
         fun portao(@PathVariable("cid") cid: Long): String {
@@ -281,6 +285,9 @@ class IsolamentoMultiTenantTests {
         assertEquals(403, status("GET", "/api/condominios/${sul.id}/sonda/livre", sindicoNorte))
         assertEquals(200, status("GET", "/api/condominios/${norte.id}/sonda/livre", moradorNorte))
         assertEquals(401, chamar("GET", portao).statusCode())
+        // A coleção do módulo (sem nada depois dela) também segue o vínculo, não a regra de ADMIN.
+        assertEquals(200, status("POST", "/api/condominios/${norte.id}/sonda", moradorNorte))
+        assertEquals(403, status("POST", "/api/condominios/${sul.id}/sonda", moradorNorte))
     }
 
     @Test
