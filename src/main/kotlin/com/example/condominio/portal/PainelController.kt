@@ -1,10 +1,12 @@
 package com.example.condominio.portal
 
 import com.example.condominio.model.StatusSolicitacao
+import com.example.condominio.model.StatusVerificacao
 import com.example.condominio.repository.CondominioRepository
 import com.example.condominio.repository.SolicitacaoIngressoRepository
 import com.example.condominio.repository.UsuarioRepository
 import com.example.condominio.security.Permissao.GERENCIAR_MEMBROS
+import com.example.condominio.security.Permissao.REGISTRAR_OCORRENCIAS
 import com.example.condominio.service.ApartamentoService
 import com.example.condominio.service.AutorizacaoCondominioService
 import com.example.condominio.service.EncomendaService
@@ -39,14 +41,22 @@ class PainelController(
         }
         val administrados = autorizacao.escopo(GERENCIAR_MEMBROS)
         if (administrados.total || administrados.condominios.any(::filtrado)) {
-            resultado["Aprovações pendentes"] = solicitacoes.findAllByStatus(StatusSolicitacao.PENDENTE)
+            val pedidos = solicitacoes.findAllByStatus(StatusSolicitacao.PENDENTE)
                 .count { administrados.inclui(it.condominio.id) && filtrado(it.condominio.id) }
+            // O mesmo que a tela de aprovações lista: o administrador também decide as verificações.
+            val verificacoes = if (autorizacao.ehAdminPlataforma() && condominioId == null) {
+                condominios.findAllByStatusVerificacaoAndActiveTrue(StatusVerificacao.PENDENTE).size
+            } else 0
+            resultado["Aprovações pendentes"] = pedidos + verificacoes
         }
         resultado["Unidades"] = apartamentos.lerTodos().count { filtrado(it.condominio.id) }
         resultado["Encomendas na portaria"] =
             encomendas.lerTodos().count { it.status != ENCOMENDA_RETIRADA && filtrado(it.apartamento.condominio.id) }
-        resultado["Ocorrências abertas"] =
-            ocorrencias.lerTodos().count { it.status != "Resolvida" && filtrado(it.condominio.id) }
+        // Sem acesso a ocorrências o indicador não aparece: um "0" pareceria ausência de problemas.
+        if (autorizacao.escopo(REGISTRAR_OCORRENCIAS).condominios.any(::filtrado)) {
+            resultado["Ocorrências abertas"] =
+                ocorrencias.lerTodos().count { it.status != "Resolvida" && filtrado(it.condominio.id) }
+        }
         return resultado
     }
 

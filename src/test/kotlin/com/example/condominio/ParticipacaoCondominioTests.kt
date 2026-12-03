@@ -78,6 +78,8 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
 
         assertTrue(ler("/api/aprovacoes", admin).any { it.get("recurso").asText() == "condominios" && it.get("id").asLong() == id })
         assertTrue(ler("/admin/verificacoes", admin).any { it.get("id").asLong() == id })
+        // O contador da tela inicial conta o mesmo que a lista, verificações incluídas.
+        assertEquals(ler("/api/aprovacoes", admin).size(), ler("/api/indicadores", admin).get("Aprovações pendentes").asInt())
         assertEquals(204, status("POST", "/api/portal/condominios/$id/acoes/aprovar", admin, "{}"))
         assertEquals(409, status("POST", "/admin/verificacoes/$id/recusar", admin))
 

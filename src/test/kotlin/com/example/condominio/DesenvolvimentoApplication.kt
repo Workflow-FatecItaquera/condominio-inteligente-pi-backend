@@ -53,6 +53,11 @@ fun main(args: Array<String>) {
     mqtt.broker?.let(::iniciarEquipamentosSimulados)
 }
 
+/** A senha escolhida por quem iniciou nunca aparece no console; só a sorteada, que ninguém teria como saber. */
+private fun comoObterASenha(senha: String) =
+    if (System.getenv("LUMEN_DEV_SENHA") == senha) "Senha de todas: a definida em LUMEN_DEV_SENHA."
+    else "Senha sorteada para todas (defina LUMEN_DEV_SENHA para não exibi-la): $senha"
+
 @TestConfiguration(proxyBeanMethods = false)
 class DadosDeDesenvolvimento {
 
@@ -190,7 +195,7 @@ class DadosDeDesenvolvimento {
             |candidato@lumen.test        pedido pendente para o Aurora
             |fundador@lumen.test         condomínio aguardando verificação
             |novo@lumen.test             conta sem vínculo
-            |Senha desta execução para todas: $senha
+            |${comoObterASenha(senha)}
             |
             |Equipamentos: $DEVICE_FISICO ativado no Aurora
             |              $DEVICE_WOKWI no estoque; código de ativação desta execução: $codigoWokwi

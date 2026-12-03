@@ -65,6 +65,10 @@ class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String
                     "--spring.datasource.username=$usuario",
                     "--spring.datasource.password=$senha",
                     "--spring.datasource.hikari.maximum-pool-size=5",
+                    // Menos idas e voltas de controle de sessão: o conector confia no estado que ele mesmo
+                    // definiu e não envia ao servidor a marca de transação somente leitura.
+                    "--spring.datasource.hikari.data-source-properties.useLocalSessionState=true",
+                    "--spring.datasource.hikari.data-source-properties.readOnlyPropagatesToServer=false",
                     "--spring.jpa.hibernate.ddl-auto=validate",
                     "--spring.jpa.show-sql=false",
                     "--spring.jpa.properties.hibernate.dialect=$dialeto",

@@ -336,7 +336,7 @@ class OcorrenciasAutorizacaoTests {
         assertFalse(noMenu(admin, "?condominioId=${norte.id}"))
         assertTrue(noMenu(moradorA, "?condominioId=${norte.id}"))
         assertEquals(0, lido("/api/portal/ocorrencias", admin).get("total").asInt())
-        assertEquals(0, lido("/api/indicadores", admin).get("Ocorrências abertas").asInt())
+        assertFalse(lido("/api/indicadores", admin).has("Ocorrências abertas"))
         assertEquals(403, status("POST", "/api/portal/ocorrencias", admin, portalJson(norte, "Tentativa pelo portal")))
         assertEquals(404, status("DELETE", "/api/ocorrencias/${condominioB.id}", admin))
         assertEquals(404, status("POST", "/api/portal/ocorrencias/${condominioB.id}/acoes/atender", admin, """{"resposta":""}"""))
@@ -357,8 +357,10 @@ class OcorrenciasAutorizacaoTests {
         fun abertas(quem: Pessoa) = lido("/api/indicadores?condominioId=${sul.id}", quem).get("Ocorrências abertas").asInt()
         val antes = abertas(sindicoSul)
         assertEquals(antes, abertas(moradorSul))
-        assertEquals(0, abertas(moradorA))
-        assertEquals(0, abertas(admin))
+        // Quem não tem acesso às ocorrências do condomínio não recebe o contador.
+        listOf(moradorA, admin).forEach {
+            assertFalse(lido("/api/indicadores?condominioId=${sul.id}", it).has("Ocorrências abertas"))
+        }
     }
 
     @Test

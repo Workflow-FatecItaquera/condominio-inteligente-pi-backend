@@ -12,7 +12,7 @@ import kotlin.concurrent.thread
 const val DEVICE_FISICO = "condominio-esp32-01"
 const val DEVICE_WOKWI = "condominio-esp32-wk"
 
-/** Como o backend de desenvolvimento trata o MQTT. Nenhuma opção usa o broker público. */
+/** Como o backend de desenvolvimento trata o MQTT. Broker público só quando informado, e nele comandos são recusados. */
 class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: String, val broker: BrokerMqttDeTeste?) {
 
     companion object {
@@ -47,7 +47,9 @@ class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: Str
         private fun argumentos(url: String, usuario: String, senha: String, isolado: Boolean) = listOf(
             "--app.mqtt.enabled=true", "--app.mqtt.broker-url=$url", "--app.mqtt.username=$usuario",
             "--app.mqtt.password=$senha", "--app.mqtt.broker-isolado=$isolado",
-            "--app.mqtt.topic-events=condominio/+/eventos", "--app.iot.comandos.transporte=MQTT"
+            // Em broker público, LUMEN_MQTT_TOPICO restringe a escuta ao equipamento do grupo.
+            "--app.mqtt.topic-events=" + System.getenv("LUMEN_MQTT_TOPICO")?.trim().orEmpty().ifEmpty { "condominio/+/eventos" },
+            "--app.iot.comandos.transporte=MQTT"
         )
     }
 }

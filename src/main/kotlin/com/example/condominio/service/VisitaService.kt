@@ -152,8 +152,10 @@ class VisitaService(
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun registrarEntradaPorCodigo(condominioId: Long, codigo: String): Visita {
         val ctx = acesso.exigir(condominioId, REGISTRAR_ACESSO)
-        val v = visitas.bloquearPorCodigo(condominioId, codigo) ?: throw naoEncontrado()
-        if (v.codigo != codigo) throw naoEncontrado()
+        // Código inexistente e código de outro condomínio respondem igual.
+        val semVisita = "Nenhuma visita deste condomínio tem esse código. Confira e digite novamente."
+        val v = visitas.bloquearPorCodigo(condominioId, codigo) ?: throw naoEncontrado(semVisita)
+        if (v.codigo != codigo) throw naoEncontrado(semVisita)
         registrarEntrada(v, codigo, ctx)
         return v
     }
