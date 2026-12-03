@@ -9,16 +9,17 @@ enum class TipoDonoImagem { VISITANTE }
 /**
  * Imagem binária guardada no próprio MySQL (tabela `imagens_armazenadas`).
  * Fica fora da entidade do dono para que nenhuma consulta de listagem carregue os bytes.
- * Existe no máximo uma imagem por (condomínio, tipo de dono, dono).
+ * Existe no máximo uma imagem por (tipo de dono, dono). O condomínio é nulo apenas quando o dono não
+ * pertence a um condomínio (foto de perfil).
  */
 @Entity
 @Table(name = "imagens_armazenadas", uniqueConstraints = [
-    UniqueConstraint(name = "uk_imagem_dono", columnNames = ["condominio_id", "tipo_dono", "dono_id"])
+    UniqueConstraint(name = "uk_imagem_dono", columnNames = ["tipo_dono", "dono_id"])
 ])
 class ImagemArmazenada(
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "condominio_id", nullable = false, updatable = false)
-    val condominio: Condominio,
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "condominio_id", updatable = false)
+    val condominio: Condominio?,
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_dono", nullable = false, updatable = false, length = 24)
     val tipoDono: TipoDonoImagem,

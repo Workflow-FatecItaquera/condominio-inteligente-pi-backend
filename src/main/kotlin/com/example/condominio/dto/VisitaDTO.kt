@@ -15,7 +15,7 @@ data class CodigoVisitaRequest(@field:NotBlank @field:Size(max = 32) val codigo:
 data class MotivoVisitaRequest(@field:Size(max = 255) val motivo: String? = null)
 data class PessoaVisitanteDTO(
     val id: Long, val nome: String, val documento: String, val foto: String?,
-    val temFoto: Boolean = false, val fotoUrl: String? = null
+    val temFoto: Boolean = false, val fotoUrl: String? = null, val fotoVersao: String? = null
 )
 
 data class VisitaDTOResponse(
@@ -33,5 +33,5 @@ data class VisitaEsperadaDTO(
     val apartamentoId: Long, val bloco: String, val numero: Int, val unidade: String,
     val autorizadoPor: String, val inicioPrevisto: Instant, val fimPrevisto: Instant,
     val status: StatusVisita, val entradaEm: Instant?, val saidaEm: Instant?,
-    val temFoto: Boolean = false, val fotoUrl: String? = null
+    val temFoto: Boolean = false, val fotoUrl: String? = null, val fotoVersao: String? = null
 )

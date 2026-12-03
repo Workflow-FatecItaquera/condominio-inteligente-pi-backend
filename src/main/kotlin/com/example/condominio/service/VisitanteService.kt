@@ -43,10 +43,11 @@ class VisitanteService(
         val historicos = visitas.historico(cid, lista.map { it.id!! }, cid in escopo.condominios, escopo.unidades)
             .groupBy { it.visitante.id }
         val agora = Instant.now()
-        val comFoto = fotos.donosComImagem(cid, TipoDonoImagem.VISITANTE, lista.map { it.id!! }).toSet()
+        val versoes = fotos.versoes(cid, TipoDonoImagem.VISITANTE, lista.map { it.id!! }).associate { it.donoId to it.sha256 }
         return lista.map {
             val r = mapper.resposta(it, historicos[it.id].orEmpty(), agora, podeEditar(it, ctx))
-            if (it.id!! in comFoto) r.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, it.id!!)) else r
+            val versao = versoes[it.id] ?: return@map r
+            r.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, it.id!!), fotoVersao = versao)
         }
     }
 

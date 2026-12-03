@@ -57,16 +57,17 @@ class VisitaService(
         return comFoto(cid, mapper.resposta(visita, podeVerCodigo(ctx, visita, acesso.unidadesProprias(ctx)), Instant.now()))
     }
 
-    private fun idsComFoto(cid: Long, visitantes: List<Long>): Set<Long> =
-        if (visitantes.isEmpty()) emptySet()
-        else fotos.donosComImagem(cid, TipoDonoImagem.VISITANTE, visitantes.distinct()).toSet()
+    private fun versoesDasFotos(cid: Long, visitantes: List<Long>): Map<Long, String> =
+        if (visitantes.isEmpty()) emptyMap()
+        else fotos.versoes(cid, TipoDonoImagem.VISITANTE, visitantes.distinct()).associate { it.donoId to it.sha256 }
 
     /** Acrescenta apenas os metadados da fotografia; os bytes saem pela rota própria. */
     private fun comFotos(cid: Long, lista: List<VisitaDTOResponse>): List<VisitaDTOResponse> {
-        val ids = idsComFoto(cid, lista.map { it.visitante.id })
+        val versoes = versoesDasFotos(cid, lista.map { it.visitante.id })
         return lista.map {
-            if (it.visitante.id !in ids) it
-            else it.copy(visitante = it.visitante.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, it.visitante.id)))
+            val versao = versoes[it.visitante.id] ?: return@map it
+            it.copy(visitante = it.visitante.copy(
+                temFoto = true, fotoUrl = caminhoFotoVisitante(cid, it.visitante.id), fotoVersao = versao))
         }
     }
 
@@ -103,11 +104,12 @@ class VisitaService(
 
     fun consultarEsperadas(cid: Long, data: LocalDate?): List<VisitaEsperadaDTO> {
         val lista = agenda(cid, data)
-        val ids = idsComFoto(cid, lista.map { it.visitante.id!! })
+        val versoes = versoesDasFotos(cid, lista.map { it.visitante.id!! })
         return lista.map {
             val e = mapper.esperada(it)
             val pid = it.visitante.id!!
-            if (pid in ids) e.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, pid)) else e
+            val versao = versoes[pid] ?: return@map e
+            e.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, pid), fotoVersao = versao)
         }
     }
 

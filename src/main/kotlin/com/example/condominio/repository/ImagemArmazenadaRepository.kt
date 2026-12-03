@@ -5,11 +5,18 @@ import com.example.condominio.model.TipoDonoImagem
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 
+interface VersaoDeImagem {
+    val donoId: Long
+    val sha256: String
+}
+
 interface ImagemArmazenadaRepository : JpaRepository<ImagemArmazenada, Long> {
+    fun findByTipoDonoAndDonoId(tipoDono: TipoDonoImagem, donoId: Long): ImagemArmazenada?
+
     fun findByCondominioIdAndTipoDonoAndDonoId(condominioId: Long, tipoDono: TipoDonoImagem, donoId: Long): ImagemArmazenada?
 
-    /** Ids (entre os informados) que possuem imagem. Não lê a coluna binária. */
-    @Query("""select i.donoId from ImagemArmazenada i
+    /** Quais dos donos informados possuem imagem e em que versão. Não lê a coluna binária. */
+    @Query("""select i.donoId as donoId, i.sha256 as sha256 from ImagemArmazenada i
         where i.condominio.id = :cid and i.tipoDono = :tipo and i.donoId in :donos""")
-    fun donosComImagem(cid: Long, tipo: TipoDonoImagem, donos: Collection<Long>): List<Long>
+    fun versoes(cid: Long, tipo: TipoDonoImagem, donos: Collection<Long>): List<VersaoDeImagem>
 }

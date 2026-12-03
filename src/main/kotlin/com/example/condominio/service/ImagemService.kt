@@ -31,9 +31,6 @@ class ImagemService(
     fun buscar(cid: Long, tipo: TipoDonoImagem, donoId: Long): ImagemArmazenada? =
         imagens.findByCondominioIdAndTipoDonoAndDonoId(cid, tipo, donoId)
 
-    fun donosComImagem(cid: Long, tipo: TipoDonoImagem, donos: Collection<Long>): Set<Long> =
-        if (donos.isEmpty()) emptySet() else imagens.donosComImagem(cid, tipo, donos).toSet()
-
     /** Valida o tamanho informado pelo cliente antes de ler o arquivo para a memória. */
     fun exigirTamanho(tamanho: Long) {
         if (tamanho <= 0) throw requisicaoInvalida("Arquivo vazio")
@@ -90,10 +87,10 @@ class ImagemService(
 
     /** Cria ou substitui a imagem do dono. O chamador deve estar numa transação que serialize o dono. */
     @Transactional
-    fun salvar(condominio: Condominio, tipo: TipoDonoImagem, donoId: Long, dados: ByteArray): Salva {
+    fun salvar(condominio: Condominio?, tipo: TipoDonoImagem, donoId: Long, dados: ByteArray): Salva {
         val formato = validar(dados)
         val hash = MessageDigest.getInstance("SHA-256").digest(dados).joinToString("") { "%02x".format(it) }
-        val atual = imagens.findByCondominioIdAndTipoDonoAndDonoId(condominio.id!!, tipo, donoId)
+        val atual = imagens.findByTipoDonoAndDonoId(tipo, donoId)
         if (atual == null) {
             return Salva(imagens.saveAndFlush(ImagemArmazenada(condominio, tipo, donoId, formato, dados.size, hash, dados)), true)
         }

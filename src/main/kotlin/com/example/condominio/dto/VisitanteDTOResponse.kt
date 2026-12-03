@@ -10,5 +10,7 @@ data class VisitanteDTOResponse(
     val podeEditar: Boolean,
     /** `true` se há fotografia binária; baixe em [fotoUrl] com o mesmo `Authorization`. */
     val temFoto: Boolean = false,
-    val fotoUrl: String? = null
+    val fotoUrl: String? = null,
+    /** Muda a cada substituição: serve para o cliente descartar a cópia anterior. */
+    val fotoVersao: String? = null
 )
