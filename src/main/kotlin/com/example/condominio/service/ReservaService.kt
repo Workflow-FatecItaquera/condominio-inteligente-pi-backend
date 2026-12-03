@@ -13,6 +13,7 @@ import com.example.condominio.security.Permissao.GERENCIAR_RESERVAS
 import com.example.condominio.security.Permissao.RESERVAR
 import com.example.condominio.security.Permissao.VER_CONDOMINIO
 import com.example.condominio.security.acessoNegado
+import com.example.condominio.security.conflito
 import com.example.condominio.security.naoEncontrado
 import com.example.condominio.security.requisicaoInvalida
 import org.springframework.stereotype.Service
@@ -73,9 +74,17 @@ class ReservaService(
         if (reserva.usuario.id != autorizacao.usuarioAtual().id) throw acessoNegado()
     }
 
+    private fun exigirPeriodoLivre(reserva: Reserva, area: AreaComum, ignorar: Long) {
+        if (!reserva.fim.isAfter(reserva.inicio)) throw requisicaoInvalida("O término precisa ser posterior ao início")
+        if (repository.existeSobreposicao(requireNotNull(area.id), reserva.inicio, reserva.fim, ignorar)) {
+            throw conflito("Este período já está reservado")
+        }
+    }
+
     fun cadastrar(reserva: Reserva) {
         val area = area(reserva)
         val condominioId = autorizacao.exigir(area.condominio.id, RESERVAR).condominioId
+        exigirPeriodoLivre(reserva, area, 0)
         repository.save(reserva.copy(areaComum = area, usuario = responsavel(reserva.usuario.id, condominioId)))
     }
 
@@ -92,6 +101,7 @@ class ReservaService(
         val condominioId = requireNotNull(existente.areaComum.condominio.id)
         val area = area(reserva)
         if (area.condominio.id != condominioId) throw requisicaoInvalida("A área pertence a outro condomínio")
+        exigirPeriodoLivre(reserva, area, id)
         val usuario = if (reserva.usuario.id == existente.usuario.id) existente.usuario
         else responsavel(reserva.usuario.id, condominioId)
         repository.save(reserva.copy(id = id, areaComum = area, usuario = usuario, active = existente.active))

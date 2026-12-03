@@ -88,6 +88,7 @@ class SecurityConfiguration(
 
                 // usuários
                 authorize(HttpMethod.PUT, "/api/usuarios/*/papeis", hasRole("ADMIN"))
+                authorize(HttpMethod.POST, "/api/usuarios", hasRole("ADMIN"))
                 authorize(HttpMethod.GET, "/api/usuarios/**", hasAnyRole("PORTARIA", "SINDICO", "ADMIN"))
                 authorize(HttpMethod.PUT, "/api/usuarios/**", hasAnyRole("SINDICO", "ADMIN"))
                 authorize(HttpMethod.DELETE, "/api/usuarios/**", hasRole("ADMIN"))
@@ -148,7 +149,7 @@ class SecurityConfiguration(
         val config = org.springframework.web.cors.CorsConfiguration().apply {
             allowedOriginPatterns = listOf("http://localhost:[*]", "http://127.0.0.1:[*]")
             allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS")
-            allowedHeaders = listOf("Authorization", "Content-Type", "Accept", "X-Perfil")
+            allowedHeaders = listOf("Authorization", "Content-Type", "Accept", "X-Perfil", "X-Condominio")
         }
         return org.springframework.web.cors.UrlBasedCorsConfigurationSource().apply {
             registerCorsConfiguration("/auth/**", config)

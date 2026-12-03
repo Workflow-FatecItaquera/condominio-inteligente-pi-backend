@@ -13,7 +13,12 @@ import com.example.condominio.security.*
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
+import org.springframework.web.context.request.RequestContextHolder
+import org.springframework.web.context.request.ServletRequestAttributes
 import org.springframework.web.server.ResponseStatusException
+
+/** Condomínio em uso na tela do cliente. Só reduz listagens: nunca concede acesso. */
+const val CABECALHO_CONDOMINIO = "X-Condominio"
 
 /**
  * Única fonte de decisão de acesso a dados de um condomínio. Lê sempre o banco, de modo que
@@ -96,9 +101,16 @@ class AutorizacaoCondominioService(
                 papeis.any { it in aceitos }
         }.keys
 
-    fun escopo(permissao: Permissao): Escopo =
-        if (ehAdminPlataforma() && permissao.adminPlataforma) Escopo(true, emptySet())
+    private fun condominioEmUso(): Long? =
+        (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)
+            ?.request?.getHeader(CABECALHO_CONDOMINIO)?.toLongOrNull()
+
+    fun escopo(permissao: Permissao): Escopo {
+        val alcance = if (ehAdminPlataforma() && permissao.adminPlataforma) Escopo(true, emptySet())
         else Escopo(false, condominiosCom(permissao, permissao.papeis))
+        val emUso = condominioEmUso() ?: return alcance
+        return Escopo(false, if (alcance.inclui(emUso)) setOf(emUso) else emptySet())
+    }
 
     fun unidadesDoUsuario(somenteFinanceiras: Boolean = false): List<Apartamento> =
         ocupacoes.findAllByVinculoUsuarioIdAndVinculoStatusAndFimEmIsNull(usuarioId(), StatusVinculo.ATIVO)
@@ -107,15 +119,19 @@ class AutorizacaoCondominioService(
 
     /** Para listagens por unidade: o papel MORADOR não abre o condomínio inteiro, só as unidades dele. */
     fun escopoUnidades(permissao: Permissao, somenteFinanceiras: Boolean = false): EscopoUnidades {
-        if (ehAdminPlataforma() && permissao.adminPlataforma) return EscopoUnidades(true, emptySet(), emptySet())
+        val emUso = condominioEmUso()
+        if (ehAdminPlataforma() && permissao.adminPlataforma) {
+            return if (emUso == null) EscopoUnidades(true, emptySet(), emptySet())
+            else EscopoUnidades(false, setOf(emUso), emptySet())
+        }
         val inteiros = condominiosCom(permissao, permissao.papeis - PapelCondominio.MORADOR)
         val proprias = if (PapelCondominio.MORADOR in permissao.papeis) {
             val comoMorador = condominiosCom(permissao, setOf(PapelCondominio.MORADOR))
             unidadesDoUsuario(somenteFinanceiras)
-                .filter { it.condominio.id in comoMorador }
+                .filter { it.condominio.id in comoMorador && (emUso == null || it.condominio.id == emUso) }
                 .mapNotNull { it.id }.toSet()
         } else emptySet()
-        return EscopoUnidades(false, inteiros, proprias)
+        return EscopoUnidades(false, if (emUso == null) inteiros else inteiros.filter { it == emUso }.toSet(), proprias)
     }
 
     /** Autoriza uma ação sobre uma unidade específica do condomínio [condominioId]. */

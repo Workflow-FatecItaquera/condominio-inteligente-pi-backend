@@ -5,12 +5,24 @@ import com.example.condominio.model.Reserva
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import java.time.LocalDateTime
 
 interface ReservaRepository : JpaRepository<Reserva, Long> {
 
     fun findAllByActiveTrue(): List<Reserva>
 
     fun findByIdAndActiveTrue(id: Long): Reserva?
+
+    @Query(
+        "SELECT COUNT(r) > 0 FROM Reserva r WHERE r.active = true AND r.areaComum.id = :areaId " +
+            "AND r.inicio < :fim AND r.fim > :inicio AND r.id <> :ignorar"
+    )
+    fun existeSobreposicao(
+        @Param("areaId") areaId: Long,
+        @Param("inicio") inicio: LocalDateTime,
+        @Param("fim") fim: LocalDateTime,
+        @Param("ignorar") ignorar: Long
+    ): Boolean
 
     @Query(
     """

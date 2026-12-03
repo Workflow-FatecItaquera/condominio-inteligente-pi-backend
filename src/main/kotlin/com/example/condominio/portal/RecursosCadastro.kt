@@ -43,7 +43,8 @@ class RecursoCondominios(
     )
 
     // Qualquer conta pode cadastrar um condomínio, que nasce pendente de verificação.
-    override fun menu(contexto: ContextoMenu) = ItemMenu(id, "Condomínios", "building", true, campos)
+    override fun menu(contexto: ContextoMenu) =
+        ItemMenu(id, "Condomínios", "building", true, campos, editar = contexto.eh(SINDICO), excluir = contexto.admin)
 
     private fun registro(c: Condominio): RegistroPortal {
         val cid = requireNotNull(c.id)
@@ -113,7 +114,8 @@ class RecursoApartamentos(
     )
 
     override fun menu(contexto: ContextoMenu) =
-        if (contexto.participa) ItemMenu(id, "Unidades", "home", contexto.eh(SINDICO), campos) else null
+        if (!contexto.participa) null
+        else ItemMenu(id, "Unidades", "home", contexto.eh(SINDICO), campos, contexto.eh(SINDICO), contexto.eh(SINDICO))
 
     private fun registro(a: Apartamento): RegistroPortal {
         val cid = requireNotNull(a.condominio.id)
@@ -168,7 +170,8 @@ class RecursoAreasComuns(
     )
 
     override fun menu(contexto: ContextoMenu) =
-        if (contexto.participa) ItemMenu(id, "Áreas comuns", "sun", contexto.eh(SINDICO), campos) else null
+        if (!contexto.participa) null
+        else ItemMenu(id, "Áreas comuns", "sun", contexto.eh(SINDICO), campos, contexto.eh(SINDICO), contexto.eh(SINDICO))
 
     private fun registro(a: AreaComum): RegistroPortal {
         val cid = requireNotNull(a.condominio.id)

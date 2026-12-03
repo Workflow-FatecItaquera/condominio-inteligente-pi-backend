@@ -12,7 +12,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
+import com.example.condominio.dto.UsuarioCadastroDTO
 import com.example.condominio.dto.UsuarioDTORequest
+import com.example.condominio.model.Usuario
+import com.example.condominio.security.Papeis
 import com.example.condominio.dto.UsuarioDTOResponse
 import com.example.condominio.dto.UsuarioPapelDTO
 import com.example.condominio.mapper.UsuarioMapper
@@ -76,7 +79,22 @@ class UsuarioController(
         return ResponseEntity.ok(resposta)
     }
 
-    // o Post de usuario é o registro em AuthController.
+    @Operation(summary = "Cadastra usuário", description = "Cria uma conta sem vínculo. Somente o administrador; o autocadastro continua em /auth/register.")
+    @ApiResponses(
+        ApiResponse(responseCode = "201", description = "Usuário cadastrado"),
+        ApiResponse(responseCode = "400", description = "Dados inválidos"),
+        ApiResponse(responseCode = "409", description = "E-mail ou CPF já cadastrado")
+    )
+    @PostMapping
+    fun cadastrar(@Valid @RequestBody dados: UsuarioCadastroDTO): ResponseEntity<String> {
+        autorizacao.exigirAdminPlataforma()
+        val usuario = Usuario(
+            nome = dados.nome, cpf = dados.cpf, email = dados.email, senha = dados.senha,
+            telefone = dados.telefone, papeis = Papeis.MORADOR, active = true
+        )
+        return if (service.cadastrar(usuario)) ResponseEntity.status(201).body("Usuário cadastrado com sucesso")
+        else ResponseEntity.status(409).body("E-mail ou CPF já cadastrado")
+    }
 
     @Operation(summary = "Atualiza usuário", description = "Atualiza os dados do usuário com o id informado.")
     @ApiResponses(

@@ -39,11 +39,15 @@ abstract class ApoioDeTeste {
         val json: JsonNode get() = conversor.readTree(corpo)
     }
 
-    protected fun chamar(metodo: String, caminho: String, quem: Pessoa? = null, corpo: String? = null): Resposta {
+    protected fun chamar(
+        metodo: String, caminho: String, quem: Pessoa? = null, corpo: String? = null,
+        cabecalhos: Map<String, String> = emptyMap()
+    ): Resposta {
         val pedido = HttpRequest.newBuilder(URI.create("http://localhost:$porta$caminho"))
             .header("Content-Type", "application/json")
             .method(metodo, corpo?.let { HttpRequest.BodyPublishers.ofString(it) } ?: HttpRequest.BodyPublishers.noBody())
         quem?.let { pedido.header("Authorization", "Bearer ${it.token}") }
+        cabecalhos.forEach { (nome, valor) -> pedido.header(nome, valor) }
         val resposta: HttpResponse<String> = http.send(pedido.build(), HttpResponse.BodyHandlers.ofString())
         return Resposta(resposta.statusCode(), resposta.body(), conversor)
     }

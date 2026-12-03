@@ -7,6 +7,7 @@ import com.example.condominio.mapper.OcorrenciaMapper
 import com.example.condominio.model.Encomenda
 import com.example.condominio.model.Ocorrencia
 import com.example.condominio.model.PapelCondominio.PORTARIA
+import com.example.condominio.model.PapelCondominio.SINDICO
 import com.example.condominio.security.Permissao.GERENCIAR_OCORRENCIAS
 import com.example.condominio.security.Permissao.REGISTRAR_ENCOMENDAS
 import com.example.condominio.security.conflito
@@ -46,7 +47,8 @@ class RecursoOcorrencias(
     )
 
     override fun menu(contexto: ContextoMenu) =
-        if (contexto.participa) ItemMenu(id, "Ocorrências", "flag", true, campos) else null
+        if (!contexto.participa) null
+        else ItemMenu(id, "Ocorrências", "flag", true, campos, contexto.eh(SINDICO), contexto.eh(SINDICO))
 
     private fun registro(o: Ocorrencia): RegistroPortal {
         val cid = requireNotNull(o.condominio.id)
@@ -127,7 +129,8 @@ class RecursoEncomendas(
     )
 
     override fun menu(contexto: ContextoMenu) =
-        if (contexto.participa) ItemMenu(id, "Encomendas", "box", contexto.eh(PORTARIA), campos) else null
+        if (!contexto.participa) null
+        else ItemMenu(id, "Encomendas", "box", contexto.eh(PORTARIA), campos, contexto.eh(PORTARIA), contexto.admin)
 
     private fun registro(e: Encomenda): RegistroPortal {
         val cid = requireNotNull(e.apartamento.condominio.id)
