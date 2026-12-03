@@ -84,8 +84,16 @@ class SwaggerOpenApiTests {
             "/api/condominios/{cid}/visitas", "/api/condominios/{cid}/visitas/esperadas",
             "/api/reservas", "/api/reservas/{id}", "/api/reservas/busca/{motivo}",
             "/api/encomendas", "/api/encomendas/{id}", "/api/encomendas/busca/{codigo}",
-            "/api/ocorrencias", "/api/ocorrencias/{id}", "/api/ocorrencias/busca/{categoria}"
+            "/api/ocorrencias", "/api/ocorrencias/{id}", "/api/ocorrencias/busca/{categoria}",
+            "/api/produtos-iot", "/api/condominios/{cid}/dispositivos", "/api/condominios/{cid}/dispositivos/ativar",
+            "/api/condominios/{cid}/dispositivos/{id}", "/api/condominios/{cid}/dispositivos/{id}/status",
+            "/api/condominios/{cid}/dispositivos/{id}/eventos",
+            "/api/condominios/{cid}/dispositivos/{id}/ultimo-movimento",
+            "/api/condominios/{cid}/dispositivos/{id}/comandos", "/api/condominios/{cid}/comandos/{comandoId}",
+            "/api/condominios/{cid}/eventos-dispositivos", "/admin/dispositivos", "/admin/dispositivos/diagnostico",
+            "/api/dispositivos/logs-movimento", "/api/dispositivos/{deviceId}"
         )
+        assertTrue(!r.corpo.contains("/api/dispositivos/{deviceId}/abrir"), "a antiga rota de abertura foi removida")
         val faltando = caminhos.filter { !r.corpo.contains("\"$it\"") }
         assertTrue(faltando.isEmpty(), "caminhos ausentes no OpenAPI: $faltando")
     }
@@ -98,7 +106,8 @@ class SwaggerOpenApiTests {
         assertTrue(r.corpo.contains("\"bearerFormat\":\"JWT\""), "bearerFormat JWT")
         listOf(
             "Autenticação", "Usuários", "Condomínios", "Apartamentos", "Áreas comuns", "Cobranças",
-            "Pagamentos", "Despesas", "Visitantes", "Reservas", "Encomendas", "Ocorrências"
+            "Pagamentos", "Despesas", "Visitantes", "Reservas", "Encomendas", "Ocorrências",
+            "Dispositivos", "Eventos dos dispositivos", "Comandos dos dispositivos", "Produtos IoT"
         ).forEach { tag -> assertTrue(r.corpo.contains("\"$tag\""), "tag ausente: $tag") }
     }
 
