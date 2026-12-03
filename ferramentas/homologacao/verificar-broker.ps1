@@ -6,7 +6,11 @@ param([string]$Equipamento = 'condominio-esp32-wk')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ambiente.ps1')
 try {
-    Import-ArquivoDeAmbiente
+    Import-Broker
+    Import-PropriedadesLocais @{
+        LUMEN_MQTT_DISP_USUARIO = 'lumen.homolog.mqtt-dispositivo.usuario'
+        LUMEN_MQTT_DISP_SENHA = 'lumen.homolog.mqtt-dispositivo.senha'
+    }
     Request-Variavel 'LUMEN_MQTT_URL' 'Endereço do broker (ssl://servidor:8883)'
     Request-Variavel 'LUMEN_MQTT_USUARIO' 'Usuário MQTT do backend'
     Request-Variavel 'LUMEN_MQTT_SENHA' 'Senha MQTT do backend' -Segredo

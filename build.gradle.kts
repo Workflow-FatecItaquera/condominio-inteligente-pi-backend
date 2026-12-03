@@ -54,3 +54,8 @@ kotlin {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+// bootRun e IntelliJ usam os recursos locais. JARs compartilhados recebem a configuracao por fora.
+tasks.withType<Jar>().configureEach {
+    exclude("application.properties", "**/application.properties")
+}

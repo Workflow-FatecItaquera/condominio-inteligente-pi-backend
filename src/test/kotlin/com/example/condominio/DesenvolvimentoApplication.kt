@@ -27,24 +27,32 @@ import java.util.UUID
  * em H2 na memória, ou num banco de homologação (ver [BancoDeDesenvolvimento]).
  * Fica nas fontes de teste e não entra no pacote de produção.
  *
+ * Conexões e a senha das contas fictícias (`lumen.dev.senha`) vêm do `application.properties` local;
+ * ver [LeitorDeDesenvolvimento].
+ *
  * MQTT, pela variável de ambiente `LUMEN_DEV_MQTT`:
  * - ausente: MQTT desligado; a abertura usa o transporte SIMULADO (nada sai do servidor);
  * - `local`: broker mínimo em 127.0.0.1 e equipamentos simulados dentro do próprio processo;
- * - `externo`: broker próprio informado em LUMEN_MQTT_URL, LUMEN_MQTT_USUARIO e LUMEN_MQTT_SENHA
+ * - `externo`: broker informado em `app.mqtt.*` ou nas variáveis LUMEN_MQTT_*
  *   (usado com o Wokwi e o ESP32 físico).
  */
 fun main(args: Array<String>) {
-    val senha = System.getenv("LUMEN_DEV_SENHA")?.takeIf { it.length >= 8 }
-        ?: "dev-" + UUID.randomUUID().toString().take(12)
-    val mqtt = ModoMqttDeDesenvolvimento.doAmbiente()
-    val banco = BancoDeDesenvolvimento.doAmbiente()
+    val leitor = LeitorDeDesenvolvimento.doArquivoLocal()
+    val definida = leitor.ler("LUMEN_DEV_SENHA").orEmpty()
+    require(definida.isEmpty() || definida.length >= 8) { "Use ao menos 8 caracteres em lumen.dev.senha." }
+    val senha = definida.ifEmpty { "dev-" + UUID.randomUUID().toString().take(12) }
+    val mqtt = ModoMqttDeDesenvolvimento.doAmbiente(leitor::ler)
+    val banco = BancoDeDesenvolvimento.doAmbiente(leitor::ler)
     // Argumentos de linha de comando têm precedência sobre qualquer application.properties local.
     SpringApplicationBuilder(CondominioApplication::class.java, DadosDeDesenvolvimento::class.java)
-        .properties("lumen.dev.senha=$senha")
         .run(
             *args,
             *banco.argumentos.toTypedArray(),
             *mqtt.argumentos.toTypedArray(),
+            "--lumen.dev.senha=$senha",
+            "--lumen.dev.senha-definida=${definida.isNotEmpty()}",
+            // Chave só desta execução: a demonstração não usa a do arquivo local.
+            "--app.jwt.secret=${UUID.randomUUID()}${UUID.randomUUID()}",
             "--app.admin.senha=$senha",
             "--server.address=127.0.0.1"
         )
@@ -54,9 +62,9 @@ fun main(args: Array<String>) {
 }
 
 /** A senha escolhida por quem iniciou nunca aparece no console; só a sorteada, que ninguém teria como saber. */
-private fun comoObterASenha(senha: String) =
-    if (System.getenv("LUMEN_DEV_SENHA") == senha) "Senha de todas: a definida em LUMEN_DEV_SENHA."
-    else "Senha sorteada para todas (defina LUMEN_DEV_SENHA para não exibi-la): $senha"
+private fun comoObterASenha(senha: String, definida: Boolean) =
+    if (definida) "Senha de todas: a definida em lumen.dev.senha."
+    else "Senha sorteada para todas (preencha lumen.dev.senha para não exibi-la): $senha"
 
 @TestConfiguration(proxyBeanMethods = false)
 class DadosDeDesenvolvimento {
@@ -195,7 +203,7 @@ class DadosDeDesenvolvimento {
             |candidato@lumen.test        pedido pendente para o Aurora
             |fundador@lumen.test         condomínio aguardando verificação
             |novo@lumen.test             conta sem vínculo
-            |${comoObterASenha(senha)}
+            |${comoObterASenha(senha, ambiente.getProperty("lumen.dev.senha-definida").toBoolean())}
             |
             |Equipamentos: $DEVICE_FISICO ativado no Aurora
             |              $DEVICE_WOKWI no estoque; código de ativação desta execução: $codigoWokwi

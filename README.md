@@ -51,43 +51,25 @@ O frontend é desenvolvido em um repositório separado, utilizando Kotlin Multip
 
 ## Instalação e execução
 
-### Pré-requisitos:
-- Ter uma cópia do repositório https://github.com/Workflow-FatecItaquera/condominio-inteligente-pi-backend.git
+Toda a configuração da execução normal fica em `src/main/resources/application.properties`. Não há perfis, variáveis de ambiente ou scripts obrigatórios.
 
-```sh
-git clone https://github.com/Workflow-FatecItaquera/condominio-inteligente-pi-backend.git
-```
+1. Abra a raiz do backend no IntelliJ e sincronize o Gradle com o JDK 17.
+2. Preencha `src/main/resources/application.properties`: conexão do banco e `app.jwt.secret`. Se o arquivo não existir, copie `application.properties.example` na mesma pasta com esse nome. O arquivo preenchido não vai para o Git.
+3. Execute a função `main` de `CondominioApplication.kt`, ou no terminal:
 
-Além disso:
-
-- Ter o **JDK 17** instalado (conferir com `java -version` em CMD). Outras versões fazem o Gradle falhar na hora de achar o Java.
-- Ter o **MySQL** instalado e rodando na porta 3306. Não é necessário criar banco, ele é criado automaticamente na primeira execução do projeto.
-
-> Recomendável: Utilizar **Postman** (ou similar) para testar as rotas.
-
-<br>
-
-### Como executar:
-
-1. Renomeie `src\main\resources\properties.example` para `application.properties` e preencha as propriedades com as configurações locais do banco de dados e da aplicação.
-
-> O `application.properties` tem senhas e **não deve ser enviado ao GitHub**. Só o `properties.example` vai para o repositório.
-
-2. Abra o CMD na raiz da pasta clonada e execute o comando:
-
-```sh
+```powershell
 .\gradlew.bat bootRun
 ```
 
-3. Após a inicialização, a API poderá ser acessada em `http://localhost:8080`.
+4. Abra o Swagger em `http://localhost:8080/swagger-ui.html` e depois o frontend.
 
-Para executar os testes automatizados, utilize:
+O esquema do banco já deve existir (`ddl-auto=validate`). Os testes usam H2 com `.\gradlew.bat test`. Contingência sem banco externo, com dados fictícios:
 
-```sh
-.\gradlew.bat test
+```powershell
+.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado
 ```
 
-<br>
+Campos, cenários de MQTT, contas fictícias e ferramentas opcionais estão em [CONFIGURACAO-SPRING.md](CONFIGURACAO-SPRING.md).
 
 ## Documentação da API (Swagger / OpenAPI)
 
@@ -276,13 +258,7 @@ A API disponibiliza endpoints REST para gerenciamento dos recursos do condomíni
 
 ## Preparação para a entrega
 
-Antes de compactar o backend, execute:
-
-```sh
-.\gradlew.bat clean
-```
-
-Depois, confirme que a pasta `build` foi removida e que ela não está presente no arquivo `.zip`. O arquivo do backend deve ser nomeado como `Condominio-Inteligente-backend.zip`.
+Para compartilhar o código versionado, use `git archive` após conferir que o `application.properties` local está ignorado e fora do índice. O JAR, o diretório de build e uma cópia integral da pasta de trabalho podem conter credenciais. Veja o procedimento em [CONFIGURACAO-SPRING.md](CONFIGURACAO-SPRING.md).
 
 No projeto frontend, também é necessário executar o `gradlew clean` e remover tanto a pasta `build` da raiz quanto a pasta `shared/build` antes de criar o arquivo `Condominio-Inteligente-frontend.zip`.
 
