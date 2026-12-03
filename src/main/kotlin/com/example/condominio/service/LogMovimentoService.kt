@@ -9,12 +9,15 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import jakarta.annotation.PostConstruct
 import org.eclipse.paho.client.mqttv3.*
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 
 @Service
 class LogMovimentoService(
     private val repository: LogMovimentoRepository,
-    private val mapper: LogMovimentoMapper
+    private val mapper: LogMovimentoMapper,
+    // Desligado nos testes para que nada seja conectado ou publicado no broker real.
+    @Value("\${app.mqtt.enabled:true}") private val mqttHabilitado: Boolean
 ) {
 
     private val brokerUrl = "tcp://broker.hivemq.com:1883"
@@ -23,6 +26,7 @@ class LogMovimentoService(
 
     @PostConstruct
     fun iniciarListenerMqtt() {
+        if (!mqttHabilitado) return
         Thread {
             try {
                 val client = MqttClient(brokerUrl, clientId, org.eclipse.paho.client.mqttv3.persist.MemoryPersistence())
@@ -77,6 +81,7 @@ class LogMovimentoService(
     }
 
     fun publicarComandoAbertura(deviceId: String) {
+        if (!mqttHabilitado) return
         try {
             val publisherId = "condominio-backend-publisher-$deviceId"
             val publisherClient = MqttClient(brokerUrl, publisherId, org.eclipse.paho.client.mqttv3.persist.MemoryPersistence())

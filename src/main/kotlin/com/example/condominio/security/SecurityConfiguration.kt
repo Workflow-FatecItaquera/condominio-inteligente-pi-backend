@@ -72,6 +72,12 @@ class SecurityConfiguration(
                 authorize("/public/**", permitAll)
                 authorize("/admin/**", hasRole("ADMIN"))
 
+                // dispositivos (rotas legadas, sem vínculo com condomínio)
+                // Eventos: somente administrador global. Todo o resto, incluindo a abertura do portão,
+                // fica bloqueado até existir autorização condominial (ver documentacao/CONTRATO_IOT.md).
+                authorize(HttpMethod.GET, "/api/dispositivos/**", hasRole("ADMIN"))
+                authorize("/api/dispositivos/**", denyAll)
+
                 // usuários
                 authorize(HttpMethod.PUT, "/api/usuarios/*/papeis", hasRole("ADMIN"))
                 authorize(HttpMethod.GET, "/api/usuarios/**", hasAnyRole("PORTARIA", "SINDICO", "ADMIN"))
