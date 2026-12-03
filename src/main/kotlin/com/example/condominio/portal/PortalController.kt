@@ -46,7 +46,7 @@ class PortalController(
         @RequestParam(name = "status", defaultValue = "") status: String,
         @RequestParam(name = "condominioId", required = false) condominioId: Long?
     ): Map<String, Any> {
-        // Os volumes desta etapa permitem filtrar em memória o que já veio restrito pela sessão.
+        // O volume de dados permite filtrar em memória o que já veio restrito pela sessão.
         val registros = recurso(nome).listar().filter {
             (condominioId == null || it.condominioId == null || it.condominioId == condominioId) &&
                 (status.isBlank() || it.status.equals(status, ignoreCase = true)) &&

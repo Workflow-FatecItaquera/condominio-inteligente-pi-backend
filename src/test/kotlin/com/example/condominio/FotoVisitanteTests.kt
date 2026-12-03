@@ -106,8 +106,6 @@ class FotoVisitanteTests {
         semVinculo = conta()
     }
 
-    // ------------------------------------------------------------------ apoio
-
     private fun executar(metodo: String, caminho: String, token: String?, corpo: String? = null): MockHttpServletResponse =
         mvc.perform(request(HttpMethod.valueOf(metodo), caminho).contentType("application/json").also {
             if (token != null) it.header("Authorization", "Bearer $token")
@@ -159,8 +157,6 @@ class FotoVisitanteTests {
 
     private fun comFoto(token: String = morador): Long =
         visitante(token = token).also { assertEquals(201, enviar(HttpMethod.POST, foto(it), token, imagem()).status) }
-
-    // ------------------------------------------------------------------ upload e recuperação
 
     @Test
     fun `envia JPEG, recupera os mesmos bytes e grava o binario no banco`() {
@@ -221,8 +217,6 @@ class FotoVisitanteTests {
         assertFalse(itemSem["temFoto"].asBoolean())
         assertTrue(corpo(executar("GET", "$base/visitantes/$com", morador))["temFoto"].asBoolean())
     }
-
-    // ------------------------------------------------------------------ validação
 
     @Test
     fun `formato e deduzido do conteudo, nao do que o cliente declara`() {
@@ -294,8 +288,6 @@ class FotoVisitanteTests {
         assertEquals(404, executar("GET", foto(p), morador).status)
     }
 
-    // ------------------------------------------------------------------ permissões
-
     @Test
     fun `sem token 401, sem vinculo e administrador global 403`() {
         val p = comFoto()
@@ -351,8 +343,6 @@ class FotoVisitanteTests {
         assertFalse(visitasDaCasa.first { it["visitante"]["id"].asLong() == sem }["visitante"]["temFoto"].asBoolean())
     }
 
-    // ------------------------------------------------------------------ remoção
-
     @Test
     fun `remover apaga a foto e a segunda remocao e 404`() {
         val p = comFoto()
@@ -372,8 +362,6 @@ class FotoVisitanteTests {
         assertEquals(0L, jdbc.queryForObject("select count(*) from imagens_armazenadas where dono_id = ?",
             Long::class.javaObjectType, p))
     }
-
-    // ------------------------------------------------------------------ isolamento entre condomínios
 
     @Test
     fun `condominio B nao alcanca a foto de visitante de A`() {

@@ -19,7 +19,7 @@ class AdminInicial(
 ) : CommandLineRunner {
 
     override fun run(vararg args: String) {
-        // Não existe senha padrão: sem uma definida pelo ambiente, nenhum administrador é criado.
+        // Sem senha padrão: sem app.admin.senha, nenhum administrador é criado.
         if (senha.isBlank() || senha.length < 8) {
             println("ADMIN inicial não criado: defina app.admin.senha com pelo menos 8 caracteres.")
             return

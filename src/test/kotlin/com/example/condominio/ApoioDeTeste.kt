@@ -18,7 +18,6 @@ import java.net.http.HttpResponse
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Chamadas HTTP e massa mínima compartilhadas pelos testes de integração. */
 abstract class ApoioDeTeste {
 
     /** Única na JVM: métodos da mesma classe de teste compartilham o banco. */

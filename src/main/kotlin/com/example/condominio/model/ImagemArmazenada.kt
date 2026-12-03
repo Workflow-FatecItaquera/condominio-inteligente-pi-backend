@@ -5,14 +5,11 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import java.time.Instant
 
-/** Quem é o dono de uma imagem. Novos valores permitem reaproveitar a tabela (usuário, condomínio, área comum). */
 enum class TipoDonoImagem { VISITANTE, USUARIO, CONDOMINIO, AREA_COMUM }
 
 /**
- * Imagem binária guardada no próprio MySQL (tabela `imagens_armazenadas`).
- * Fica fora da entidade do dono para que nenhuma consulta de listagem carregue os bytes.
- * Existe no máximo uma imagem por (tipo de dono, dono). O condomínio é nulo apenas quando o dono não
- * pertence a um condomínio (foto de perfil).
+ * Imagem guardada no banco, fora da entidade do dono para que as listagens não carreguem os bytes.
+ * Há no máximo uma por dono; o condomínio é nulo em fotos de perfil.
  */
 @Entity
 @Table(name = "imagens_armazenadas", uniqueConstraints = [

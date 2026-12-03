@@ -24,7 +24,6 @@ class VinculoService(
     private val ocupacoes: VinculoApartamentoRepository
 ) {
 
-    /** Cria ou reativa o vínculo e concede os papéis informados. */
     fun vincular(
         usuarioId: Long, condominioId: Long, novosPapeis: Set<PapelCondominio>, aprovadoPor: VinculoCondominio? = null
     ): VinculoCondominio {

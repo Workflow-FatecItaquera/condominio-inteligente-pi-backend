@@ -95,7 +95,6 @@ class UsuarioService(
         return true
     }
 
-    /** Concede ou retira o papel de administrador da plataforma. */
     fun alterarPapelGlobal(id: Long, papel: PapelGlobal): Boolean {
         autorizacao.exigirAdminPlataforma()
         val existente = repository.findById(id).orElse(null) ?: return false

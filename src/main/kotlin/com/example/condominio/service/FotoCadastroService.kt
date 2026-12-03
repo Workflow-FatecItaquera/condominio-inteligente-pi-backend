@@ -38,8 +38,6 @@ class FotoCadastroService(
         return if (ids.isEmpty()) emptyMap() else armazenadas.versoesDe(tipo, ids).associate { it.donoId to it.sha256 }
     }
 
-    // ----- Perfil -----
-
     fun obterDeUsuario(id: Long): ImagemArmazenada {
         if (id != eu()) usuarios.lerPorId(id) ?: throw naoEncontrado()
         return imagens.buscarPessoal(TipoDonoImagem.USUARIO, id) ?: throw naoEncontrado("Usuário sem fotografia")
@@ -54,8 +52,6 @@ class FotoCadastroService(
     fun removerDoPerfil() {
         if (!imagens.removerPessoal(TipoDonoImagem.USUARIO, eu())) throw naoEncontrado("Usuário sem fotografia")
     }
-
-    // ----- Condomínio -----
 
     private fun condominio(cid: Long, permissao: com.example.condominio.security.Permissao): Condominio {
         autorizacao.exigir(cid, permissao)
@@ -76,8 +72,6 @@ class FotoCadastroService(
         condominio(cid, ADMINISTRAR_CONDOMINIO)
         if (!imagens.remover(cid, TipoDonoImagem.CONDOMINIO, cid)) throw naoEncontrado("Condomínio sem fotografia")
     }
-
-    // ----- Área comum -----
 
     private fun area(cid: Long, id: Long, permissao: com.example.condominio.security.Permissao): AreaComum {
         autorizacao.exigir(cid, permissao)

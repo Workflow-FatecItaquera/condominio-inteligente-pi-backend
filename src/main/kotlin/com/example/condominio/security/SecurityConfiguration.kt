@@ -76,9 +76,8 @@ class SecurityConfiguration(
                 authorize("/public/**", permitAll)
                 authorize("/admin/**", hasRole("ADMIN"))
 
-                // dispositivos (rotas legadas, sem vínculo com condomínio)
-                // Eventos: somente administrador global. Todo o resto, incluindo a abertura do portão,
-                // fica bloqueado até existir autorização condominial (ver documentacao/CONTRATO_IOT.md).
+                // dispositivos (rotas antigas): só o administrador consulta eventos; o restante fica bloqueado,
+                // porque a abertura usa as rotas autorizadas de cada condomínio
                 authorize(HttpMethod.GET, "/api/dispositivos/**", hasRole("ADMIN"))
                 authorize("/api/dispositivos/**", denyAll)
 
@@ -93,9 +92,7 @@ class SecurityConfiguration(
                 authorize(HttpMethod.PUT, "/api/usuarios/**", hasAnyRole("SINDICO", "ADMIN"))
                 authorize(HttpMethod.DELETE, "/api/usuarios/**", hasRole("ADMIN"))
 
-                // condomínios
-                // Rotas aninhadas dos módulos: o vínculo é exigido pelo CondominioMembroInterceptor
-                // e a permissão específica pelo serviço de cada módulo.
+                // condomínios: nas rotas aninhadas, o interceptor exige o vínculo e cada serviço confere a permissão
                 authorize("/api/condominios/*/*/**", authenticated)
                 // cadastro autônomo: quem cria vira síndico de um condomínio pendente de verificação
                 authorize(HttpMethod.POST, "/api/condominios", authenticated)
@@ -113,9 +110,7 @@ class SecurityConfiguration(
                 authorize(HttpMethod.GET, "/api/apartamentos/**", authenticated)
                 authorize("/api/apartamentos/**", hasAnyRole("SINDICO", "ADMIN"))
                 
-                // visitantes
-                // Rota legada encerrada: visitantes e visitas existem somente dentro do condomínio
-                // (/api/condominios/{cid}/visitantes e /visitas), autorizados pelo vínculo.
+                // visitantes: a rota antiga está encerrada; visitantes e visitas ficam nas rotas do condomínio
                 authorize("/api/visitantes/**", denyAll)
 
                 // reservas
@@ -131,8 +126,7 @@ class SecurityConfiguration(
                 authorize(HttpMethod.DELETE, "/api/encomendas/**", hasRole("ADMIN"))
                 authorize("/api/encomendas/**", hasAnyRole("PORTARIA", "ADMIN"))
 
-                // ocorrências: o papel na rota não basta nem é necessário; o serviço decide pelo vínculo,
-                // pela autoria e pela situação, como no portal.
+                // ocorrências: o serviço decide pelo vínculo, pela autoria e pela situação
                 authorize("/api/ocorrencias/**", authenticated)
 
 

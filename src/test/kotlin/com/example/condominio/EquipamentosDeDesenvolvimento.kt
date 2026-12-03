@@ -12,7 +12,7 @@ import kotlin.concurrent.thread
 const val DEVICE_FISICO = "condominio-esp32-01"
 const val DEVICE_WOKWI = "condominio-esp32-wk"
 
-/** Como o backend de desenvolvimento trata o MQTT. Broker público só quando informado, e nele comandos são recusados. */
+/** Como o backend de desenvolvimento trata o MQTT. Broker público só quando informado. */
 class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: String, val broker: BrokerMqttDeTeste?) {
 
     companion object {
@@ -26,8 +26,8 @@ class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: Str
                 "local" -> {
                     val broker = BrokerMqttDeTeste()
                     ModoMqttDeDesenvolvimento(
-                        argumentos(broker.url, "", "", isolado = true, topico = ""),
-                        "MQTT local isolado em ${broker.url}, com equipamentos SIMULADOS neste processo.", broker
+                        argumentos(broker.url, "", "", topico = ""),
+                        "MQTT local em ${broker.url}, com equipamentos SIMULADOS neste processo.", broker
                     )
                 }
                 "externo" -> {
@@ -35,10 +35,8 @@ class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: Str
                     require(url.isNotEmpty()) { "Preencha app.mqtt.broker-url (por exemplo ssl://seu-broker:8883)" }
                     val usuario = variavel("LUMEN_MQTT_USUARIO")
                     val senha = ler("LUMEN_MQTT_SENHA").orEmpty()
-                    val isolado = variavel("LUMEN_MQTT_ISOLADO").toBoolean()
-                    // Escutar um broker aberto é permitido; quem recusa comandos nele é a PoliticaDeBroker.
                     ModoMqttDeDesenvolvimento(
-                        argumentos(url, usuario, senha, isolado, variavel("LUMEN_MQTT_TOPICO")),
+                        argumentos(url, usuario, senha, variavel("LUMEN_MQTT_TOPICO")),
                         "MQTT em broker externo configurado para a demonstração. " +
                             "Confira GET /admin/dispositivos/diagnostico.", null
                     )
@@ -47,9 +45,9 @@ class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: Str
             }
         }
 
-        private fun argumentos(url: String, usuario: String, senha: String, isolado: Boolean, topico: String) = listOf(
+        private fun argumentos(url: String, usuario: String, senha: String, topico: String) = listOf(
             "--app.mqtt.enabled=true", "--app.mqtt.broker-url=$url", "--app.mqtt.username=$usuario",
-            "--app.mqtt.password=$senha", "--app.mqtt.broker-isolado=$isolado",
+            "--app.mqtt.password=$senha",
             // Em broker público, o tópico restringe a escuta ao equipamento do grupo.
             "--app.mqtt.topic-events=" + topico.ifEmpty { "condominio/+/eventos" },
             "--app.iot.comandos.transporte=MQTT"

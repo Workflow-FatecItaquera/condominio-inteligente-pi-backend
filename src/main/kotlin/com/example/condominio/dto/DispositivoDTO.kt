@@ -63,7 +63,6 @@ data class DispositivoDTOResponse(
     val ultimoMovimento: EventoDispositivoDTOResponse? = null
 )
 
-/** Resumo para a central de portaria decidir o que mostrar e se o botão de abertura fica ativo. */
 data class SituacaoDispositivoDTOResponse(
     val dispositivo: DispositivoDTOResponse,
     val modoTransporte: ModoTransporte,

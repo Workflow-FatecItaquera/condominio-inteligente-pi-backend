@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
-/** Recebe, armazena e consulta os dados do sensor de movimento. */
 @Service
 class LogMovimentoService(
     private val repository: LogMovimentoRepository,
@@ -25,8 +24,6 @@ class LogMovimentoService(
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)
-
-    // ----- Recebimento (sem sessão de usuário) -----
 
     /**
      * Valida e grava uma mensagem do broker. Mensagens retidas são ignoradas, porque seriam
@@ -47,8 +44,6 @@ class LogMovimentoService(
         return salvo
     }
 
-    // ----- Consulta pelo condomínio -----
-
     fun eventosDoDispositivo(condominioId: Long, dispositivoId: Long, pagina: Int, tamanho: Int): Page<LogMovimento> {
         dispositivos.buscar(condominioId, dispositivoId)
         return repository.findByCondominioIdAndDispositivoIdAndActiveTrueOrderByReceivedAtDescIdDesc(
@@ -68,8 +63,6 @@ class LogMovimentoService(
         dispositivos.exigirConsulta(condominioId)
         return repository.findByCondominioIdAndActiveTrueOrderByReceivedAtDescIdDesc(condominioId, pagina(pagina, tamanho))
     }
-
-    // ----- Consulta da plataforma (rotas antigas, restritas ao administrador) -----
 
     fun lerTodos(): List<LogMovimento> = repository.findAll()
 

@@ -1,281 +1,66 @@
-# Projeto Integrador Final: Condomínio Inteligente
+# Lume · Backend
 
 **Grupo:** Workflow<br>
 **Repositório (Front):** [condominio-inteligente-pi-frontend](https://github.com/Workflow-FatecItaquera/condominio-inteligente-pi-frontend) <br>
 **Repositório (Back):** [condominio-inteligente-pi-backend](https://github.com/Workflow-FatecItaquera/condominio-inteligente-pi-backend)
 
-**API REST** para gestão de condomínios, usuários, apartamentos, visitantes, reservas de áreas comuns, encomendas, ocorrências, cobranças, pagamentos e despesas. A aplicação centraliza informações administrativas e financeiras do condomínio, facilitando o acesso dos moradores e o trabalho da equipe responsável pela gestão.
+API do Lume para gestão e automação condominial, em Kotlin e Spring Boot.
 
-<br>
+## Requisitos
 
-## **Tecnologias:** 
+- JDK 17
+- Banco MariaDB (Alwaysdata) com o esquema já criado
 
-##### Linguagem
-![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=Kotlin&logoColor=white)
+## Configuração
 
-##### Framework e ecossistema
-![SpringBoot](https://img.shields.io/badge/Spring_Boot_4-6DBF65?style=for-the-badge&logo=SpringBoot&logoColor=white)
-![SpringData](https://img.shields.io/badge/Spring_Data_JPA-58A851?style=for-the-badge&logo=SpringBoot&logoColor=white)
-![SpringSecurity](https://img.shields.io/badge/Spring_Security_%26_JWT-3d7a37?style=for-the-badge&logo=SpringSecurity&logoColor=white)
+Tudo fica em `src/main/resources/application.properties`. Em um clone do Git, copie `application.properties.example`, na mesma pasta, com esse nome. Preencha:
 
-##### Banco de dados
-![MySQL](https://img.shields.io/badge/MySQL-005D87?style=for-the-badge&logo=MySQL&logoColor=white)
+| Propriedade | O que informar |
+| --- | --- |
+| `spring.datasource.url` | host da Alwaysdata e nome do banco (mantenha `sslMode=VERIFY_IDENTITY`) |
+| `spring.datasource.username` e `spring.datasource.password` | usuário e senha do banco |
+| `app.jwt.secret` | chave aleatória com 32 caracteres ou mais |
+| `app.admin.senha` | opcional: 8 ou mais caracteres para criar `admin@condominio.com` |
 
-##### Build e hospedagem
-![Gradle](https://img.shields.io/badge/Gradle-002E38?style=for-the-badge&logo=Gradle&logoColor=white)
-![AlwaysData](https://img.shields.io/badge/AlwaysData-E0538E?style=for-the-badge&logo=AlwaysData&logoColor=white)
+Porta, Hibernate (`validate`, sem alterar o esquema), fotografias e MQTT já vêm preenchidos. O arquivo preenchido é privado.
 
-<br>
+## Executar
 
-## Arquitetura do projeto
-
-### Backend
-
-O backend utiliza uma arquitetura em camadas, organizada dentro de `src/main/kotlin/com/example/condominio`:
-
-- **`model`** — entidades persistidas no banco de dados por meio do JPA.
-- **`repository`** — interfaces de acesso aos dados utilizando Spring Data JPA.
-- **`service`** — regras de negócio e operações de CRUD.
-- **`dto`** — objetos utilizados na entrada e na saída de dados da API.
-- **`mapper`** — conversão entre entidades e DTOs.
-- **`controller`** — endpoints REST e tratamento das requisições HTTP.
-- **`security`** — autenticação, geração e validação de JWT e regras de autorização.
-- **`src/main/resources`** — configurações da aplicação e do banco de dados.
-- **`src/test`** — testes automatizados e configurações exclusivas do ambiente de teste.
-
-### Frontend
-
-O frontend é desenvolvido em um repositório separado, utilizando Kotlin Multiplatform e Compose Multiplatform para Android, Desktop e Web. A criação inicial do repositório ficou sob responsabilidade de Lucas Retanero.
-
-<br>
-
-## Instalação e execução
-
-Toda a configuração da execução normal fica em `src/main/resources/application.properties`. Não há perfis, variáveis de ambiente ou scripts obrigatórios.
-
-1. Abra a raiz do backend no IntelliJ e sincronize o Gradle com o JDK 17.
-2. Preencha `src/main/resources/application.properties`: conexão do banco e `app.jwt.secret`. Se o arquivo não existir, copie `application.properties.example` na mesma pasta com esse nome. O arquivo preenchido não vai para o Git.
-3. Execute a função `main` de `CondominioApplication.kt`, ou no terminal:
+No IntelliJ, abra esta pasta, selecione o JDK 17 e execute a função `main` de `CondominioApplication.kt`. Pelo terminal:
 
 ```powershell
 .\gradlew.bat bootRun
 ```
 
-4. Abra o Swagger em `http://localhost:8080/swagger-ui.html` e depois o frontend.
+Swagger: `http://localhost:8080/swagger-ui.html`
 
-O esquema do banco já deve existir (`ddl-auto=validate`). Os testes usam H2 com `.\gradlew.bat test`. Contingência sem banco externo, com dados fictícios:
+Testes (banco em memória, sem tocar na Alwaysdata nem no broker):
 
 ```powershell
-.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado
+.\gradlew.bat test
 ```
 
-Campos, cenários de MQTT, contas fictícias e ferramentas opcionais estão em [CONFIGURACAO-SPRING.md](CONFIGURACAO-SPRING.md).
+## Arduino (firmware original)
 
-## Documentação da API (Swagger / OpenAPI)
+No firmware, altere somente o nome e a senha do Wi-Fi. A configuração MQTT do `application.properties` já é compatível:
 
-A API é documentada com **springdoc-openapi** (OpenAPI 3). Com a aplicação rodando:
-
-| O quê | URL |
+| Item | Valor |
 | --- | --- |
-| Swagger UI (testar os endpoints) | `http://localhost:8080/swagger-ui.html` |
-| Contrato OpenAPI em JSON | `http://localhost:8080/v3/api-docs` |
+| Broker | `tcp://broker.hivemq.com:1883`, sem usuário, senha ou certificado |
+| Identificador | `condominio-esp32-01` |
+| Eventos (equipamento → servidor) | `condominio/condominio-esp32-01/eventos` |
+| Comandos (servidor → equipamento) | `condominio/condominio-esp32-01/comandos` |
+| Abertura de demonstração | `{"command":"OPEN"}` |
 
-Essas rotas são públicas. Os endpoints `/api/**` exigem JWT.
-
-### Testando pelo Swagger UI
-
-1. Abra o Swagger UI e expanda **Autenticação > `POST /auth/signin`**.
-2. Clique em **Try it out**, informe `admin@condominio.com` e a senha definida em `app.admin.senha` (não existe senha padrão: sem essa propriedade o administrador inicial não é criado) e clique em **Execute**.
-3. Copie o token retornado no corpo da resposta.
-4. Clique em **Authorize** (cadeado), cole o token (sem o prefixo `Bearer`) e confirme.
-5. Execute qualquer endpoint de `/api/**`. O Swagger UI envia o header `Authorization: Bearer <token>` e mostra o status e o corpo da resposta, além do `curl` equivalente.
-
-> Cada operação lista os códigos de resposta possíveis (200, 201, 400, 403, 404, 409, 500) e os DTOs de entrada vêm com exemplos válidos.
-
-### Testes automatizados do Swagger
-
-```sh
-.\gradlew.bat test --tests "com.example.condominio.swagger.*"
-```
-
-`SwaggerOpenApiTests` sobe a aplicação em porta aleatória (H2 em memória) e verifica:
-
-- `/v3/api-docs` e `/swagger-ui/index.html` acessíveis sem token;
-- todos os caminhos dos 11 controllers + `/auth/**` presentes no contrato, com as tags e o esquema `bearerAuth` (JWT);
-- chamadas reais aos controllers: login (200/401), signup (201/409/400), acesso sem token, listagem de todos os recursos como ADMIN (200), CRUD de condomínio e apartamento (201/200/404/400) e bloqueio de MORADOR (403).
-
-Cada requisição e resposta é registrada em `build/swagger-evidencias/chamadas.md`.
-
-<br>
-
-## Como contribuir
-
-### Como desenvolver:
-
-1. Após abrir o repositório, crie uma nova branch a partir da `main`. É nessa branch que você irá trabalhar na feature a ser desenvolvida.
-
-- PADRÃO: NOME/o-que-fez.
-- Ex: KEVYN/dashboard
-
-utilize o código:
-```sh
-git checkout -b SUA/branch
-```
-
-<br>
-
-2. Após terminar a implementação dentro de sua branch, verifique antes se não há mudanças posteriores na branch `main`:
-
-```sh
-git checkout main
-git pull origin main
-git checkout SUA/branch
-git merge main
-```
-
-<br>
-
-3. Faça o commit da sua branch, depois envie-a para o repositório remoto no github.
-```sh
-git add .
-git commit -m "Comentário identificador"
-git push SUA/branch
-```
-
-<br>
-
-4. Quando seu trabalho estiver completamente finalizado e você for trabalhar em outra feature, solicite o pull request da sua branch.
-
-> Após a avaliação e aprovação da sua branch, o conteúdo dela será incluido na branch "develop" e a branch será excluída.
-
-<br>
-
-### Como Testar:
-
-Todas as rotas `/api/...` exigem um token JWT. Apenas as rotas `/auth/**` são abertas.
-
-1. **Login com o admin inicial** 
-
-Use o e-mail e a senha do administrador inicial configurado na aplicação:
-
-- `POST http://localhost:8080/auth/signin`
+Evento publicado pelo firmware:
 
 ```json
-{
-  "email": "admin@condominio.com",
-  "senha": "SUA_SENHA_DE_ADMIN"
-}
+{"deviceId":"condominio-esp32-01","eventType":"MOTION_DETECTED","sensor":"PIR","macAddress":"AA:BB:CC:DD:EE:FF","ipAddress":"192.168.0.10","timestamp":"2026-12-03T20:15:30","cameraTriggered":true}
 ```
 
-A resposta é o token JWT.
+O equipamento precisa estar ativado em um condomínio. As movimentações aparecem na central de portaria, e o botão de abertura (perfil Portaria) publica o comando.
 
-<br>
-
-2. **Usar o token:** 
-
-Em cada requisição, abra **Authorization** > **Bearer Token** e cole o token.<br> No Postman, o mais prático é colocar o token uma vez na **Collection** e deixar as requisições em *Inherit auth from parent*.
-
-<br>
-
-3. **Criar um usuário novo:** 
-
-(sempre registrado como *MORADOR*):
-
-- `POST http://localhost:8080/auth/signup`
-
-```json
-{
-  "nome": "Maria Silva",
-  "cpf": "12345678901",
-  "email": "maria@teste.com",
-  "senha": "123456",
-  "telefone": "11999998888"
-}
-```
-
-<br>
-
-4. **Mudar o papel de um usuário** (somente ADMINS):
-
-- `PUT http://localhost:8080/api/usuarios/2/papeis`
-
-```json
-{
-  "papel": "SINDICO"
-}
-```
-
-> O usuário precisa fazer login de novo para receber um token com o papel novo.
-
-<br>
-
-> Tipos de usuário <br><br>
-**`MORADOR`** | Reserva áreas comuns, cadastra visitantes, abre ocorrências e consulta cobranças.<br><br>
-**`PORTARIA`** | Registra encomendas e visitantes e acompanha ocorrências.
-<br><br>
-**`SÍNDICO`** | Gerencia áreas comuns, reservas, ocorrências e finanças.
-<br><br>
-**`ADMIN`** | Acesso total ao gerenciamento de condomínios, usuários e permissões.
-
-<br>
-
-
-### Principais rotas
-
-A API disponibiliza endpoints REST para gerenciamento dos recursos do condomínio, seguindo o padrão CRUD:
-
-- `GET /api/{recurso}` — Listagem
-- `GET /api/{recurso}/{id}` — Consulta por ID
-- `GET /api/{recurso}/busca/{parametro}` — Consultas especiais JPQL
-- `POST /api/{recurso}` — Cadastro
-- `PUT /api/{recurso}/{id}` — Atualização
-- `DELETE /api/{recurso}/{id}` — Exclusão
-
-**Condomínios e usuários**
-- `/api/usuarios`
-- `/api/condominios`
-- `/api/apartamentos`
-
-**Gestão condominial**
-- `/api/areascomuns`
-- `/api/reservas`
-- `/api/visitantes`
-- `/api/encomendas`
-- `/api/ocorrencias`
-
-**Gestão financeira**
-- `/api/cobrancas`
-- `/api/pagamentos`
-- `/api/despesas`
-
-**Autorização**
-- `/auth/signin`
-- `/auth/signup`
-
-> Alguns recursos possuem dependências por chave estrangeira. Recomenda-se cadastrar primeiro o condomínio, seguido dos apartamentos e áreas comuns. Depois, podem ser cadastradas reservas, encomendas e cobranças e, por último, os pagamentos.
-
-<br>
-
-## Preparação para a entrega
-
-Para compartilhar o código versionado, use `git archive` após conferir que o `application.properties` local está ignorado e fora do índice. O JAR, o diretório de build e uma cópia integral da pasta de trabalho podem conter credenciais. Veja o procedimento em [CONFIGURACAO-SPRING.md](CONFIGURACAO-SPRING.md).
-
-No projeto frontend, também é necessário executar o `gradlew clean` e remover tanto a pasta `build` da raiz quanto a pasta `shared/build` antes de criar o arquivo `Condominio-Inteligente-frontend.zip`.
-
-<br>
-
-## FAQ
-
-- Erro: `Cannot find a Java installation ... languageVersion=17`: <br> • Verificar a instalação do JDK 17
-
-- Erro: `Could not resolve placeholder 'app.jwt.secret'`: <br> • Verificar a 
-existência do `application.properties` e se possui as chaves `app.jwt.*`
-
-- Erro: `Connection refused`: <br> • Verificar se o MySQL está rodando
-
-- Erro: `ERROR 403` nas rotas API: <br> • Verificar se o token está sendo utilizado, se expirou ou se o papel do usuário não tem permissão.
-
-<br>
+O broker é público: use somente dados fictícios. O comando aciona apenas o LED do protótipo acadêmico; não ligue fechadura, portão ou outro atuador real. Evite deixar dois backends ligados ao mesmo banco, pois cada um grava o mesmo evento.
 
 ## Equipe de desenvolvimento
 

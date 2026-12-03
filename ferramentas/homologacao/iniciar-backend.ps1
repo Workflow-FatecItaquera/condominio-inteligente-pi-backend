@@ -2,9 +2,9 @@
 # Com qualquer parâmetro: demonstração com dados fictícios em http://127.0.0.1:8080.
 #   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado    contingência local
 #   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt local        tudo local e simulado
-#   .\ferramentas\homologacao\iniciar-backend.ps1 -Mqtt publico                HiveMQ público, SOMENTE RECEBENDO
+#   .\ferramentas\homologacao\iniciar-backend.ps1 -Mqtt publico                HiveMQ público (firmware original)
 #       -Equipamento condominio-esp32-wk (Wokwi, padrão) ou condominio-esp32-01 (placa física)
-#   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco mysql -Mqtt externo   banco de ensaio e broker protegido
+#   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco mysql -Mqtt externo   banco de ensaio e broker do arquivo
 # O que não foi informado vale: -Banco h2 -Mqtt desligado.
 param(
     [ValidateSet('mysql', 'h2')][string]$Banco = 'h2',
@@ -39,24 +39,18 @@ try {
         # O MQTT da aplicação normal é o do arquivo.
     } elseif ($Mqtt -eq 'externo') {
         Import-Broker
-        Request-Variavel 'LUMEN_MQTT_URL' 'Endereço do broker (ssl://servidor:8883)'
-        Request-Variavel 'LUMEN_MQTT_USUARIO' 'Usuário MQTT do backend'
-        Request-Variavel 'LUMEN_MQTT_SENHA' 'Senha MQTT do backend' -Segredo
-        if ($env:LUMEN_MQTT_URL -notmatch '^ssl://' -and $env:LUMEN_MQTT_ISOLADO -ne 'true') {
-            throw 'Use um broker com TLS (ssl://). Sem TLS, somente em rede isolada com LUMEN_MQTT_ISOLADO=true.'
-        }
+        Request-Variavel 'LUMEN_MQTT_URL' 'Endereço do broker (tcp://servidor:1883)'
         Set-VariavelLumen 'LUMEN_DEV_MQTT' 'externo'
     } elseif ($Mqtt -eq 'publico') {
-        # O broker do firmware original, sem autenticação: o backend recusa qualquer comando nele e
-        # escuta só o tópico do equipamento informado. Use exclusivamente eventos fictícios.
+        # Broker do firmware original, sem autenticação: use somente dados fictícios e o LED do protótipo.
         foreach ($par in @{
                 LUMEN_DEV_MQTT = 'externo'; LUMEN_MQTT_URL = 'tcp://broker.hivemq.com:1883'
-                LUMEN_MQTT_ISOLADO = 'false'; LUMEN_MQTT_TOPICO = "condominio/$Equipamento/eventos"
+                LUMEN_MQTT_TOPICO = "condominio/$Equipamento/eventos"
             }.GetEnumerator()) { Set-VariavelLumen $par.Key $par.Value }
         # Credenciais de outro broker não podem ser enviadas ao público.
         $env:LUMEN_MQTT_USUARIO = $null
         $env:LUMEN_MQTT_SENHA = $null
-        Write-Host "HiveMQ público, somente recebendo de condominio/$Equipamento/eventos. Comandos ficam bloqueados."
+        Write-Host "HiveMQ público, ouvindo condominio/$Equipamento/eventos. A abertura aciona o LED do protótipo."
     } elseif ($Mqtt -eq 'local') {
         Set-VariavelLumen 'LUMEN_DEV_MQTT' 'local'
     } else {

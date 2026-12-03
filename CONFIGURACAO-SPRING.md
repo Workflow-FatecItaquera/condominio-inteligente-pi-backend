@@ -25,17 +25,19 @@ O CORS está em `SecurityConfiguration.origensDoFrontend()` (localhost e 127.0.0
 
 ## MQTT e equipamentos
 
-Na execução normal, o MQTT é o que estiver no arquivo:
+O modelo já vem pronto para o firmware original do Arduino: HiveMQ público, sem usuário, senha ou certificado. No firmware, mude apenas o nome e a senha do Wi-Fi.
 
-| Cenário | `app.mqtt.enabled` | `app.iot.comandos.transporte` | Demais propriedades |
-| --- | --- | --- | --- |
-| Sem equipamento (padrão) | `false` | `DESATIVADO` | nenhuma |
-| Abertura simulada no servidor | `false` | `SIMULADO` | nenhuma |
-| Receber eventos fictícios do broker público | `true` | `DESATIVADO` | `app.mqtt.broker-url=tcp://broker.hivemq.com:1883`, `app.mqtt.topic-events=condominio/condominio-esp32-wk/eventos`, usuário e senha vazios |
-| Receber eventos de broker protegido | `true` | `DESATIVADO` | `app.mqtt.broker-url=ssl://HOST:8883`, `app.mqtt.username`, `app.mqtt.password` |
-| Receber e enviar comandos | `true` | `MQTT` | broker com TLS, autenticação e permissões por tópico, ou rede isolada com `app.mqtt.broker-isolado=true` |
+| Propriedade | Valor do modelo |
+| --- | --- |
+| `app.mqtt.enabled` | `true` |
+| `app.mqtt.broker-url` | `tcp://broker.hivemq.com:1883` |
+| `app.mqtt.username` e `app.mqtt.password` | vazios |
+| `app.mqtt.topic-events` | `condominio/+/eventos` |
+| `app.iot.comandos.transporte` | `MQTT` (`SIMULADO` apenas registra; `DESATIVADO` recusa) |
 
-Identificadores: `condominio-esp32-wk` (Wokwi) e `condominio-esp32-01` (placa física); use um por equipamento. Deixe `app.mqtt.client-id` vazio para gerar um por instância. Os eventos só são gravados para equipamentos registrados no banco em uso. Em broker público o backend recusa qualquer comando de abertura, mesmo com transporte `MQTT`. A situação da conexão aparece em `GET /admin/dispositivos/diagnostico`.
+O equipamento `condominio-esp32-01` publica em `condominio/condominio-esp32-01/eventos` e recebe `{"command":"OPEN"}` em `condominio/condominio-esp32-01/comandos`. Os eventos só aparecem no condomínio onde o equipamento está ativado. Para ouvir um só equipamento, troque o `+` pelo identificador. Duas instâncias do backend ligadas ao mesmo banco gravam o mesmo evento duas vezes.
+
+O broker é público e o firmware obedece a qualquer mensagem que contenha `OPEN`: use somente dados fictícios e deixe a abertura restrita ao LED do protótipo, sem fechadura, portão ou outro atuador real. Pela API, apenas a portaria do condomínio envia o comando. A situação da conexão aparece em `GET /admin/dispositivos/diagnostico`.
 
 Ajustes opcionais de IoT: `app.iot.fuso-dispositivo` (padrão `-03:00`), `app.iot.limite-pendentes` (50) e `app.iot.comandos.tempo-limite-ms` (8000). Fotografias: até 1.048.576 bytes e 4096 pixels por lado.
 
@@ -56,7 +58,7 @@ Sem o script, `.\gradlew.bat bootTestRun` equivale à contingência. Sem nenhum 
 
 **Wokwi:** o console da demonstração mostra o código de ativação de `condominio-esp32-wk` daquela execução; o síndico usa o código em Equipamentos → Ativar equipamento.
 
-`-Banco mysql` é a demonstração **gravando a massa fictícia** no banco do arquivo, e só aceita nomes com `homolog` ou `ensaio`. No modo `publico`, as credenciais MQTT do arquivo nunca são enviadas ao broker público.
+`-Banco mysql` é a demonstração **gravando a massa fictícia** no banco do arquivo, e só aceita nomes com `homolog` ou `ensaio`. No modo `publico`, as credenciais MQTT do arquivo não são enviadas ao broker.
 
 ## Ferramentas opcionais de ensaio
 

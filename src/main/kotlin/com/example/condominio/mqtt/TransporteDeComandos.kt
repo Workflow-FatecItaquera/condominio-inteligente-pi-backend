@@ -19,7 +19,6 @@ interface TransporteDeComandos {
     fun publicar(topico: String, corpo: String)
 }
 
-/** Padrão: nenhum comando sai do servidor. */
 class TransporteDesativado : TransporteDeComandos {
     override val modo = ModoTransporte.DESATIVADO
     override fun indisponibilidade() = "O envio de comandos está desativado neste servidor"
@@ -37,47 +36,17 @@ class TransporteSimulado : TransporteDeComandos {
 }
 
 /**
- * O firmware executa qualquer mensagem com OPEN no seu tópico, sem saber quem enviou. Por isso a
- * proteção precisa estar no broker, e o servidor se recusa a comandar através de um broker aberto.
+ * Publica `condominio/{deviceId}/comandos` com QoS 1, sem retenção, e espera o PUBACK.
+ * Aviso: o firmware abre ao receber OPEN de qualquer remetente. No broker público, o comando serve
+ * apenas ao LED do protótipo; não ligue fechadura ou portão real.
  */
-object PoliticaDeBroker {
-
-    private val publicos = listOf(
-        "broker.hivemq.com", "broker.mqttdashboard.com", "test.mosquitto.org", "broker.emqx.io",
-        "mqtt.eclipseprojects.io", "public.mqtthq.com"
-    )
-    private val redeLocal = Regex(
-        "^(localhost|\\[?::1]?|127(\\.\\d{1,3}){3}|10(\\.\\d{1,3}){3}|192\\.168(\\.\\d{1,3}){2}|" +
-            "172\\.(1[6-9]|2\\d|3[01])(\\.\\d{1,3}){2}|[a-z0-9-]+\\.local)$"
-    )
-
-    fun bloqueio(brokerUrl: String, temCredenciais: Boolean, isolado: Boolean): String? {
-        val endereco = runCatching { java.net.URI(brokerUrl) }.getOrNull()
-        val host = endereco?.host?.lowercase()?.trimEnd('.') ?: return "Endereço do broker MQTT inválido"
-        if (publicos.any { host == it || host.endsWith(".$it") }) {
-            return "Comandos são proibidos em broker público: qualquer pessoa poderia abrir o equipamento"
-        }
-        if (isolado && redeLocal.matches(host)) return null
-        if (endereco.scheme?.lowercase() !in setOf("ssl", "wss") || !temCredenciais) {
-            return "Comandos exigem broker com TLS e autenticação, ou broker local declarado como isolado"
-        }
-        return null
-    }
-}
-
-/** Publica `condominio/{deviceId}/comandos` com QoS 1, sem retenção, e espera o PUBACK. */
-class TransporteMqtt(
-    private val config: ConfiguracaoMqtt,
-    private val isolado: Boolean,
-    private val limiteMs: Long
-) : TransporteDeComandos {
+class TransporteMqtt(private val config: ConfiguracaoMqtt, private val limiteMs: Long) : TransporteDeComandos {
 
     private val log = LoggerFactory.getLogger(javaClass)
     override val modo = ModoTransporte.MQTT
 
     override fun indisponibilidade(): String? =
-        if (!config.habilitado) "O MQTT está desligado neste servidor"
-        else PoliticaDeBroker.bloqueio(config.brokerUrl, config.temCredenciais, isolado)
+        if (config.habilitado) null else "O MQTT está desligado neste servidor"
 
     override fun publicar(topico: String, corpo: String) {
         indisponibilidade()?.let { throw FalhaNoTransporte(it) }

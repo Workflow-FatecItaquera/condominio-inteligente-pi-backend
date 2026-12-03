@@ -55,7 +55,6 @@ data class Usuario(
 
     val atualizadoEm: Instant? = null,
 
-    /** Preferência de tela: exibir avisos na página inicial. */
     @ColumnDefault("true")
     @Column(nullable = false)
     val avisosAtivos: Boolean = true

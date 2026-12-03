@@ -15,6 +15,5 @@ data class OcorrenciaDTOResponse(
     /** O que a sessão pode fazer com este registro. Só orienta a tela: o serviço confere de novo. */
     val podeEditar: Boolean = false,
     val podeExcluir: Boolean = false,
-    /** Administração do condomínio: altera status e resposta. */
     val podeGerenciar: Boolean = false
 )

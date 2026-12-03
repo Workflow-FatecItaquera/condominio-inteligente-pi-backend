@@ -35,7 +35,6 @@ class ApplicationExceptionHandler {
     fun handleDados(ex: DadosInvalidos): ResponseEntity<Map<String, String>> =
         ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.erros)
 
-    /** Restrições de unicidade e decisões simultâneas sobre o mesmo registro. */
     @ExceptionHandler(DataIntegrityViolationException::class, OptimisticLockingFailureException::class)
     fun handleConflito(): ResponseEntity<Map<String, String>> =
         ResponseEntity.status(HttpStatus.CONFLICT)

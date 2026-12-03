@@ -3,7 +3,6 @@ package com.example.condominio.swagger
 import java.io.File
 import java.time.LocalDateTime
 
-/** Uma chamada HTTP feita a um controller e a resposta recebida. */
 data class ChamadaRegistrada(
     val titulo: String,
     val metodo: String,

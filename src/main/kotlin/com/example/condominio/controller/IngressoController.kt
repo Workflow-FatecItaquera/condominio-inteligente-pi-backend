@@ -14,7 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
-/** Descoberta de condomínios, decisões pendentes e verificação pela plataforma. */
 @RestController
 @Tag(name = "Ingresso", description = "Pesquisa de condomínios, aprovações e verificação")
 @SecurityRequirement(name = "bearerAuth")

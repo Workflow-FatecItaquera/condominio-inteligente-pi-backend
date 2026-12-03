@@ -14,11 +14,7 @@ import java.net.http.HttpResponse
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Testa a documentação Swagger/OpenAPI e chama os controllers de verdade
- * (servidor HTTP em porta aleatória + banco H2 em memória), do mesmo modo que o
- * Swagger UI faria: primeiro /auth/signin, depois os endpoints protegidos (prefixo /api/ ) com o JWT.
- */
+/** Confere o contrato OpenAPI e chama os controllers num servidor real, com H2. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class SwaggerOpenApiTests {
@@ -49,7 +45,6 @@ class SwaggerOpenApiTests {
         return Resposta(resp.statusCode(), resp.body())
     }
 
-    /** Faz login com o ADMIN inicial criado pela AdminInicial (admin@condominio.com / senha-admin-somente-para-testes). */
     private fun tokenAdmin(): String {
         val r = chamar(
             "Login do ADMIN inicial", "POST", "/auth/signin",
@@ -61,8 +56,6 @@ class SwaggerOpenApiTests {
 
     private fun ultimoId(json: String): Long =
         Regex("\"id\"\\s*:\\s*(\\d+)").findAll(json).map { it.groupValues[1].toLong() }.max()
-
-    // ---------------------------------------------------------------- documentação
 
     @Test
     @Order(1)
@@ -139,8 +132,6 @@ class SwaggerOpenApiTests {
         assertTrue(r.corpo.contains("Swagger UI", ignoreCase = true))
     }
 
-    // ---------------------------------------------------------------- AuthController
-
     @Test
     @Order(10)
     fun `signin com credenciais invalidas retorna 401`() {
@@ -176,8 +167,6 @@ class SwaggerOpenApiTests {
         )
     }
 
-    // ---------------------------------------------------------------- autorização
-
     @Test
     @Order(20)
     fun `endpoint protegido sem token e negado`() {
@@ -206,8 +195,6 @@ class SwaggerOpenApiTests {
             assertEquals(403, chamar("Isolamento de visitantes", "GET", rota, token = token).status)
         }
     }
-
-    // ---------------------------------------------------------------- CRUD (Condomínio + Apartamento)
 
     @Test
     @Order(30)

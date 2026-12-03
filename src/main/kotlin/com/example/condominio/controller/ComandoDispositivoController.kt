@@ -28,7 +28,7 @@ class ComandoDispositivoController(
         ApiResponse(responseCode = "201", description = "Comando aceito pelo transporte"),
         ApiResponse(responseCode = "409", description = "Equipamento não ativado"),
         ApiResponse(responseCode = "502", description = "Falha de comunicação; o pedido fica registrado como FALHOU"),
-        ApiResponse(responseCode = "503", description = "Envio desativado ou broker inseguro; registrado como FALHOU")
+        ApiResponse(responseCode = "503", description = "Envio desativado; registrado como FALHOU")
     )
     @PostMapping("/dispositivos/{id}/comandos")
     fun abrir(

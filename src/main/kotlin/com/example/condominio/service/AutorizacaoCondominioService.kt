@@ -134,7 +134,6 @@ class AutorizacaoCondominioService(
         return EscopoUnidades(false, if (emUso == null) inteiros else inteiros.filter { it == emUso }.toSet(), proprias)
     }
 
-    /** Autoriza uma ação sobre uma unidade específica do condomínio [condominioId]. */
     fun exigirNaUnidade(
         condominioId: Long, apartamento: Apartamento, permissao: Permissao, somenteFinanceiras: Boolean = false
     ): ContextoAcesso {

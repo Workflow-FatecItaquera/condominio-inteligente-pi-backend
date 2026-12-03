@@ -1,6 +1,5 @@
 package com.example.condominio.model
 
-/** Situação do equipamento perante a plataforma e o condomínio. */
 enum class StatusAtivacao {
     /** Apenas visto no MQTT: ninguém autorizou, não pertence a condomínio. */
     PENDENTE,

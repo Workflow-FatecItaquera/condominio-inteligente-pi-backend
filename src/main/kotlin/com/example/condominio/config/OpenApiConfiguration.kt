@@ -8,12 +8,6 @@ import io.swagger.v3.oas.models.security.SecurityScheme
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
-/**
- * Configuração global da documentação OpenAPI 3 (Swagger UI).
- *
- * - Swagger UI: /swagger-ui.html
- * - Contrato OpenAPI (JSON): /v3/api-docs
- */
 @Configuration
 class OpenApiConfiguration {
 

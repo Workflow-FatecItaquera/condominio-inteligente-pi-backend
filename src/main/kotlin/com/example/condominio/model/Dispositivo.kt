@@ -12,7 +12,6 @@ class Dispositivo(
     @Column(length = 50, nullable = false, unique = true, updatable = false)
     val identificadorExterno: String,
 
-    /** Nome de exibição: começa igual ao deviceId e pode ser editado. */
     @Column(length = 100, nullable = false)
     var nome: String = identificadorExterno,
 

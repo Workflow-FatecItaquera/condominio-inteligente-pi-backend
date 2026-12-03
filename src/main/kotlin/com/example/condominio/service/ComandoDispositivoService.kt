@@ -64,7 +64,6 @@ class ComandoDispositivoService(
         return PedidoDeAbertura(comando, DesfechoDoPedido.ENVIADO)
     }
 
-    /** O que impediria quem está consultando de abrir este equipamento agora. */
     fun disponibilidade(condominioId: Long, dispositivo: Dispositivo): DisponibilidadeDeAbertura {
         autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
         val motivo = when {

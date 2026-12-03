@@ -30,7 +30,6 @@ class PainelController(
     private val ocorrencias: OcorrenciaService
 ) {
 
-    /** Contadores da tela inicial, calculados somente sobre o que a sessão alcança. */
     @GetMapping("/api/indicadores")
     fun indicadores(@RequestParam(name = "condominioId", required = false) condominioId: Long?): Map<String, Any> {
         fun filtrado(id: Long?) = condominioId == null || id == condominioId

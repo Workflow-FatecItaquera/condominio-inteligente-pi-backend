@@ -3,12 +3,8 @@ package com.example.condominio
 import com.example.condominio.config.MariaDbComConectorMySql
 
 /**
- * Onde o backend de desenvolvimento grava, pela variável de ambiente `LUMEN_DEV_BANCO`:
- * - ausente: H2 em memória, recriado a cada execução;
- * - `mysql`: MySQL ou MariaDB de homologação informado em LUMEN_DB_URL, LUMEN_DB_USUARIO e
- *   LUMEN_DB_SENHA (dialeto opcional em LUMEN_DB_DIALETO). O esquema nunca é criado nem alterado
- *   aqui (`ddl-auto=validate`) e o nome do banco precisa conter "homolog" ou "ensaio", para que a
- *   massa fictícia não seja gravada num banco em uso.
+ * Banco da demonstração (`bootTestRun`): H2 em memória ou, com `LUMEN_DEV_BANCO=mysql`, um banco cujo
+ * nome contenha "homolog" ou "ensaio". Nesse caso o esquema nunca é alterado.
  */
 class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String) {
 

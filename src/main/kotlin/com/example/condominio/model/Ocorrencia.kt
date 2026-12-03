@@ -40,7 +40,6 @@ data class Ocorrencia(
     @Column(nullable = false)
     val active: Boolean = true,
 
-    /** Retorno da administração ao atender ou resolver. */
     @Column(length = 255)
     val resposta: String? = null,
 

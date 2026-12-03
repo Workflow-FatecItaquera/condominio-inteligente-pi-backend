@@ -25,7 +25,6 @@ class ContaService(
 
     private fun conta(): Usuario = usuarios.findById(requireNotNull(autorizacao.usuarioAtual().id)).orElseThrow()
 
-    /** Formato consumido por GET /api/usuarios/me (ver documentacao/CONTRATO_CORE.md). */
     fun resumo(): Map<String, Any?> {
         val usuario = conta()
         val id = requireNotNull(usuario.id)

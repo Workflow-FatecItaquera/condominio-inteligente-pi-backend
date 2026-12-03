@@ -12,11 +12,10 @@ class ConfiguracaoDeComandos {
     fun transporteDeComandos(
         config: ConfiguracaoMqtt,
         @Value("\${app.iot.comandos.transporte:DESATIVADO}") modo: String,
-        @Value("\${app.mqtt.broker-isolado:false}") isolado: Boolean,
         @Value("\${app.iot.comandos.tempo-limite-ms:8000}") limiteMs: Long
     ): TransporteDeComandos = when (ModoTransporte.valueOf(modo.trim().uppercase())) {
         ModoTransporte.DESATIVADO -> TransporteDesativado()
         ModoTransporte.SIMULADO -> TransporteSimulado()
-        ModoTransporte.MQTT -> TransporteMqtt(config, isolado, limiteMs)
+        ModoTransporte.MQTT -> TransporteMqtt(config, limiteMs)
     }
 }

@@ -17,7 +17,6 @@ class ComandoDispositivo(
     @ManyToOne(optional = false) @JoinColumn(name = "condominio_id", nullable = false, updatable = false)
     val condominio: Condominio,
 
-    /** Autor: vínculo da sessão de quem pediu. */
     @ManyToOne(optional = false) @JoinColumn(name = "solicitado_por_vinculo_id", nullable = false, updatable = false)
     val solicitadoPor: VinculoCondominio,
 

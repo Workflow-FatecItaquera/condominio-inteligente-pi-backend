@@ -31,7 +31,6 @@ class ImagemService(
     fun buscar(cid: Long, tipo: TipoDonoImagem, donoId: Long): ImagemArmazenada? =
         imagens.findByCondominioIdAndTipoDonoAndDonoId(cid, tipo, donoId)
 
-    /** Imagem de um dono que não pertence a condomínio algum. */
     fun buscarPessoal(tipo: TipoDonoImagem, donoId: Long): ImagemArmazenada? =
         imagens.findByTipoDonoAndDonoId(tipo, donoId)?.takeIf { it.condominio == null }
 

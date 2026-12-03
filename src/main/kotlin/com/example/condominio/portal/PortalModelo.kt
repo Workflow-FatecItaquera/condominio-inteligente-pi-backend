@@ -9,13 +9,8 @@ import com.example.condominio.security.requisicaoInvalida
 import jakarta.validation.Validator
 import org.springframework.stereotype.Component
 
-/**
- * Contrato genérico que o portal do frontend consome: menu, listagem paginada, detalhe com ações
- * permitidas e formulários enviados como texto. Os recursos apenas adaptam os serviços de domínio,
- * que continuam sendo os únicos a decidir permissão e isolamento.
- */
+/** Contrato genérico do portal do frontend. Permissão e isolamento continuam nos serviços de domínio. */
 interface ItemDeMenu {
-    /** Posição no menu. */
     val ordem: Int
 
     /** Nulo quando o item não deve aparecer. É só apresentação: não autoriza nada. */
@@ -25,7 +20,6 @@ interface ItemDeMenu {
 interface RecursoPortal : ItemDeMenu {
     val id: String
 
-    /** Somente o que a sessão alcança. */
     fun listar(): List<RegistroPortal>
 
     fun detalhar(id: Long): RegistroPortal?

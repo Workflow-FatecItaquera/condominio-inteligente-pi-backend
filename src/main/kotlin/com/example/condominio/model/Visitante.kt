@@ -8,7 +8,7 @@ import java.time.LocalDateTime
     UniqueConstraint(name = "uk_visitante_documento", columnNames = ["condominio_id", "documento"])
 ])
 class Visitante(
-    // A coluna aceita NULL exclusivamente para preservar as linhas anteriores à V2.
+    // A coluna aceita NULL só para preservar linhas antigas.
     @ManyToOne @JoinColumn(name = "condominio_id", updatable = false, nullable = true)
     val condominio: Condominio,
     @ManyToOne @JoinColumn(name = "cadastrado_por_id", updatable = false)
@@ -28,7 +28,7 @@ class Visitante(
         cadastradoPor?.let { require(it.condominio.id == condominio.id) { "Autor de outro condomínio" } }
     }
 
-    // Compatibilidade de armazenamento com a V1.
+    // Mantido por compatibilidade com o armazenamento antigo.
     @Column(nullable = false) val visitaAutorizada: Boolean = false
     val ultimaVisita: LocalDateTime? = null
 }

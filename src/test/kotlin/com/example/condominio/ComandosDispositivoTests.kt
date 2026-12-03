@@ -132,7 +132,7 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         val paraSindico = ler(status, sindicoA)
         assertFalse(paraSindico["podeSolicitarAbertura"].asBoolean())
         assertFalse(paraSindico["motivoIndisponibilidade"].isNull)
-        transporte.bloqueio = "Comandos são proibidos em broker público"
+        transporte.bloqueio = "O MQTT está desligado neste servidor"
         assertEquals(transporte.bloqueio, ler(status, porteiroA)["motivoIndisponibilidade"].asText())
         assertEquals(403, status("GET", status, porteiroB))
         assertEquals(403, status("GET", status, moradorA))
@@ -212,7 +212,7 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         assertEquals(StatusComando.FALHOU, comandos.findById(falha.json["id"].asLong()).orElseThrow().status)
 
         transporte.falha = null
-        transporte.bloqueio = "Comandos são proibidos em broker público"
+        transporte.bloqueio = "O MQTT está desligado neste servidor"
         val bloqueado = chamar("POST", rota(a, idA), porteiroA)
         assertEquals(503, bloqueado.status, bloqueado.corpo)
         assertEquals("FALHOU", bloqueado.json["status"].asText())

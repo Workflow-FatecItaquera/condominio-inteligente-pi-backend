@@ -23,18 +23,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Backend de desenvolvimento: `gradlew bootTestRun`. Dados fictícios de dois condomínios; por padrão
- * em H2 na memória, ou num banco de homologação (ver [BancoDeDesenvolvimento]).
- * Fica nas fontes de teste e não entra no pacote de produção.
- *
- * Conexões e a senha das contas fictícias (`lumen.dev.senha`) vêm do `application.properties` local;
- * ver [LeitorDeDesenvolvimento].
- *
- * MQTT, pela variável de ambiente `LUMEN_DEV_MQTT`:
- * - ausente: MQTT desligado; a abertura usa o transporte SIMULADO (nada sai do servidor);
- * - `local`: broker mínimo em 127.0.0.1 e equipamentos simulados dentro do próprio processo;
- * - `externo`: broker informado em `app.mqtt.*` ou nas variáveis LUMEN_MQTT_*
- *   (usado com o Wokwi e o ESP32 físico).
+ * Demonstração com dados fictícios (`gradlew bootTestRun`), em H2 na memória. Fica nas fontes de teste.
+ * `LUMEN_DEV_MQTT` aceita `local` (broker e equipamentos simulados no processo) ou `externo`.
  */
 fun main(args: Array<String>) {
     val leitor = LeitorDeDesenvolvimento.doArquivoLocal()

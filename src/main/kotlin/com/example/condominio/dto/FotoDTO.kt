@@ -8,7 +8,6 @@ data class FotoDTOResponse(
     val sha256: String, val atualizadaEm: Instant, val url: String
 )
 
-/** Caminhos relativos, sempre usados com o mesmo `Authorization`. */
 fun caminhoFotoUsuario(usuarioId: Long) = "/api/usuarios/$usuarioId/foto"
 
 const val CAMINHO_FOTO_DO_PERFIL = "/api/usuarios/me/foto"

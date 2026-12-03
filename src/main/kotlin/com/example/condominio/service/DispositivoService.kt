@@ -28,8 +28,6 @@ class DispositivoService(
     @Value("\${app.iot.limite-pendentes:50}") private val limitePendentes: Int
 ) {
 
-    // ----- Plataforma -----
-
     fun listarTodos(status: StatusAtivacao?): List<Dispositivo> {
         autorizacao.exigirAdminPlataforma()
         return status?.let(repository::findAllByStatusAtivacaoOrderByIdentificadorExterno)
@@ -71,8 +69,6 @@ class DispositivoService(
         dispositivo.statusAtivacao = StatusAtivacao.DISPONIVEL
         return repository.save(dispositivo)
     }
-
-    // ----- Condomínio -----
 
     fun exigirConsulta(condominioId: Long) {
         autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
@@ -134,8 +130,6 @@ class DispositivoService(
         dispositivo.statusAtivacao = StatusAtivacao.DESATIVADO
         return repository.save(dispositivo)
     }
-
-    // ----- Contato recebido do equipamento (sem sessão de usuário) -----
 
     /**
      * Identifica quem publicou. Um desconhecido fica pendente, sem condomínio. Devolve nulo quando

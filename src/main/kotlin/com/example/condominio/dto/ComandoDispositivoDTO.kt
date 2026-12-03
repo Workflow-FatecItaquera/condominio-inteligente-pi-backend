@@ -23,10 +23,8 @@ data class ComandoDTOResponse(
     val expiraEm: Instant,
     val motivoFalha: String?,
     val transporte: ModoTransporte,
-    /** Verdadeiro quando nada foi enviado a um equipamento. */
     val simulado: Boolean,
     /** Sempre falso: o firmware não informa se a abertura aconteceu. */
     val confirmacaoFisica: Boolean = false,
-    /** Explicação pronta para exibição. */
     val mensagem: String
 )

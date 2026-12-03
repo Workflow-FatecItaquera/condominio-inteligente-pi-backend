@@ -103,7 +103,6 @@ class SolicitacaoIngressoService(
         solicitacoes.save(solicitacao.copy(status = StatusSolicitacao.CANCELADA, decididaEm = Instant.now()))
     }
 
-    /** Pedidos aguardando decisão nos condomínios que a sessão administra. */
     fun pendentesParaDecidir(): List<SolicitacaoIngresso> {
         val escopo = autorizacao.escopo(GERENCIAR_MEMBROS)
         return solicitacoes.findAllByStatus(StatusSolicitacao.PENDENTE)

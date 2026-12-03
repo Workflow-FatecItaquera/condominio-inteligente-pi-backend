@@ -9,10 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
-/**
- * Consulta bruta de todos os eventos, restrita ao administrador da plataforma. A antiga rota de
- * abertura foi removida: comandos passam somente pelas rotas autorizadas de cada condomínio.
- */
+/** Todos os eventos, só para o administrador. A abertura existe apenas nas rotas do condomínio. */
 @RestController
 @Tag(name = "Logs de movimento (plataforma)", description = "Eventos recebidos por MQTT, somente administrador")
 @SecurityRequirement(name = "bearerAuth")

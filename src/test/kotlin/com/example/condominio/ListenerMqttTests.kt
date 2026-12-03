@@ -27,7 +27,6 @@ import java.util.concurrent.TimeUnit
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:listener-mqtt;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "app.mqtt.enabled=true",
-    "app.mqtt.broker-isolado=true",
     "app.iot.comandos.transporte=MQTT"
 ])
 @DirtiesContext

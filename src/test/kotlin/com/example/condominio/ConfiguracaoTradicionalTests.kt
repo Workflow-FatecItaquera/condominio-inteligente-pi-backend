@@ -11,7 +11,7 @@ import org.springframework.core.env.PropertiesPropertySource
 import org.springframework.core.io.ClassPathResource
 import org.springframework.core.io.support.PropertiesLoaderUtils
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ConfiguracaoTradicionalTests {
@@ -23,7 +23,7 @@ class ConfiguracaoTradicionalTests {
         assertTrue(p.getProperty("spring.datasource.url").endsWith("?sslMode=VERIFY_IDENTITY"))
         assertEquals("validate", p.getProperty("spring.jpa.hibernate.ddl-auto"))
         assertEquals(MariaDbComConectorMySql::class.java.name, p.getProperty("spring.jpa.properties.hibernate.dialect"))
-        for (campo in listOf("spring.datasource.password", "app.jwt.secret", "app.admin.senha", "lumen.dev.senha", "app.mqtt.password")) {
+        for (campo in listOf("spring.datasource.password", "app.jwt.secret", "app.admin.senha", "app.mqtt.password")) {
             assertEquals("", p.getProperty(campo), campo)
         }
     }
@@ -56,19 +56,19 @@ class ConfiguracaoTradicionalTests {
     }
 
     @Test
-    fun `Spring injeta MQTT desligado e seleciona o transporte do arquivo`() {
-        for (modo in listOf(ModoTransporte.DESATIVADO, ModoTransporte.SIMULADO)) {
-            val p = modelo()
-            if (modo == ModoTransporte.SIMULADO) p.setProperty("app.iot.comandos.transporte", modo.name)
-            AnnotationConfigApplicationContext().use { contexto ->
-                contexto.environment.propertySources.addFirst(PropertiesPropertySource("modelo", p))
-                contexto.register(ConfiguracaoMqtt::class.java, ConfiguracaoDeComandos::class.java)
-                contexto.refresh()
-                val mqtt = contexto.getBean(ConfiguracaoMqtt::class.java)
-                assertFalse(mqtt.habilitado)
-                assertEquals("condominio/+/eventos", mqtt.topicoEventos)
-                assertEquals(modo, contexto.getBean(TransporteDeComandos::class.java).modo)
-            }
+    fun `modelo liga o MQTT do firmware original sem credenciais`() {
+        AnnotationConfigApplicationContext().use { contexto ->
+            contexto.environment.propertySources.addFirst(PropertiesPropertySource("modelo", modelo()))
+            contexto.register(ConfiguracaoMqtt::class.java, ConfiguracaoDeComandos::class.java)
+            contexto.refresh()
+            val mqtt = contexto.getBean(ConfiguracaoMqtt::class.java)
+            assertTrue(mqtt.habilitado)
+            assertEquals("tcp://broker.hivemq.com:1883", mqtt.brokerUrl)
+            assertEquals("", mqtt.usuario)
+            assertEquals("condominio/+/eventos", mqtt.topicoEventos)
+            val transporte = contexto.getBean(TransporteDeComandos::class.java)
+            assertEquals(ModoTransporte.MQTT, transporte.modo)
+            assertNull(transporte.indisponibilidade())
         }
     }
 }

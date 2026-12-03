@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component
 import java.net.URI
 import java.util.UUID
 
-/** Conexão com o broker. Usuário e senha vêm somente de configuração externa. */
+/** Conexão com o broker. O broker público do protótipo não usa usuário nem senha. */
 @Component
 class ConfiguracaoMqtt(
     // Desligado nos testes para que nada seja conectado ou publicado no broker real.
@@ -20,8 +20,6 @@ class ConfiguracaoMqtt(
 
     /** Um identificador fixo faria duas instâncias do backend se derrubarem no mesmo broker. */
     val clientId: String = clientId.ifBlank { "condominio-backend-listener-${sufixo()}" }
-
-    val temCredenciais: Boolean get() = usuario.isNotBlank() && senha.isNotBlank()
 
     /** Endereço sem usuário nem senha, para logs e diagnóstico. */
     val brokerSemCredenciais: String

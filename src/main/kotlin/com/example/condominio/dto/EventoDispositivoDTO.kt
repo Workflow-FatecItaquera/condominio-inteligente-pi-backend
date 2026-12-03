@@ -6,7 +6,6 @@ data class EventoDispositivoDTOResponse(
     val id: Long,
     val dispositivoId: Long?,
     val deviceId: String,
-    /** Nome de exibição atual do equipamento. */
     val nomeDispositivo: String,
     val eventType: String,
     val sensor: String,

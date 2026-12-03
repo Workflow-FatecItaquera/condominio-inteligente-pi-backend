@@ -65,7 +65,6 @@ class RecursoMembros(
     }
 }
 
-/** Associação de moradores a unidades. */
 @Component
 class RecursoOcupacoes(private val service: MembroService) : RecursoPortal {
     override val id = "ocupacoes"
