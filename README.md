@@ -103,7 +103,7 @@ Essas rotas são públicas. Os endpoints `/api/**` exigem JWT.
 ### Testando pelo Swagger UI
 
 1. Abra o Swagger UI e expanda **Autenticação > `POST /auth/signin`**.
-2. Clique em **Try it out**. O corpo já vem preenchido com o admin inicial (`admin@condominio.com` / `admin123`, valores padrão de `AdminInicial`; use os seus se tiver alterado em `application.properties`) e clique em **Execute**.
+2. Clique em **Try it out**, informe `admin@condominio.com` e a senha definida em `app.admin.senha` (não existe senha padrão: sem essa propriedade o administrador inicial não é criado) e clique em **Execute**.
 3. Copie o token retornado no corpo da resposta.
 4. Clique em **Authorize** (cadeado), cole o token (sem o prefixo `Bearer`) e confirme.
 5. Execute qualquer endpoint de `/api/**`. O Swagger UI envia o header `Authorization: Bearer <token>` e mostra o status e o corpo da resposta, além do `curl` equivalente.

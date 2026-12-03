@@ -15,10 +15,15 @@ class AdminInicial(
     @Value("\${app.admin.cpf:00000000000}") private val cpf: String,
     @Value("\${app.admin.telefone:99999999}") private val telefone: String,
     @Value("\${app.admin.email:admin@condominio.com}") private val email: String,
-    @Value("\${app.admin.senha:admin123}") private val senha: String
+    @Value("\${app.admin.senha:}") private val senha: String
 ) : CommandLineRunner {
 
     override fun run(vararg args: String) {
+        // Não existe senha padrão: sem uma definida pelo ambiente, nenhum administrador é criado.
+        if (senha.isBlank() || senha.length < 8) {
+            println("ADMIN inicial não criado: defina app.admin.senha com pelo menos 8 caracteres.")
+            return
+        }
         val admin = Usuario(
             nome = nome,
             cpf = cpf,

@@ -48,11 +48,11 @@ class SwaggerOpenApiTests {
         return Resposta(resp.statusCode(), resp.body())
     }
 
-    /** Faz login com o ADMIN inicial criado pela AdminInicial (admin@condominio.com / admin123). */
+    /** Faz login com o ADMIN inicial criado pela AdminInicial (admin@condominio.com / senha-admin-somente-para-testes). */
     private fun tokenAdmin(): String {
         val r = chamar(
             "Login do ADMIN inicial", "POST", "/auth/signin",
-            """{"email":"admin@condominio.com","senha":"admin123"}"""
+            """{"email":"admin@condominio.com","senha":"senha-admin-somente-para-testes"}"""
         )
         assertEquals(200, r.status, "signin do admin deveria retornar 200: ${r.corpo}")
         return r.corpo.trim().trim('"')

@@ -2,6 +2,7 @@ package com.example.condominio
 
 import com.example.condominio.model.*
 import com.example.condominio.repository.VinculoCondominioRepository
+import com.example.condominio.security.AdminInicial
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -51,6 +52,14 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
 
     private fun menu(quem: Pessoa, parametros: String = "") =
         ler("/api/menu$parametros", quem).associate { it.get("id").asText() to it.get("criar").asBoolean() }
+
+    @Test
+    fun administradorInicialExigeSenhaDefinidaPeloAmbiente() {
+        for (fraca in listOf("", "   ", "curta")) {
+            AdminInicial(usuarioService, "Sem Senha", "82000000001", "999999999", "sem-senha@example.test", fraca).run()
+        }
+        assertNull(usuarios.findByEmail("sem-senha@example.test"))
+    }
 
     @Test
     fun cadastroPublicoCriaContaSemVinculoENaoAceitaPapeis() {
