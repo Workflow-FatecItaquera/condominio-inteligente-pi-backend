@@ -1,5 +1,9 @@
 package com.example.condominio.portal
 
+import com.example.condominio.model.Condominio
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import com.example.condominio.model.PapelCondominio
 import com.example.condominio.security.requisicaoInvalida
 import jakarta.validation.Validator
@@ -111,3 +115,8 @@ class ValidadorPortal(private val validador: Validator) {
         return objeto
     }
 }
+
+/** O portal exibe data e hora como recebe: os instantes vão no fuso do condomínio. */
+fun Instant.noHorarioDe(condominio: Condominio): String =
+    atZone(runCatching { ZoneId.of(condominio.fusoHorario) }.getOrDefault(ZoneId.of("America/Sao_Paulo")))
+        .toLocalDateTime().truncatedTo(ChronoUnit.SECONDS).toString()

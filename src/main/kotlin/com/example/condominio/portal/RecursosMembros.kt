@@ -89,7 +89,7 @@ class RecursoOcupacoes(private val service: MembroService) : RecursoPortal {
             campos = linkedMapOf(
                 "vinculoId" to o.vinculo.id, "apartamentoId" to o.apartamento.id, "tipo" to o.tipo.name,
                 "responsavelFinanceiro" to o.responsavelFinanceiro.toString(),
-                "inicio" to o.inicioEm.toString(), "fim" to o.fimEm?.toString()
+                "inicio" to o.inicioEm.noHorarioDe(o.vinculo.condominio), "fim" to o.fimEm?.noHorarioDe(o.vinculo.condominio)
             ),
             referencias = mapOf("vinculoId" to o.vinculo.usuario.nome, "apartamentoId" to "$unidade · ${o.vinculo.condominio.nome}"),
             acoes = if (o.fimEm == null) listOf("encerrar") else emptyList(),

@@ -82,18 +82,18 @@ class DadosDeDesenvolvimento {
         val aurora102 = unidade(aurora, 102)
         unidade(aurora, 201)
         val jardim101 = unidade(jardim, 101)
-        unidade(jardim, 102)
+        val jardim102 = unidade(jardim, 102)
         areas.save(AreaComum(condominio = aurora, nome = "Salão de festas", tipo = "Festa", capacidade = 40))
         areas.save(AreaComum(condominio = jardim, nome = "Churrasqueira", tipo = "Lazer", capacidade = 20))
 
-        val sindico = conta("Síndico Aurora", "sindico@lumen.test")
-        val sindicoJardim = conta("Síndica Jardim", "sindico.jardim@lumen.test")
-        val porteiro = conta("Porteiro Aurora", "porteiro@lumen.test")
-        val morador = conta("Moradora Aurora", "morador@lumen.test")
-        val vizinho = conta("Morador Jardim", "morador.jardim@lumen.test")
-        val candidato = conta("Candidata a moradora", "candidato@lumen.test")
-        conta("Conta sem vínculo", "novo@lumen.test")
-        val fundador = conta("Fundador em verificação", "fundador@lumen.test")
+        val sindico = conta("Ricardo Alves", "sindico@lumen.test")
+        val sindicoJardim = conta("Paula Mendes", "sindico.jardim@lumen.test")
+        val porteiro = conta("José Santos", "porteiro@lumen.test")
+        val morador = conta("Ana Costa", "morador@lumen.test")
+        val vizinho = conta("Bruno Rocha", "morador.jardim@lumen.test")
+        val candidato = conta("Clara Nunes", "candidato@lumen.test")
+        conta("Daniel Freitas", "novo@lumen.test")
+        val fundador = conta("Elisa Martins", "fundador@lumen.test")
 
         vinculos.vincular(sindico, aurora.id!!, setOf(PapelCondominio.SINDICO))
         vinculos.vincular(sindicoJardim, jardim.id!!, setOf(PapelCondominio.SINDICO))
@@ -107,7 +107,10 @@ class DadosDeDesenvolvimento {
             jardim101.id!!, TipoOcupacao.LOCATARIO, true
         )
         // O síndico do Aurora também mora no Jardim: mesma conta, papéis diferentes.
-        vinculos.vincular(sindico, jardim.id!!, setOf(PapelCondominio.MORADOR))
+        vinculos.associarApartamento(
+            vinculos.vincular(sindico, jardim.id!!, setOf(PapelCondominio.MORADOR)).id!!,
+            jardim102.id!!, TipoOcupacao.PROPRIETARIO, true
+        )
 
         // Pendências prontas para demonstrar a aprovação pelo síndico e a verificação pela plataforma.
         pedidos.save(

@@ -53,7 +53,7 @@ class RecursoVinculos(
             campos = linkedMapOf(
                 "usuario" to s.usuario.nome, "email" to s.usuario.email, "condominioId" to s.condominio.id,
                 "apartamentoId" to s.apartamento?.id, "papeis" to s.papel.name,
-                "criadaEm" to s.criadaEm.toString(), "motivo" to s.motivo
+                "criadaEm" to s.criadaEm.noHorarioDe(s.condominio), "motivo" to s.motivo
             ),
             referencias = buildMap {
                 put("condominioId", s.condominio.nome)
