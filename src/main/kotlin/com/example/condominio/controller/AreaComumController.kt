@@ -9,6 +9,9 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import com.example.condominio.dto.AreaComumDTORequest
 import com.example.condominio.dto.AreaComumDTOResponse
 import com.example.condominio.mapper.AreaComumMapper
+import com.example.condominio.model.AreaComum
+import com.example.condominio.model.TipoDonoImagem
+import com.example.condominio.service.FotoCadastroService
 import com.example.condominio.service.AreaComumService
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -23,8 +26,14 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/areascomuns")
 class AreaComumController(
     private val service: AreaComumService,
-    private val mapper: AreaComumMapper
+    private val mapper: AreaComumMapper,
+    private val fotos: FotoCadastroService
 ) {
+
+    private fun respostas(itens: List<AreaComum>): List<AreaComumDTOResponse> {
+        val versoes = fotos.versoes(TipoDonoImagem.AREA_COMUM, itens.map { it.id })
+        return itens.map { mapper.toResponse(it, versoes[it.id]) }
+    }
 
     @Operation(summary = "Lista áreas comuns", description = "Retorna todos os registros de áreas comuns.")
     @ApiResponses(
@@ -32,7 +41,7 @@ class AreaComumController(
     )
     @GetMapping
     fun lerTodos(): List<AreaComumDTOResponse> {
-        return service.lerTodos().map { mapper.toResponse(it) }
+        return respostas(service.lerTodos())
     }
 
     @Operation(summary = "Busca área comum por id", description = "Retorna a área comum com o id informado.")
@@ -44,7 +53,7 @@ class AreaComumController(
     fun lerPorId(@PathVariable("id") id: Long): ResponseEntity<AreaComumDTOResponse> {
         val areaComum = service.lerPorId(id)
             ?: return ResponseEntity.status(404).build()
-        return ResponseEntity.ok(mapper.toResponse(areaComum))
+        return ResponseEntity.ok(respostas(listOf(areaComum)).single())
     }
 
     @Operation(summary = "Cadastra nova área comum", description = "Cria uma área comum a partir dos dados enviados.")
@@ -127,10 +136,6 @@ class AreaComumController(
             return ResponseEntity.notFound().build()
         }
 
-        val resposta = resultado.map {
-            mapper.toResponse(it)
-        }
-
-        return ResponseEntity.ok(resposta)
+        return ResponseEntity.ok(respostas(resultado))
     }
 }

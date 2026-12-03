@@ -7,5 +7,10 @@ data class AreaComumDTOResponse(
     val tipo: String = "",
     val capacidade: Int = 0,
     val active: Boolean = true,
-    val foto: String? = null
+    val foto: String? = null,
+
+    /** Fotografia armazenada: baixar em [fotoUrl] com Authorization; [fotoVersao] muda a cada troca. */
+    val temFoto: Boolean = false,
+    val fotoUrl: String? = null,
+    val fotoVersao: String? = null
 )

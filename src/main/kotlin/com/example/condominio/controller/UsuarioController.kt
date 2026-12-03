@@ -19,6 +19,8 @@ import com.example.condominio.security.Papeis
 import com.example.condominio.dto.UsuarioDTOResponse
 import com.example.condominio.dto.UsuarioPapelDTO
 import com.example.condominio.mapper.UsuarioMapper
+import com.example.condominio.model.TipoDonoImagem
+import com.example.condominio.service.FotoCadastroService
 import com.example.condominio.service.UsuarioService
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -35,8 +37,14 @@ class UsuarioController(
     private val service: UsuarioService,
     private val mapper: UsuarioMapper,
     private val vinculos: VinculoService,
-    private val autorizacao: AutorizacaoCondominioService
+    private val autorizacao: AutorizacaoCondominioService,
+    private val fotos: FotoCadastroService
 ) {
+
+    private fun respostas(itens: List<Usuario>): List<UsuarioDTOResponse> {
+        val versoes = fotos.versoes(TipoDonoImagem.USUARIO, itens.map { it.id })
+        return itens.map { mapper.toResponse(it, versoes[it.id]) }
+    }
 
     @Operation(summary = "Lista usuários", description = "Retorna todos os registros de usuários.")
     @ApiResponses(
@@ -44,7 +52,7 @@ class UsuarioController(
     )
     @GetMapping
     fun lerTodos(): List<UsuarioDTOResponse> {
-        return service.lerTodos().map { mapper.toResponse(it) }
+        return respostas(service.lerTodos())
     }
 
     @Operation(summary = "Busca usuário por id", description = "Retorna o usuário com o id informado.")
@@ -56,7 +64,7 @@ class UsuarioController(
     fun lerPorId(@PathVariable("id") id: Long): ResponseEntity<UsuarioDTOResponse> {
         val usuario = service.lerPorId(id)
             ?: return ResponseEntity.status(404).build()
-        return ResponseEntity.ok(mapper.toResponse(usuario))
+        return ResponseEntity.ok(respostas(listOf(usuario)).single())
     }
 
     @Operation(summary = "Busca usuários por nome", description = "Retorna usuários que correspondem ao nome informado.")
@@ -72,11 +80,7 @@ class UsuarioController(
             return ResponseEntity.status(404).build()
         }
 
-        val resposta = usuario.map {
-            mapper.toResponse(it)
-        }
-
-        return ResponseEntity.ok(resposta)
+        return ResponseEntity.ok(respostas(usuario))
     }
 
     @Operation(summary = "Cadastra usuário", description = "Cria uma conta sem vínculo. Somente o administrador; o autocadastro continua em /auth/register.")

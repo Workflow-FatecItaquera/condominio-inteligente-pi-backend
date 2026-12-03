@@ -2,6 +2,7 @@ package com.example.condominio.controller
 
 import com.example.condominio.dto.FotoVisitanteDTOResponse
 import com.example.condominio.dto.caminhoFotoVisitante
+import com.example.condominio.model.ImagemArmazenada
 import com.example.condominio.service.FotoVisitanteService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -32,23 +33,22 @@ class FotoVisitanteController(private val service: FotoVisitanteService) {
 
     @Operation(summary = "Baixa a fotografia (image/jpeg ou image/png). Exige Authorization")
     @GetMapping
-    fun obter(@PathVariable cid: Long, @PathVariable id: Long): ResponseEntity<ByteArray> {
-        val i = service.obter(cid, id)
-        return ResponseEntity.ok()
-            .contentType(MediaType.parseMediaType(i.contentType))
-            .contentLength(i.tamanho.toLong())
-            .eTag(i.sha256)
-            // Resposta privada: o navegador revalida a cada uso e nenhum cache compartilhado a guarda.
-            .cacheControl(CacheControl.noCache().cachePrivate())
-            .header("X-Content-Type-Options", "nosniff")
-            .body(i.dados)
-    }
+    fun obter(@PathVariable cid: Long, @PathVariable id: Long) = respostaDeImagem(service.obter(cid, id))
 
     @Operation(summary = "Remove a fotografia")
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun remover(@PathVariable cid: Long, @PathVariable id: Long) = service.remover(cid, id)
 }
+
+/** Resposta privada: o navegador revalida a cada uso e nenhum cache compartilhado a guarda. */
+fun respostaDeImagem(imagem: ImagemArmazenada): ResponseEntity<ByteArray> = ResponseEntity.ok()
+    .contentType(MediaType.parseMediaType(imagem.contentType))
+    .contentLength(imagem.tamanho.toLong())
+    .eTag(imagem.sha256)
+    .cacheControl(CacheControl.noCache().cachePrivate())
+    .header("X-Content-Type-Options", "nosniff")
+    .body(imagem.dados)
 
 /** Erros de multipart que o Spring lança antes (ou fora) do controller. */
 @RestControllerAdvice

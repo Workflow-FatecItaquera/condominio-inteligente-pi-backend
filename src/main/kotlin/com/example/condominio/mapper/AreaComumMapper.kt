@@ -2,6 +2,7 @@ package com.example.condominio.mapper
 
 import com.example.condominio.dto.AreaComumDTORequest
 import com.example.condominio.dto.AreaComumDTOResponse
+import com.example.condominio.dto.caminhoFotoArea
 import com.example.condominio.model.AreaComum
 import com.example.condominio.model.Condominio
 import org.springframework.stereotype.Component
@@ -22,7 +23,7 @@ class AreaComumMapper {
     }
 
 
-    fun toResponse(areaComum: AreaComum): AreaComumDTOResponse {
+    fun toResponse(areaComum: AreaComum, fotoVersao: String? = null): AreaComumDTOResponse {
         return AreaComumDTOResponse(
             id = areaComum.id ?: 0,
             condominioId = areaComum.condominio.id ?: 0,
@@ -30,7 +31,10 @@ class AreaComumMapper {
             tipo = areaComum.tipo,
             capacidade = areaComum.capacidade,
             active = areaComum.active,
-            foto = areaComum.foto
+            foto = areaComum.foto,
+            temFoto = fotoVersao != null,
+            fotoUrl = fotoVersao?.let { caminhoFotoArea(areaComum.condominio.id ?: 0, areaComum.id ?: 0) },
+            fotoVersao = fotoVersao
         )
     }
 }

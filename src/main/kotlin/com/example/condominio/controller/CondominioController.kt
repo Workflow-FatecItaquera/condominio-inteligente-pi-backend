@@ -9,6 +9,9 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import com.example.condominio.dto.CondominioDTORequest
 import com.example.condominio.dto.CondominioDTOResponse
 import com.example.condominio.mapper.CondominioMapper
+import com.example.condominio.model.Condominio
+import com.example.condominio.model.TipoDonoImagem
+import com.example.condominio.service.FotoCadastroService
 import com.example.condominio.service.CondominioService
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -23,8 +26,14 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/condominios")
 class CondominioController(
     private val service: CondominioService,
-    private val mapper: CondominioMapper
+    private val mapper: CondominioMapper,
+    private val fotos: FotoCadastroService
 ) {
+
+    private fun respostas(itens: List<Condominio>): List<CondominioDTOResponse> {
+        val versoes = fotos.versoes(TipoDonoImagem.CONDOMINIO, itens.map { it.id })
+        return itens.map { mapper.toResponse(it, versoes[it.id]) }
+    }
 
     @Operation(summary = "Lista condomínios", description = "Retorna todos os registros de condomínios.")
     @ApiResponses(
@@ -32,7 +41,7 @@ class CondominioController(
     )
     @GetMapping
     fun lerTodos(): List<CondominioDTOResponse> {
-        return service.lerTodos().map { mapper.toResponse(it) }
+        return respostas(service.lerTodos())
     }
 
     @Operation(summary = "Busca condomínio por id", description = "Retorna o condomínio com o id informado.")
@@ -44,7 +53,7 @@ class CondominioController(
     fun lerPorId(@PathVariable("id") id: Long): ResponseEntity<CondominioDTOResponse> {
         val condominio = service.lerPorId(id)
             ?: return ResponseEntity.status(404).build()
-        return ResponseEntity.ok(mapper.toResponse(condominio))
+        return ResponseEntity.ok(respostas(listOf(condominio)).single())
     }
 
     @Operation(summary = "Busca condomínios por nome", description = "Retorna condomínios que correspondem ao nome informado.")
@@ -58,8 +67,7 @@ class CondominioController(
         if (condominios.isEmpty()) {
             return ResponseEntity.status(404).build()
         }
-        val resposta = condominios.map { mapper.toResponse(it) }
-        return ResponseEntity.ok(resposta)
+        return ResponseEntity.ok(respostas(condominios))
     }
 
     @Operation(summary = "Cadastra novo condomínio", description = "Cria um condomínio a partir dos dados enviados.")

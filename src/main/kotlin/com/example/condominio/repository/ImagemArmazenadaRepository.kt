@@ -19,4 +19,9 @@ interface ImagemArmazenadaRepository : JpaRepository<ImagemArmazenada, Long> {
     @Query("""select i.donoId as donoId, i.sha256 as sha256 from ImagemArmazenada i
         where i.condominio.id = :cid and i.tipoDono = :tipo and i.donoId in :donos""")
     fun versoes(cid: Long, tipo: TipoDonoImagem, donos: Collection<Long>): List<VersaoDeImagem>
+
+    /** Como [versoes], para donos de condomínios diferentes ou sem condomínio, já filtrados por quem chama. */
+    @Query("""select i.donoId as donoId, i.sha256 as sha256 from ImagemArmazenada i
+        where i.tipoDono = :tipo and i.donoId in :donos""")
+    fun versoesDe(tipo: TipoDonoImagem, donos: Collection<Long>): List<VersaoDeImagem>
 }

@@ -1,5 +1,6 @@
 package com.example.condominio.service
 
+import com.example.condominio.dto.CAMINHO_FOTO_DO_PERFIL
 import com.example.condominio.model.*
 import com.example.condominio.repository.*
 import com.example.condominio.security.requisicaoInvalida
@@ -18,7 +19,8 @@ class ContaService(
     private val ocupacoes: VinculoApartamentoRepository,
     private val solicitacoes: SolicitacaoIngressoRepository,
     private val passwordEncoder: PasswordEncoder,
-    private val autorizacao: AutorizacaoCondominioService
+    private val autorizacao: AutorizacaoCondominioService,
+    private val imagens: ImagemService
 ) {
 
     private fun conta(): Usuario = usuarios.findById(requireNotNull(autorizacao.usuarioAtual().id)).orElseThrow()
@@ -56,7 +58,11 @@ class ContaService(
                 )
             }
 
+        val fotografia = imagens.buscarPessoal(TipoDonoImagem.USUARIO, id)
+
         return linkedMapOf(
+            "temFoto" to (fotografia != null), "fotoUrl" to fotografia?.let { CAMINHO_FOTO_DO_PERFIL },
+            "fotoVersao" to fotografia?.sha256,
             "id" to id, "nome" to usuario.nome, "email" to usuario.email, "telefone" to usuario.telefone,
             "foto" to usuario.foto, "avisosAtivos" to usuario.avisosAtivos.toString(),
             "papelGlobal" to if (usuario.ehAdminPlataforma()) "ADMIN" else "USUARIO",

@@ -2,6 +2,7 @@ package com.example.condominio.mapper
 
 import com.example.condominio.dto.CondominioDTORequest
 import com.example.condominio.dto.CondominioDTOResponse
+import com.example.condominio.dto.caminhoFotoCondominio
 import com.example.condominio.model.Condominio
 import org.springframework.stereotype.Component
 
@@ -28,7 +29,7 @@ class CondominioMapper {
         )
     }
 
-    fun toResponse(condominio: Condominio): CondominioDTOResponse {
+    fun toResponse(condominio: Condominio, fotoVersao: String? = null): CondominioDTOResponse {
         return CondominioDTOResponse(
             id = condominio.id ?: 0,
             nome = condominio.nome,
@@ -45,7 +46,10 @@ class CondominioMapper {
             descricao = condominio.descricao,
             telefoneContato = condominio.telefoneContato,
             emailContato = condominio.emailContato,
-            statusVerificacao = condominio.statusVerificacao.name
+            statusVerificacao = condominio.statusVerificacao.name,
+            temFoto = fotoVersao != null,
+            fotoUrl = fotoVersao?.let { caminhoFotoCondominio(condominio.id ?: 0) },
+            fotoVersao = fotoVersao
         )
     }
 }

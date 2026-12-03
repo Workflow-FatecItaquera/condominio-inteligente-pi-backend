@@ -31,6 +31,19 @@ class ImagemService(
     fun buscar(cid: Long, tipo: TipoDonoImagem, donoId: Long): ImagemArmazenada? =
         imagens.findByCondominioIdAndTipoDonoAndDonoId(cid, tipo, donoId)
 
+    /** Imagem de um dono que não pertence a condomínio algum. */
+    fun buscarPessoal(tipo: TipoDonoImagem, donoId: Long): ImagemArmazenada? =
+        imagens.findByTipoDonoAndDonoId(tipo, donoId)?.takeIf { it.condominio == null }
+
+    /** @return `true` se havia imagem. */
+    @Transactional
+    fun removerPessoal(tipo: TipoDonoImagem, donoId: Long): Boolean {
+        val atual = buscarPessoal(tipo, donoId) ?: return false
+        imagens.delete(atual)
+        imagens.flush()
+        return true
+    }
+
     /** Valida o tamanho informado pelo cliente antes de ler o arquivo para a memória. */
     fun exigirTamanho(tamanho: Long) {
         if (tamanho <= 0) throw requisicaoInvalida("Arquivo vazio")
