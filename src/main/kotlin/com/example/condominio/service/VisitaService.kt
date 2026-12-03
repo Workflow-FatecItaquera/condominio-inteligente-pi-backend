@@ -19,7 +19,8 @@ import java.time.temporal.ChronoUnit
 class VisitaService(
     private val visitas: VisitaRepository, private val pessoas: VisitanteRepository,
     private val apartamentos: ApartamentoRepository, private val cadastro: VisitanteService,
-    private val acesso: AcessoVisitas, private val mapper: VisitaMapper
+    private val acesso: AcessoVisitas, private val mapper: VisitaMapper,
+    private val fotos: ImagemArmazenadaRepository
 ) {
     private val sorteio = SecureRandom()
     private val alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -31,9 +32,9 @@ class VisitaService(
         val escopo = acesso.escopo()
         val agora = Instant.now()
         val unidades = acesso.unidadesProprias(ctx)
-        return visitas.listar(cid, cid in escopo.condominios, escopo.unidades, apartamentoId, visitanteId, de, ate)
+        return comFotos(cid, visitas.listar(cid, cid in escopo.condominios, escopo.unidades, apartamentoId, visitanteId, de, ate)
             .filter { status == null || it.statusEm(agora) == status }
-            .map { mapper.resposta(it, podeVerCodigo(ctx, it, unidades), agora) }
+            .map { mapper.resposta(it, podeVerCodigo(ctx, it, unidades), agora) })
     }
 
     fun buscarNoCondominio(condominioId: Long, visitaId: Long): Visita? {
@@ -53,8 +54,23 @@ class VisitaService(
     private fun resposta(cid: Long, visita: Visita): VisitaDTOResponse {
         val ctx = acesso.exigir(cid, CONSULTAR_VISITAS)
         acesso.exigirUnidade(cid, visita.apartamento, CONSULTAR_VISITAS)
-        return mapper.resposta(visita, podeVerCodigo(ctx, visita, acesso.unidadesProprias(ctx)), Instant.now())
+        return comFoto(cid, mapper.resposta(visita, podeVerCodigo(ctx, visita, acesso.unidadesProprias(ctx)), Instant.now()))
     }
+
+    private fun idsComFoto(cid: Long, visitantes: List<Long>): Set<Long> =
+        if (visitantes.isEmpty()) emptySet()
+        else fotos.donosComImagem(cid, TipoDonoImagem.VISITANTE, visitantes.distinct()).toSet()
+
+    /** Acrescenta apenas os metadados da fotografia; os bytes saem pela rota própria. */
+    private fun comFotos(cid: Long, lista: List<VisitaDTOResponse>): List<VisitaDTOResponse> {
+        val ids = idsComFoto(cid, lista.map { it.visitante.id })
+        return lista.map {
+            if (it.visitante.id !in ids) it
+            else it.copy(visitante = it.visitante.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, it.visitante.id)))
+        }
+    }
+
+    private fun comFoto(cid: Long, visita: VisitaDTOResponse) = comFotos(cid, listOf(visita)).single()
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun autorizar(cid: Long, dto: VisitaDTORequest): VisitaDTOResponse {
@@ -70,7 +86,7 @@ class VisitaService(
         val autor = ctx.vinculoObrigatorio()
         val codigo = buildString { repeat(20) { append(alfabeto[sorteio.nextInt(alfabeto.length)]) } }
         val v = visitas.save(Visita(autor.condominio, p, ap, autor, inicio, fim, codigo))
-        return mapper.resposta(v, podeVerCodigo(ctx, v, acesso.unidadesProprias(ctx)), agora)
+        return comFoto(cid, mapper.resposta(v, podeVerCodigo(ctx, v, acesso.unidadesProprias(ctx)), agora))
     }
 
     fun esperadas(condominioId: Long, data: LocalDate): List<Visita> = agenda(condominioId, data)
@@ -85,7 +101,15 @@ class VisitaService(
             .filter { it.statusEm(agora) in setOf(AUTORIZADA, ENTRADA_REGISTRADA, FINALIZADA) }
     }
 
-    fun consultarEsperadas(cid: Long, data: LocalDate?) = agenda(cid, data).map(mapper::esperada)
+    fun consultarEsperadas(cid: Long, data: LocalDate?): List<VisitaEsperadaDTO> {
+        val lista = agenda(cid, data)
+        val ids = idsComFoto(cid, lista.map { it.visitante.id!! })
+        return lista.map {
+            val e = mapper.esperada(it)
+            val pid = it.visitante.id!!
+            if (pid in ids) e.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, pid)) else e
+        }
+    }
 
     private fun exigirEstado(v: Visita, esperado: StatusVisita, agora: Instant = Instant.now()) {
         if (v.statusEm(agora) != esperado) throw conflito("Estado da visita incompatível com esta operação")
@@ -101,7 +125,7 @@ class VisitaService(
         exigirEstado(v, AUTORIZADA)
         v.status = CANCELADA
         v.motivo = motivo?.trim()?.takeIf { it.isNotEmpty() }
-        return mapper.resposta(v, podeVerCodigo(ctx, v, unidades), Instant.now())
+        return comFoto(cid, mapper.resposta(v, podeVerCodigo(ctx, v, unidades), Instant.now()))
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

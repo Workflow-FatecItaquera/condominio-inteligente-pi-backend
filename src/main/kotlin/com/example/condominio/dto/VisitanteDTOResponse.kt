@@ -7,5 +7,8 @@ data class VisitanteDTOResponse(
     val telefone: String?, val email: String?, val foto: String?, val active: Boolean,
     val dataRegistro: LocalDateTime, val situacao: String, val visitaAtualId: Long?,
     /** Quem cadastrou, a portaria e o síndico podem editar ou arquivar. */
-    val podeEditar: Boolean
+    val podeEditar: Boolean,
+    /** `true` se há fotografia binária; baixe em [fotoUrl] com o mesmo `Authorization`. */
+    val temFoto: Boolean = false,
+    val fotoUrl: String? = null
 )

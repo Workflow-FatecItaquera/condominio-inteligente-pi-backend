@@ -1,0 +1,35 @@
+package com.example.condominio.model
+
+import jakarta.persistence.*
+import java.time.Instant
+
+/** Quem é o dono de uma imagem. Novos valores permitem reaproveitar a tabela (usuário, condomínio, área comum). */
+enum class TipoDonoImagem { VISITANTE }
+
+/**
+ * Imagem binária guardada no próprio MySQL (tabela `imagens_armazenadas`).
+ * Fica fora da entidade do dono para que nenhuma consulta de listagem carregue os bytes.
+ * Existe no máximo uma imagem por (condomínio, tipo de dono, dono).
+ */
+@Entity
+@Table(name = "imagens_armazenadas", uniqueConstraints = [
+    UniqueConstraint(name = "uk_imagem_dono", columnNames = ["condominio_id", "tipo_dono", "dono_id"])
+])
+class ImagemArmazenada(
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "condominio_id", nullable = false, updatable = false)
+    val condominio: Condominio,
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_dono", nullable = false, updatable = false, length = 24)
+    val tipoDono: TipoDonoImagem,
+    @Column(name = "dono_id", nullable = false, updatable = false) val donoId: Long,
+    /** Sempre deduzido do conteúdo (`image/jpeg` ou `image/png`), nunca do que o cliente declarou. */
+    @Column(name = "content_type", nullable = false, length = 32) var contentType: String,
+    @Column(nullable = false) var tamanho: Int,
+    @Column(nullable = false, length = 64) var sha256: String,
+    @Lob @Column(nullable = false, columnDefinition = "mediumblob") var dados: ByteArray
+) {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) val id: Long? = null
+    @Column(name = "criada_em", nullable = false, updatable = false) val criadaEm: Instant = Instant.now()
+    @Column(name = "atualizada_em", nullable = false) var atualizadaEm: Instant = criadaEm
+}

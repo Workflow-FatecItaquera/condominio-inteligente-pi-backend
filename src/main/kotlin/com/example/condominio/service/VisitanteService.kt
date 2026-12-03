@@ -15,7 +15,8 @@ import java.time.Instant
 @Transactional(readOnly = true)
 class VisitanteService(
     private val pessoas: VisitanteRepository, private val visitas: VisitaRepository,
-    private val acesso: AcessoVisitas, private val mapper: VisitanteMapper
+    private val acesso: AcessoVisitas, private val mapper: VisitanteMapper,
+    private val fotos: ImagemArmazenadaRepository
 ) {
     fun listar(cid: Long, q: String): List<VisitanteDTOResponse> {
         val ctx = acesso.exigir(cid, CONSULTAR_VISITAS)
@@ -42,7 +43,11 @@ class VisitanteService(
         val historicos = visitas.historico(cid, lista.map { it.id!! }, cid in escopo.condominios, escopo.unidades)
             .groupBy { it.visitante.id }
         val agora = Instant.now()
-        return lista.map { mapper.resposta(it, historicos[it.id].orEmpty(), agora, podeEditar(it, ctx)) }
+        val comFoto = fotos.donosComImagem(cid, TipoDonoImagem.VISITANTE, lista.map { it.id!! }).toSet()
+        return lista.map {
+            val r = mapper.resposta(it, historicos[it.id].orEmpty(), agora, podeEditar(it, ctx))
+            if (it.id!! in comFoto) r.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, it.id!!)) else r
+        }
     }
 
     internal fun exigirVisivel(p: Visitante, ctx: ContextoAcesso, escopo: EscopoUnidades) {
@@ -73,7 +78,7 @@ class VisitanteService(
         }
     }
 
-    private fun paraEdicao(cid: Long, id: Long): Visitante {
+    internal fun paraEdicao(cid: Long, id: Long): Visitante {
         val ctx = acesso.exigir(cid, AUTORIZAR_VISITAS)
         val p = pessoas.bloquear(cid, id) ?: throw naoEncontrado()
         if (!podeEditar(p, ctx)) throw acessoNegado()
@@ -100,5 +105,7 @@ class VisitanteService(
                 it.statusEm(agora) in setOf(StatusVisita.AUTORIZADA, StatusVisita.ENTRADA_REGISTRADA)
             }) throw conflito("Visitante possui visita em aberto")
         p.active = false
+        // A fotografia ficaria inacessível: é apagada junto com o arquivamento.
+        fotos.findByCondominioIdAndTipoDonoAndDonoId(cid, TipoDonoImagem.VISITANTE, id)?.let(fotos::delete)
     }
 }
