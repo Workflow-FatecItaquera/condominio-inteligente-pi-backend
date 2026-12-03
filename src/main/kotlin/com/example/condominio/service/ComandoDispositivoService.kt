@@ -1,6 +1,8 @@
 package com.example.condominio.service
 
 import com.example.condominio.model.ComandoDispositivo
+import com.example.condominio.model.Dispositivo
+import com.example.condominio.model.ModoTransporte
 import com.example.condominio.model.StatusAtivacao
 import com.example.condominio.model.StatusComando
 import com.example.condominio.mqtt.FalhaNoTransporte
@@ -14,6 +16,8 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import java.time.Instant
+
+data class DisponibilidadeDeAbertura(val modo: ModoTransporte, val motivo: String?)
 
 enum class DesfechoDoPedido { ENVIADO, BLOQUEADO, FALHA_DE_COMUNICACAO }
 
@@ -58,6 +62,17 @@ class ComandoDispositivoService(
         comando.enviadoEm = Instant.now()
         comando = repository.save(comando)
         return PedidoDeAbertura(comando, DesfechoDoPedido.ENVIADO)
+    }
+
+    /** O que impediria quem está consultando de abrir este equipamento agora. */
+    fun disponibilidade(condominioId: Long, dispositivo: Dispositivo): DisponibilidadeDeAbertura {
+        autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
+        val motivo = when {
+            !autorizacao.pode(condominioId, OPERAR_PORTAO) -> "Somente a portaria deste condomínio solicita aberturas"
+            dispositivo.statusAtivacao != StatusAtivacao.ATIVADO -> "O equipamento não está ativado"
+            else -> transporte.indisponibilidade()
+        }
+        return DisponibilidadeDeAbertura(transporte.modo, motivo)
     }
 
     fun buscar(condominioId: Long, id: Long): ComandoDispositivo {

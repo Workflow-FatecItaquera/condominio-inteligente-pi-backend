@@ -9,6 +9,7 @@ import com.example.condominio.mqtt.TransporteDeComandos
 import com.example.condominio.repository.ComandoDispositivoRepository
 import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.repository.VinculoCondominioRepository
+import com.example.condominio.service.LogMovimentoService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
@@ -52,6 +53,7 @@ class ComandosDispositivoTests : ApoioDeTeste() {
     }
 
     @Autowired private lateinit var transporte: TransporteFalso
+    @Autowired private lateinit var eventos: LogMovimentoService
     @Autowired private lateinit var comandos: ComandoDispositivoRepository
     @Autowired private lateinit var dispositivos: DispositivoRepository
     @Autowired private lateinit var vinculos: VinculoCondominioRepository
@@ -109,6 +111,33 @@ class ComandosDispositivoTests : ApoioDeTeste() {
             """{"nome":"Visita ${apartamento.id}","documento":"V-${apartamento.id}-${System.nanoTime()}"}""")
         return criado("/api/condominios/${onde.id}/visitas", quem,
             """{"visitanteId":$visitante,"apartamentoId":${apartamento.id}}""")
+    }
+
+    @Test
+    fun centralDePortariaRecebeEquipamentoMovimentoESituacao() {
+        val corpo = """{"deviceId":"esp-cmd-a","eventType":"MOTION_DETECTED","sensor":"PIR","macAddress":"AA:BB",""" +
+            """"ipAddress":"INDISPONIVEL","timestamp":"2026-12-03T10:00:00","cameraTriggered":true}"""
+        val evento = eventos.processarMensagem("condominio/esp-cmd-a/eventos", corpo.toByteArray(), false)!!
+        val lista = ler("/api/condominios/${a.id}/dispositivos", porteiroA).single { it["id"].asLong() == idA }
+        assertEquals(evento.id, lista["ultimoMovimento"]["id"].asLong())
+        assertTrue(lista["ultimoMovimento"]["cameraTriggered"].asBoolean())
+        assertFalse(lista["ultimoMovimento"]["imagemReal"].asBoolean())
+        assertFalse(lista["ultimoContatoEm"].isNull)
+
+        val status = "/api/condominios/${a.id}/dispositivos/$idA/status"
+        val paraPorteiro = ler(status, porteiroA)
+        assertTrue(paraPorteiro["podeSolicitarAbertura"].asBoolean(), paraPorteiro.toString())
+        assertEquals("MQTT", paraPorteiro["modoTransporte"].asText())
+        assertEquals("DESCONHECIDA", paraPorteiro["dispositivo"]["conectividade"].asText())
+        val paraSindico = ler(status, sindicoA)
+        assertFalse(paraSindico["podeSolicitarAbertura"].asBoolean())
+        assertFalse(paraSindico["motivoIndisponibilidade"].isNull)
+        transporte.bloqueio = "Comandos são proibidos em broker público"
+        assertEquals(transporte.bloqueio, ler(status, porteiroA)["motivoIndisponibilidade"].asText())
+        assertEquals(403, status("GET", status, porteiroB))
+        assertEquals(403, status("GET", status, moradorA))
+        assertEquals(404, status("GET", "/api/condominios/${b.id}/dispositivos/$idA/status", porteiroB))
+        assertTrue(ler("/api/condominios/${b.id}/dispositivos", porteiroB).single()["ultimoMovimento"].isNull)
     }
 
     @Test

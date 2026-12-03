@@ -1,5 +1,6 @@
 package com.example.condominio.dto
 
+import com.example.condominio.model.ModoTransporte
 import com.example.condominio.model.StatusAtivacao
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
@@ -57,5 +58,16 @@ data class DispositivoDTOResponse(
     val ipAddress: String?,
     val ultimoContatoEm: Instant?,
     /** Sempre DESCONHECIDA: o firmware não envia sinal periódico, silêncio não significa desligado. */
-    val conectividade: String = "DESCONHECIDA"
+    val conectividade: String = "DESCONHECIDA",
+    /** Último MOTION_DETECTED recebido enquanto o equipamento pertencia ao condomínio. */
+    val ultimoMovimento: EventoDispositivoDTOResponse? = null
+)
+
+/** Resumo para a central de portaria decidir o que mostrar e se o botão de abertura fica ativo. */
+data class SituacaoDispositivoDTOResponse(
+    val dispositivo: DispositivoDTOResponse,
+    val modoTransporte: ModoTransporte,
+    val podeSolicitarAbertura: Boolean,
+    /** Por que a abertura não está disponível para quem consultou; nulo quando está. */
+    val motivoIndisponibilidade: String?
 )
