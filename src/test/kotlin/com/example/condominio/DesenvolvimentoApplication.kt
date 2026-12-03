@@ -46,6 +46,9 @@ fun main(args: Array<String>) {
             "--spring.datasource.driver-class-name=org.h2.Driver",
             "--spring.datasource.username=sa",
             "--spring.datasource.password=",
+            // No H2, as restrições CHECK criadas junto com as tabelas deixam de valer quando a conexão
+            // que as criou é fechada; o pool a renovaria após 30 minutos e gravações passariam a dar 409.
+            "--spring.datasource.hikari.max-lifetime=0",
             "--spring.jpa.hibernate.ddl-auto=create-drop",
             "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
             *mqtt.argumentos.toTypedArray(),
