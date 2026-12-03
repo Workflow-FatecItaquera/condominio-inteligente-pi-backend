@@ -14,10 +14,12 @@ import org.springframework.web.bind.annotation.*
 @SecurityRequirement(name = "bearerAuth")
 class PortalController(
     recursos: List<RecursoPortal>,
+    itens: List<ItemDeMenu>,
     private val autorizacao: AutorizacaoCondominioService
 ) {
-    private val ordenados = recursos.sortedBy { it.ordem }
-    private val porId = ordenados.associateBy { it.id }
+    // Os recursos do portal também são itens de menu; os demais itens abrem telas próprias do cliente.
+    private val ordenados = itens.sortedBy { it.ordem }
+    private val porId = recursos.associateBy { it.id }
 
     private fun recurso(id: String) = porId[id] ?: throw naoEncontrado("Serviço não disponível")
 
@@ -30,7 +32,7 @@ class PortalController(
         val papeis = condominioId?.let(autorizacao::papeis).orEmpty()
         // O perfil escolhido na tela só pode reduzir o que a conta já tem.
         val escolhido = PapelCondominio.entries.find { it.name == perfil }?.takeIf { it in papeis }
-        val contexto = if (escolhido != null) ContextoMenu(condominioId, setOf(escolhido), false)
+        val contexto = if (escolhido != null) ContextoMenu(condominioId, setOf(escolhido), false, admin)
         else ContextoMenu(condominioId, papeis, admin)
         return ordenados.mapNotNull { it.menu(contexto) }
     }

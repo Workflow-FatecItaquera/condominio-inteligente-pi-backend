@@ -1,0 +1,49 @@
+package com.example.condominio.controller
+
+import com.example.condominio.dto.*
+import com.example.condominio.model.StatusVisita
+import com.example.condominio.service.VisitaService
+import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.*
+import java.time.Instant
+import java.time.LocalDate
+
+@RestController
+@Tag(name = "Visitas")
+@RequestMapping("/api/condominios/{cid}/visitas")
+class VisitaController(private val service: VisitaService) {
+    @GetMapping
+    fun listar(@PathVariable cid: Long, @RequestParam status: StatusVisita?, @RequestParam apartamentoId: Long?,
+               @RequestParam visitanteId: Long?, @RequestParam de: Instant?, @RequestParam ate: Instant?) =
+        service.listar(cid, status, apartamentoId, visitanteId, de, ate)
+
+    @GetMapping("/esperadas")
+    fun esperadas(@PathVariable cid: Long, @RequestParam data: LocalDate?) = service.consultarEsperadas(cid, data)
+
+    @GetMapping("/{id}")
+    fun obter(@PathVariable cid: Long, @PathVariable id: Long) = service.obter(cid, id)
+
+    @PostMapping @ResponseStatus(HttpStatus.CREATED)
+    fun autorizar(@PathVariable cid: Long, @Valid @RequestBody dto: VisitaDTORequest) = service.autorizar(cid, dto)
+
+    @PostMapping("/{id}/cancelar")
+    fun cancelar(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody(required = false) dto: MotivoVisitaRequest?) =
+        service.cancelar(cid, id, dto?.motivo)
+
+    @PostMapping("/{id}/recusar")
+    fun recusar(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: MotivoVisitaRequest) =
+        service.recusar(cid, id, dto.motivo)
+
+    @PostMapping("/{id}/entrada")
+    fun entrada(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: CodigoVisitaRequest) =
+        service.entrada(cid, id, dto.codigo)
+
+    @PostMapping("/{id}/saida")
+    fun saida(@PathVariable cid: Long, @PathVariable id: Long) = service.saida(cid, id)
+
+    @PostMapping("/validar-codigo")
+    fun validar(@PathVariable cid: Long, @Valid @RequestBody dto: CodigoVisitaRequest) =
+        service.validarCodigo(cid, dto.codigo)
+}

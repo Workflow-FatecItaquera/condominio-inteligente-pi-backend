@@ -80,7 +80,8 @@ class SwaggerOpenApiTests {
             "/api/cobrancas", "/api/cobrancas/{id}", "/api/cobrancas/busca/{descricao}",
             "/api/pagamentos", "/api/pagamentos/{id}", "/api/pagamentos/busca/{formaPagamento}",
             "/api/despesas", "/api/despesas/{id}", "/api/despesas/busca/{categoria}",
-            "/api/visitantes", "/api/visitantes/{id}", "/api/visitantes/busca/{nome}",
+            "/api/condominios/{cid}/visitantes", "/api/condominios/{cid}/visitantes/{id}",
+            "/api/condominios/{cid}/visitas", "/api/condominios/{cid}/visitas/esperadas",
             "/api/reservas", "/api/reservas/{id}", "/api/reservas/busca/{motivo}",
             "/api/encomendas", "/api/encomendas/{id}", "/api/encomendas/busca/{codigo}",
             "/api/ocorrencias", "/api/ocorrencias/{id}", "/api/ocorrencias/busca/{categoria}"
@@ -161,10 +162,19 @@ class SwaggerOpenApiTests {
         val token = tokenAdmin()
         listOf(
             "usuarios", "condominios", "apartamentos", "areascomuns", "cobrancas",
-            "pagamentos", "despesas", "visitantes", "reservas", "encomendas", "ocorrencias"
+            "pagamentos", "despesas", "reservas", "encomendas", "ocorrencias"
         ).forEach { recurso ->
             val r = chamar("Listagem /api/$recurso (ADMIN)", "GET", "/api/$recurso", token = token)
             assertEquals(200, r.status, "GET /api/$recurso: ${r.corpo}")
+        }
+    }
+
+    @Test
+    @Order(22)
+    fun `administrador global nao consulta visitantes legados ou do condominio`() {
+        val token = tokenAdmin()
+        for (rota in listOf("/api/visitantes", "/api/condominios/1/visitantes")) {
+            assertEquals(403, chamar("Isolamento de visitantes", "GET", rota, token = token).status)
         }
     }
 

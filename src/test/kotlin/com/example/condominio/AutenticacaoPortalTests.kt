@@ -208,7 +208,7 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
     }
 
     @Test
-    fun visitantesEPortaoSeguemBloqueadosParaMembros() {
+    fun rotaAntigaDeVisitantesEPortaoSeguemBloqueados() {
         listOf(sindicoNorte, porteiroNorte, moradorNorte).forEach { quem ->
             assertEquals(403, status("GET", "/api/visitantes", quem))
             assertEquals(403, status("POST", "/api/visitantes", quem, """{"nome":"Visita","documento":"123456"}"""))
@@ -217,7 +217,15 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         val admin = administrador()
         assertEquals(403, status("POST", "/api/visitantes", admin, """{"nome":"Visita","documento":"123456"}"""))
         assertEquals(403, status("POST", "/api/dispositivos/qualquer/abrir", admin))
-        assertFalse("visitantes" in menu(porteiroNorte, "?condominioId=${norte.id}"))
+        // Visitantes e visitas aparecem para quem tem vínculo no condomínio em uso, nunca para o administrador.
+        listOf(sindicoNorte, porteiroNorte, moradorNorte).forEach { quem ->
+            val modulos = menu(quem, "?condominioId=${norte.id}")
+            assertEquals(true, modulos["visitantes"])
+            assertEquals(true, modulos["visitas"])
+        }
+        assertFalse("visitantes" in menu(porteiroNorte, "?condominioId=${sul.id}"))
+        assertFalse("visitas" in menu(admin, "?condominioId=${norte.id}"))
+        assertFalse("visitantes" in menu(admin, "?condominioId=${norte.id}&perfil=SINDICO"))
     }
 
     @Test

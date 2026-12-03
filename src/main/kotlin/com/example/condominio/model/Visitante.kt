@@ -4,34 +4,31 @@ import jakarta.persistence.*
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "visitantes")
-data class Visitante(
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
-    val id: Long? = null,
+@Table(name = "visitantes", uniqueConstraints = [
+    UniqueConstraint(name = "uk_visitante_documento", columnNames = ["condominio_id", "documento"])
+])
+class Visitante(
+    // A coluna aceita NULL exclusivamente para preservar as linhas anteriores à V2.
+    @ManyToOne @JoinColumn(name = "condominio_id", updatable = false, nullable = true)
+    val condominio: Condominio,
+    @ManyToOne @JoinColumn(name = "cadastrado_por_id", updatable = false)
+    val cadastradoPor: VinculoCondominio?,
+    @Column(length = 100, nullable = false) var nome: String,
+    @Column(length = 20, nullable = false) var documento: String,
+    @Column(length = 20) var telefone: String? = null,
+    @Column(length = 100) var email: String? = null,
+    @Column(length = 255) var foto: String? = null
+) {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) val id: Long? = null
+    @Column(nullable = false) var active: Boolean = true
+    @Column(nullable = false, updatable = false) val dataRegistro: LocalDateTime = LocalDateTime.now()
 
-    @Column(length = 100, nullable = false)
-    val nome: String = "",
+    @PrePersist @PreUpdate
+    private fun validarAutoria() {
+        cadastradoPor?.let { require(it.condominio.id == condominio.id) { "Autor de outro condomínio" } }
+    }
 
-    @Column(nullable = false)
-    val visitaAutorizada: Boolean = false,
-
-    val ultimaVisita: LocalDateTime? = null,
-
-    @Column(length = 20, nullable = false)
-    val documento: String = "",
-
-    @Column(length = 20)
-    val telefone: String? = null,
-
-    @Column(length = 100)
-    val email: String? = null,
-
-    @Column(length = 255)
-    val foto: String? = null,
-
-    @Column(nullable = false)
-    val active: Boolean = true,
-
-    @Column(nullable = false)
-    val dataRegistro: LocalDateTime = LocalDateTime.now()
-)
+    // Compatibilidade de armazenamento com a V1.
+    @Column(nullable = false) val visitaAutorizada: Boolean = false
+    val ultimaVisita: LocalDateTime? = null
+}

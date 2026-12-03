@@ -14,14 +14,16 @@ import org.springframework.stereotype.Component
  * permitidas e formulários enviados como texto. Os recursos apenas adaptam os serviços de domínio,
  * que continuam sendo os únicos a decidir permissão e isolamento.
  */
-interface RecursoPortal {
-    val id: String
-
+interface ItemDeMenu {
     /** Posição no menu. */
     val ordem: Int
 
-    /** Nulo quando o recurso não deve aparecer. É só apresentação: não autoriza nada. */
+    /** Nulo quando o item não deve aparecer. É só apresentação: não autoriza nada. */
     fun menu(contexto: ContextoMenu): ItemMenu?
+}
+
+interface RecursoPortal : ItemDeMenu {
+    val id: String
 
     /** Somente o que a sessão alcança. */
     fun listar(): List<RegistroPortal>
@@ -39,7 +41,13 @@ interface RecursoPortal {
 
 fun operacaoIndisponivel() = requisicaoInvalida("Operação não disponível para este registro")
 
-class ContextoMenu(val condominioId: Long?, val papeis: Set<PapelCondominio>, val admin: Boolean) {
+class ContextoMenu(
+    val condominioId: Long?,
+    val papeis: Set<PapelCondominio>,
+    val admin: Boolean,
+    /** A conta é de administrador, mesmo quando a tela escolheu um perfil local. */
+    val contaAdmin: Boolean = admin
+) {
     fun eh(vararg aceitos: PapelCondominio) = admin || aceitos.any { it in papeis }
     val participa get() = admin || papeis.isNotEmpty()
 }
@@ -57,7 +65,10 @@ data class ItemMenu(
     val titulo: String,
     val icone: String,
     val criar: Boolean = false,
-    val campos: List<CampoPortal> = emptyList()
+    val campos: List<CampoPortal> = emptyList(),
+    /** Indicam quais ícones o cliente desenha nas listagens. Cada operação é validada de novo no serviço. */
+    val editar: Boolean = false,
+    val excluir: Boolean = false
 )
 
 class RegistroPortal(

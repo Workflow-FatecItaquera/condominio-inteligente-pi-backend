@@ -113,9 +113,8 @@ class SecurityConfiguration(
                 authorize("/api/apartamentos/**", hasAnyRole("SINDICO", "ADMIN"))
                 
                 // visitantes
-                // Visitante ainda não tem condomínio: até a frente de visitas isolar os dados, somente o
-                // administrador global consulta e ninguém altera (ver documentacao/CONTRATO_VISITAS.md).
-                authorize(HttpMethod.GET, "/api/visitantes/**", hasRole("ADMIN"))
+                // Rota legada encerrada: visitantes e visitas existem somente dentro do condomínio
+                // (/api/condominios/{cid}/visitantes e /visitas), autorizados pelo vínculo.
                 authorize("/api/visitantes/**", denyAll)
 
                 // reservas
