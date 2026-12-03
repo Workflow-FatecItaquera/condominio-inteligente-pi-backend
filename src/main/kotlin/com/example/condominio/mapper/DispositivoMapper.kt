@@ -1,0 +1,21 @@
+package com.example.condominio.mapper
+
+import com.example.condominio.dto.DispositivoDTOResponse
+import com.example.condominio.dto.ProdutoIoTDTOResponse
+import com.example.condominio.model.Dispositivo
+import com.example.condominio.model.ProdutoIoT
+import org.springframework.stereotype.Component
+
+@Component
+class DispositivoMapper {
+
+    fun produto(p: ProdutoIoT) =
+        ProdutoIoTDTOResponse(requireNotNull(p.id), p.codigo, p.nome, p.descricao, p.disponivelParaVenda)
+
+    fun toResponse(d: Dispositivo) = DispositivoDTOResponse(
+        id = requireNotNull(d.id), deviceId = d.identificadorExterno, nome = d.nome, localizacao = d.localizacao,
+        areaComumId = d.areaComum?.id, condominioId = d.condominio?.id, produto = d.produto?.let(::produto),
+        numeroSerie = d.numeroSerie, statusAtivacao = d.statusAtivacao, ativadoEm = d.ativadoEm,
+        macAddress = d.macAddress, ipAddress = d.ipAddress, ultimoContatoEm = d.ultimoContatoEm
+    )
+}

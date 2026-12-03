@@ -21,6 +21,9 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Chamadas HTTP e massa mínima compartilhadas pelos testes de integração. */
 abstract class ApoioDeTeste {
 
+    /** Única na JVM: métodos da mesma classe de teste compartilham o banco. */
+    private companion object { val sequencia = AtomicInteger(100) }
+
     @Value("\${local.server.port}") protected var porta: Int = 0
     @Autowired protected lateinit var usuarioService: UsuarioService
     @Autowired protected lateinit var vinculoService: VinculoService
@@ -30,7 +33,6 @@ abstract class ApoioDeTeste {
 
     private val http = HttpClient.newHttpClient()
     private val conversor = ObjectMapper()
-    private val sequencia = AtomicInteger(100)
     protected val senha: String = UUID.randomUUID().toString()
 
     protected class Pessoa(val id: Long, val email: String, val token: String)
