@@ -32,3 +32,8 @@ springdoc.swagger-ui.persist-authorization=true
 # Fuso do relógio do equipamento e teto de equipamentos desconhecidos guardados.
 # app.iot.fuso-dispositivo=-03:00
 # app.iot.limite-pendentes=50
+# Abertura simulada (LED verde). DESATIVADO (padrão) | SIMULADO (nada sai do servidor) | MQTT.
+# Com MQTT, o servidor recusa broker público e exige ssl:// com usuário e senha, ou um broker
+# em rede local declarado como isolado.
+# app.iot.comandos.transporte=DESATIVADO
+# app.mqtt.broker-isolado=false

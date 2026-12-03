@@ -1,0 +1,93 @@
+package com.example.condominio.service
+
+import com.example.condominio.model.ComandoDispositivo
+import com.example.condominio.model.StatusAtivacao
+import com.example.condominio.model.StatusComando
+import com.example.condominio.mqtt.FalhaNoTransporte
+import com.example.condominio.mqtt.TransporteDeComandos
+import com.example.condominio.repository.ComandoDispositivoRepository
+import com.example.condominio.repository.DispositivoRepository
+import com.example.condominio.security.*
+import com.example.condominio.security.Permissao.CONSULTAR_DISPOSITIVOS
+import com.example.condominio.security.Permissao.OPERAR_PORTAO
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
+import org.springframework.stereotype.Service
+import java.time.Instant
+
+enum class DesfechoDoPedido { ENVIADO, BLOQUEADO, FALHA_DE_COMUNICACAO }
+
+data class PedidoDeAbertura(val comando: ComandoDispositivo, val desfecho: DesfechoDoPedido)
+
+/** Abertura eletrônica simulada (LED verde), sempre autorizada pelo condomínio e auditada. */
+@Service
+class ComandoDispositivoService(
+    private val repository: ComandoDispositivoRepository,
+    private val dispositivos: DispositivoRepository,
+    private val visitas: VisitaService,
+    private val autorizacao: AutorizacaoCondominioService,
+    private val transporte: TransporteDeComandos
+) {
+
+    /**
+     * Sem transação envolvendo o método: o pedido precisa estar gravado antes de qualquer
+     * comunicação, e o resultado é gravado depois, mesmo que o envio falhe.
+     */
+    fun solicitarAbertura(condominioId: Long, dispositivoId: Long, visitaId: Long?): PedidoDeAbertura {
+        val vinculo = autorizacao.exigir(condominioId, OPERAR_PORTAO).vinculoObrigatorio()
+        val dispositivo = dispositivos.findByIdAndCondominioIdAndActiveTrue(dispositivoId, condominioId)
+            ?: throw naoEncontrado()
+        if (dispositivo.statusAtivacao != StatusAtivacao.ATIVADO) throw conflito("O equipamento não está ativado")
+        if (visitaId != null) {
+            visitas.buscarNoCondominio(condominioId, visitaId) ?: throw naoEncontrado("Visita não encontrada neste condomínio")
+        }
+
+        var comando = repository.save(
+            ComandoDispositivo(dispositivo, vinculo.condominio, vinculo, transporte.modo, visitaId)
+        )
+        transporte.indisponibilidade()?.let { return falhar(comando, it, DesfechoDoPedido.BLOQUEADO) }
+        try {
+            transporte.publicar("condominio/${dispositivo.identificadorExterno}/comandos", CORPO_DE_ABERTURA)
+        } catch (e: FalhaNoTransporte) {
+            return falhar(comando, e.message ?: "Falha de comunicação", DesfechoDoPedido.FALHA_DE_COMUNICACAO)
+        } catch (e: RuntimeException) {
+            falhar(comando, "Erro inesperado no envio", DesfechoDoPedido.FALHA_DE_COMUNICACAO)
+            throw e
+        }
+        comando.status = StatusComando.ENVIADO
+        comando.enviadoEm = Instant.now()
+        comando = repository.save(comando)
+        return PedidoDeAbertura(comando, DesfechoDoPedido.ENVIADO)
+    }
+
+    fun buscar(condominioId: Long, id: Long): ComandoDispositivo {
+        autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
+        return atualizar(repository.findByIdAndCondominioId(id, condominioId) ?: throw naoEncontrado())
+    }
+
+    fun listar(condominioId: Long, dispositivoId: Long, pagina: Int, tamanho: Int): Page<ComandoDispositivo> {
+        autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
+        dispositivos.findByIdAndCondominioIdAndActiveTrue(dispositivoId, condominioId) ?: throw naoEncontrado()
+        return repository.findByCondominioIdAndDispositivoIdOrderBySolicitadoEmDescIdDesc(
+            condominioId, dispositivoId, PageRequest.of(pagina.coerceAtLeast(0), tamanho.coerceIn(1, 100))
+        ).map(::atualizar)
+    }
+
+    private fun falhar(comando: ComandoDispositivo, motivo: String, desfecho: DesfechoDoPedido): PedidoDeAbertura {
+        comando.status = StatusComando.FALHOU
+        comando.motivoFalha = motivo.take(255)
+        return PedidoDeAbertura(repository.save(comando), desfecho)
+    }
+
+    /** Um pedido interrompido (servidor encerrado durante o envio) não pode parecer pendente para sempre. */
+    private fun atualizar(comando: ComandoDispositivo): ComandoDispositivo {
+        if (comando.status != StatusComando.SOLICITADO || comando.expiraEm.isAfter(Instant.now())) return comando
+        comando.status = StatusComando.EXPIRADO
+        return repository.save(comando)
+    }
+
+    companion object {
+        /** O firmware abre ao encontrar OPEN no corpo recebido no tópico de comandos. */
+        const val CORPO_DE_ABERTURA = """{"command":"OPEN"}"""
+    }
+}

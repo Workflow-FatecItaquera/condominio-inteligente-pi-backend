@@ -1,29 +1,42 @@
 package com.example.condominio
 
 import com.example.condominio.model.*
+import com.example.condominio.mqtt.BrokerMqttDeTeste
 import com.example.condominio.repository.ApartamentoRepository
 import com.example.condominio.repository.AreaComumRepository
+import com.example.condominio.repository.AtivacaoDispositivoRepository
+import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.repository.CondominioRepository
 import com.example.condominio.repository.EncomendaRepository
 import com.example.condominio.repository.OcorrenciaRepository
 import com.example.condominio.repository.SolicitacaoIngressoRepository
 import com.example.condominio.repository.UsuarioRepository
+import com.example.condominio.service.ProdutoIoTService
 import com.example.condominio.service.UsuarioService
 import com.example.condominio.service.VinculoService
 import org.springframework.boot.ApplicationRunner
 import org.springframework.boot.builder.SpringApplicationBuilder
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
+import org.springframework.security.crypto.password.PasswordEncoder
+import java.time.Instant
 import java.util.UUID
 
 /**
- * Backend de desenvolvimento: `gradlew bootTestRun`. Usa H2 em memória, MQTT desligado e dados
- * fictícios de dois condomínios. Nunca toca em banco real e tudo se perde ao encerrar.
+ * Backend de desenvolvimento: `gradlew bootTestRun`. Usa H2 em memória e dados fictícios de dois
+ * condomínios. Nunca toca em banco real e tudo se perde ao encerrar.
  * Fica nas fontes de teste e não entra no pacote de produção.
+ *
+ * MQTT, pela variável de ambiente `LUMEN_DEV_MQTT`:
+ * - ausente: MQTT desligado; a abertura usa o transporte SIMULADO (nada sai do servidor);
+ * - `local`: broker mínimo em 127.0.0.1 e equipamentos simulados dentro do próprio processo;
+ * - `externo`: broker próprio informado em LUMEN_MQTT_URL, LUMEN_MQTT_USUARIO e LUMEN_MQTT_SENHA
+ *   (usado com o Wokwi e o ESP32 físico).
  */
 fun main(args: Array<String>) {
     val senha = System.getenv("LUMEN_DEV_SENHA")?.takeIf { it.length >= 8 }
         ?: "dev-" + UUID.randomUUID().toString().take(12)
+    val mqtt = ModoMqttDeDesenvolvimento.doAmbiente()
     // Argumentos de linha de comando têm precedência sobre qualquer application.properties local.
     SpringApplicationBuilder(CondominioApplication::class.java, DadosDeDesenvolvimento::class.java)
         .properties("lumen.dev.senha=$senha")
@@ -35,10 +48,12 @@ fun main(args: Array<String>) {
             "--spring.datasource.password=",
             "--spring.jpa.hibernate.ddl-auto=create-drop",
             "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-            "--app.mqtt.enabled=false",
+            *mqtt.argumentos.toTypedArray(),
             "--app.admin.senha=$senha",
             "--server.address=127.0.0.1"
         )
+    println(mqtt.descricao)
+    mqtt.broker?.let(::iniciarEquipamentosSimulados)
 }
 
 @TestConfiguration(proxyBeanMethods = false)
@@ -55,6 +70,10 @@ class DadosDeDesenvolvimento {
         encomendas: EncomendaRepository,
         ocorrencias: OcorrenciaRepository,
         pedidos: SolicitacaoIngressoRepository,
+        dispositivos: DispositivoRepository,
+        ativacoes: AtivacaoDispositivoRepository,
+        produtos: ProdutoIoTService,
+        codificador: PasswordEncoder,
         ambiente: org.springframework.core.env.Environment
     ) = ApplicationRunner {
         val senha = ambiente.getRequiredProperty("lumen.dev.senha")
@@ -95,7 +114,7 @@ class DadosDeDesenvolvimento {
         conta("Daniel Freitas", "novo@lumen.test")
         val fundador = conta("Elisa Martins", "fundador@lumen.test")
 
-        vinculos.vincular(sindico, aurora.id!!, setOf(PapelCondominio.SINDICO))
+        val sindicoDoAurora = vinculos.vincular(sindico, aurora.id!!, setOf(PapelCondominio.SINDICO))
         vinculos.vincular(sindicoJardim, jardim.id!!, setOf(PapelCondominio.SINDICO))
         vinculos.vincular(porteiro, aurora.id!!, setOf(PapelCondominio.PORTARIA))
         vinculos.associarApartamento(
@@ -127,6 +146,23 @@ class DadosDeDesenvolvimento {
         ocorrencias.save(Ocorrencia(condominio = aurora, descricao = "Lâmpada queimada no hall", categoria = "Manutenção", status = "Aberta"))
         ocorrencias.save(Ocorrencia(condominio = jardim, descricao = "Portão da garagem lento", categoria = "Manutenção", status = "Aberta"))
 
+        // O equipamento do grupo já vem ativado no Aurora; o do Wokwi fica no estoque para o síndico ativar.
+        val lumenAccess = produtos.lumenAccess()
+        val fisico = dispositivos.save(Dispositivo(DEVICE_FISICO, statusAtivacao = StatusAtivacao.ATIVADO).apply {
+            numeroSerie = "DEMO-0001"
+            produto = lumenAccess
+            condominio = aurora
+            localizacao = "Entrada principal"
+            ativadoEm = Instant.now()
+        })
+        ativacoes.save(AtivacaoDispositivo(fisico, aurora, sindicoDoAurora))
+        val codigoWokwi = UUID.randomUUID().toString().take(13)
+        dispositivos.save(Dispositivo(DEVICE_WOKWI, statusAtivacao = StatusAtivacao.DISPONIVEL).apply {
+            numeroSerie = "DEMO-0002"
+            produto = lumenAccess
+            codigoAtivacaoHash = codificador.encode(codigoWokwi)
+        })
+
         println(
             """
             |
@@ -141,6 +177,9 @@ class DadosDeDesenvolvimento {
             |fundador@lumen.test         condomínio aguardando verificação
             |novo@lumen.test             conta sem vínculo
             |Senha desta execução para todas: $senha
+            |
+            |Equipamentos: $DEVICE_FISICO ativado no Aurora
+            |              $DEVICE_WOKWI no estoque; código de ativação desta execução: $codigoWokwi
             |
             """.trimMargin()
         )

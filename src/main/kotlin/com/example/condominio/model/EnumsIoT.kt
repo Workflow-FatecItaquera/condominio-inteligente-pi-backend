@@ -10,3 +10,11 @@ enum class StatusAtivacao {
     /** Continua do condomínio, mas não recebe eventos nem comandos até ser reativado. */
     DESATIVADO
 }
+
+enum class TipoComando { ABRIR }
+
+/** Não existe "confirmado": o firmware não publica retorno da abertura física. */
+enum class StatusComando { SOLICITADO, ENVIADO, FALHOU, EXPIRADO }
+
+/** Por onde um comando sai. SIMULADO não envia nada a equipamento algum. */
+enum class ModoTransporte { DESATIVADO, SIMULADO, MQTT }
