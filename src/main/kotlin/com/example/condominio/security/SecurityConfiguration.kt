@@ -154,6 +154,8 @@ class SecurityConfiguration(
         return org.springframework.web.cors.UrlBasedCorsConfigurationSource().apply {
             registerCorsConfiguration("/auth/**", config)
             registerCorsConfiguration("/api/**", config)
+            // Gestão de equipamentos pela plataforma; a autorização continua sendo hasRole("ADMIN").
+            registerCorsConfiguration("/admin/**", config)
         }
     }
 }

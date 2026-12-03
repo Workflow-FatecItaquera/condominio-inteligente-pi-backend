@@ -31,6 +31,24 @@ class IntegracaoFrontendTests {
         http.send(builder.build(), HttpResponse.BodyHandlers.ofString())
 
     @Test
+    fun navegadorAlcancaAsRotasDaPlataformaSomenteDeOrigemLocal() {
+        fun preflight(caminho: String, origem: String) = enviar(requisicao(caminho)
+            .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+            .header("Origin", origem)
+            .header("Access-Control-Request-Method", "GET")
+            .header("Access-Control-Request-Headers", "authorization"))
+        val local = "http://localhost:8081"
+        for (caminho in listOf("/admin/dispositivos", "/admin/dispositivos/diagnostico")) {
+            val aceito = preflight(caminho, local)
+            assertEquals(200, aceito.statusCode())
+            assertEquals(local, aceito.headers().firstValue("Access-Control-Allow-Origin").orElse(""))
+            assertEquals(403, preflight(caminho, "https://outro.example").statusCode())
+            // Liberar a origem não libera o acesso: sem sessão continua 401.
+            assertEquals(401, enviar(requisicao(caminho).header("Origin", local)).statusCode())
+        }
+    }
+
+    @Test
     fun cadastroLoginEConsultaAutenticadaPeloNavegador() {
         val origem = "http://localhost:8081"
         assertEquals(401, enviar(requisicao("/api/condominios")).statusCode())
