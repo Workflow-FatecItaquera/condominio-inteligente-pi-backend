@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestMethodOrder
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.SpringBootTest
+import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -107,8 +108,27 @@ class SwaggerOpenApiTests {
         listOf(
             "Autenticação", "Usuários", "Condomínios", "Apartamentos", "Áreas comuns", "Cobranças",
             "Pagamentos", "Despesas", "Visitantes", "Reservas", "Encomendas", "Ocorrências",
-            "Dispositivos", "Eventos dos dispositivos", "Comandos dos dispositivos", "Produtos IoT"
+            "Dispositivos", "Eventos dos dispositivos", "Comandos dos dispositivos", "Produtos IoT", "Fotografias"
         ).forEach { tag -> assertTrue(r.corpo.contains("\"$tag\""), "tag ausente: $tag") }
+    }
+
+    @Test
+    @Order(4)
+    fun `contrato descreve as fotografias com envio multipart e token`() {
+        val r = chamar("Fotografias no OpenAPI", "GET", "/v3/api-docs")
+        val caminhos = listOf(
+            "/api/condominios/{cid}/visitantes/{id}/foto", "/api/usuarios/me/foto", "/api/usuarios/{id}/foto",
+            "/api/condominios/{cid}/foto", "/api/condominios/{cid}/areascomuns/{id}/foto"
+        )
+        val rotas = JsonMapper.builder().build().readTree(r.corpo).path("paths")
+        for (caminho in caminhos) {
+            val rota = rotas.path(caminho)
+            assertTrue(!rota.isMissingNode, "caminho ausente no OpenAPI: $caminho")
+            assertTrue("bearerAuth" in rota.path("get").path("security").toString(), "sem token declarado: $caminho")
+            // A rota de outra conta só tem leitura.
+            if (caminho != "/api/usuarios/{id}/foto")
+                assertTrue("multipart/form-data" in rota.path("post").path("requestBody").toString(), "sem multipart: $caminho")
+        }
     }
 
     @Test

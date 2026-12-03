@@ -5,6 +5,7 @@ import com.example.condominio.dto.caminhoFotoVisitante
 import com.example.condominio.model.ImagemArmazenada
 import com.example.condominio.service.FotoVisitanteService
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.CacheControl
 import org.springframework.http.HttpStatus
@@ -17,6 +18,7 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 @RestController
 @Tag(name = "Visitantes")
+@SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/api/condominios/{cid}/visitantes/{id}/foto")
 class FotoVisitanteController(private val service: FotoVisitanteService) {
 
