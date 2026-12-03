@@ -12,4 +12,8 @@ interface ApartamentoRepository : JpaRepository<Apartamento, Long> {
 
     @Query("SELECT a FROM Apartamento a WHERE a.bloco LIKE %:bloco%")
     fun findByBlock(@Param("bloco") bloco: String): List<Apartamento>
+
+    fun findAllByCondominioIdInAndActiveTrue(condominioIds: Collection<Long>): List<Apartamento>
+    fun findByIdAndCondominioIdAndActiveTrue(id: Long, condominioId: Long): Apartamento?
+    fun findByCondominioIdAndBlocoAndNumero(condominioId: Long, bloco: String, numero: Int): Apartamento?
 }

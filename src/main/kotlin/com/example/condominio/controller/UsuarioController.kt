@@ -1,5 +1,12 @@
 package com.example.condominio.controller
 
+import com.example.condominio.service.VinculoService
+import com.example.condominio.service.AutorizacaoCondominioService
+import com.example.condominio.security.requisicaoInvalida
+import com.example.condominio.security.Permissao
+import com.example.condominio.model.PapelGlobal
+import com.example.condominio.model.PapelCondominio
+import org.springframework.web.server.ResponseStatusException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -23,7 +30,9 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/usuarios")
 class UsuarioController(
     private val service: UsuarioService,
-    private val mapper: UsuarioMapper
+    private val mapper: UsuarioMapper,
+    private val vinculos: VinculoService,
+    private val autorizacao: AutorizacaoCondominioService
 ) {
 
     @Operation(summary = "Lista usuários", description = "Retorna todos os registros de usuários.")
@@ -87,6 +96,8 @@ class UsuarioController(
             } else {
                 ResponseEntity.status(404).body("Usuário com id: $id não foi encontrado")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao atualizar o usuário")
         }
@@ -104,11 +115,13 @@ class UsuarioController(
         @Valid @RequestBody papelDto: UsuarioPapelDTO
     ): ResponseEntity<String> {
         return try {
-            if (service.alterarPapel(id, papelDto.papel)) {
+            if (aplicarPapel(id, papelDto)) {
                 ResponseEntity.status(200).body("Papel do usuário alterado com sucesso")
             } else {
                 ResponseEntity.status(404).body("Usuário com id: $id não foi encontrado")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao alterar o papel do usuário")
         }
@@ -128,8 +141,23 @@ class UsuarioController(
             } else {
                 ResponseEntity.status(404).body("Usuário com id: $id não foi encontrado")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao remover o usuário")
         }
+    }
+
+    /** ADMIN e USUARIO mudam o papel global; os demais definem o papel dentro de um condomínio. */
+    private fun aplicarPapel(id: Long, dados: UsuarioPapelDTO): Boolean {
+        val condominioId = dados.condominioId
+        if (dados.papel == PapelGlobal.ADMIN.name || dados.papel == PapelGlobal.USUARIO.name) {
+            if (condominioId != null) throw requisicaoInvalida("Papel global não pertence a um condomínio")
+            return service.alterarPapelGlobal(id, PapelGlobal.valueOf(dados.papel))
+        }
+        if (condominioId == null) throw requisicaoInvalida("Informe condominioId para papéis de condomínio")
+        autorizacao.exigir(condominioId, Permissao.GERENCIAR_MEMBROS)
+        vinculos.definirPapel(id, condominioId, PapelCondominio.valueOf(dados.papel))
+        return true
     }
 }

@@ -28,7 +28,8 @@ class UsuarioMapper {
             papeis = usuario.papeis,
             foto = usuario.foto,
             active = usuario.active,
-            dataRegistro = usuario.dataRegistro
+            dataRegistro = usuario.dataRegistro,
+            papelGlobal = if (usuario.ehAdminPlataforma()) "ADMIN" else "USUARIO"
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.example.condominio.controller
 
+import org.springframework.web.server.ResponseStatusException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -80,6 +81,8 @@ class OcorrenciaController(
         return try {
             service.cadastrar(mapper.toModel(ocorrenciaDto))
             ResponseEntity.status(201).body("Ocorrência salva com sucesso")
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao salvar a ocorrência")
         }
@@ -103,6 +106,8 @@ class OcorrenciaController(
             } else {
                 ResponseEntity.status(404).body("Ocorrência com id: $id não foi encontrada")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao atualizar a ocorrência")
         }
@@ -122,6 +127,8 @@ class OcorrenciaController(
             } else {
                 ResponseEntity.status(404).body("Ocorrência com id: $id não foi encontrada")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao remover a ocorrência")
         }

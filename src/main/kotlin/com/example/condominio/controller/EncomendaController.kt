@@ -1,5 +1,6 @@
 package com.example.condominio.controller
 
+import org.springframework.web.server.ResponseStatusException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -80,6 +81,8 @@ class EncomendaController(
         return try {
             service.cadastrar(mapper.toModel(encomendaDto))
             ResponseEntity.status(201).body("Encomenda salva com sucesso")
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao salvar a encomenda")
         }
@@ -103,6 +106,8 @@ class EncomendaController(
             } else {
                 ResponseEntity.status(404).body("Encomenda com id: $id não foi encontrada")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao atualizar a encomenda")
         }
@@ -122,6 +127,8 @@ class EncomendaController(
             } else {
                 ResponseEntity.status(404).body("Encomenda com id: $id não foi encontrada")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao remover a encomenda")
         }

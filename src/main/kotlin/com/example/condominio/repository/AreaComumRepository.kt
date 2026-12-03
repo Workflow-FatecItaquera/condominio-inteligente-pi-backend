@@ -22,4 +22,7 @@ interface AreaComumRepository : JpaRepository<AreaComum, Long> {
     fun buscarPorNome(
         @Param("nome") nome: String
     ): List<AreaComum>
+
+    fun findAllByCondominioIdInAndActiveTrue(condominioIds: Collection<Long>): List<AreaComum>
+    fun findByIdAndCondominioIdAndActiveTrue(id: Long, condominioId: Long): AreaComum?
 }

@@ -9,5 +9,13 @@ data class CondominioDTOResponse(
     val cidade: String = "",
     val cnpj: String = "",
     val foto: String? = null,
-    val active: Boolean = true
+    val active: Boolean = true,
+
+    val cep: String? = null,
+    val uf: String? = null,
+    val complemento: String? = null,
+    val descricao: String? = null,
+    val telefoneContato: String? = null,
+    val emailContato: String? = null,
+    val statusVerificacao: String = "PENDENTE"
 )

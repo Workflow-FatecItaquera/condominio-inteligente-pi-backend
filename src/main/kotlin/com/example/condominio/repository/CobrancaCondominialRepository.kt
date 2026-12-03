@@ -24,4 +24,10 @@ interface CobrancaCondominialRepository :
     fun buscarPorDescricao(
         @Param("descricao") descricao: String
     ): List<CobrancaCondominial>
+
+    @Query("SELECT x FROM CobrancaCondominial x WHERE x.active = true AND (x.apartamento.condominio.id IN :condominios OR x.apartamento.id IN :unidades)")
+    fun buscarVisiveis(
+        @Param("condominios") condominios: Collection<Long>,
+        @Param("unidades") unidades: Collection<Long>
+    ): List<CobrancaCondominial>
 }

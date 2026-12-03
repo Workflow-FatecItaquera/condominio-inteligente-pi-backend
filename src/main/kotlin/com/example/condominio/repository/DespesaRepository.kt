@@ -22,4 +22,7 @@ interface DespesaRepository : JpaRepository<Despesa, Long> {
     fun buscarPorCategoria(
         @Param("categoria") categoria: String
     ): List<Despesa>
+
+    fun findAllByCondominioIdInAndActiveTrue(condominioIds: Collection<Long>): List<Despesa>
+    fun findByIdAndCondominioIdAndActiveTrue(id: Long, condominioId: Long): Despesa?
 }

@@ -1,5 +1,6 @@
 package com.example.condominio.controller
 
+import org.springframework.web.server.ResponseStatusException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -57,6 +58,8 @@ class AreaComumController(
         return try {
             service.cadastrar(mapper.toModel(areaComumDto))
             ResponseEntity.status(201).body("Área comum salva com sucesso")
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao salvar a área comum")
         }
@@ -80,6 +83,8 @@ class AreaComumController(
             } else {
                 ResponseEntity.status(404).body("Área comum com id: $id não foi encontrada")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao atualizar a área comum")
         }
@@ -99,6 +104,8 @@ class AreaComumController(
             } else {
                 ResponseEntity.status(404).body("Área comum com id: $id não foi encontrada")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao remover a área comum")
         }

@@ -1,43 +1,62 @@
 package com.example.condominio.service
 
 import com.example.condominio.model.Apartamento
-import com.example.condominio.model.Condominio
 import com.example.condominio.repository.ApartamentoRepository
+import com.example.condominio.security.Permissao.GERENCIAR_UNIDADES
+import com.example.condominio.security.Permissao.VER_CONDOMINIO
+import com.example.condominio.security.conflito
+import com.example.condominio.security.requisicaoInvalida
 import org.springframework.stereotype.Service
+import java.time.Instant
 
 @Service
 class ApartamentoService(
-    private val repository: ApartamentoRepository
+    private val repository: ApartamentoRepository,
+    private val autorizacao: AutorizacaoCondominioService
 ) {
 
     fun lerTodos(): List<Apartamento> {
-        return repository.findAllByActiveTrue()
+        val escopo = autorizacao.escopo(VER_CONDOMINIO)
+        return if (escopo.total) repository.findAllByActiveTrue()
+        else repository.findAllByCondominioIdInAndActiveTrue(escopo.condominios)
     }
 
-    fun lerPorId(id: Long): Apartamento? {
-        return repository.findByIdAndActiveTrue(id)
-    }
+    fun lerPorId(id: Long): Apartamento? =
+        repository.findByIdAndActiveTrue(id)?.takeIf { autorizacao.pode(it.condominio.id, VER_CONDOMINIO) }
 
     fun lerPorBloco(bloco: String): List<Apartamento> {
-        return repository.findByBlock(bloco)
+        val escopo = autorizacao.escopo(VER_CONDOMINIO)
+        return repository.findByBlock(bloco).filter { escopo.inclui(it.condominio.id) }
     }
 
     fun cadastrar(apartamento: Apartamento) {
-        repository.save(apartamento)
+        val condominioId = autorizacao.exigir(apartamento.condominio.id, GERENCIAR_UNIDADES).condominioId
+        val mesmaUnidade = repository.findByCondominioIdAndBlocoAndNumero(condominioId, apartamento.bloco, apartamento.numero)
+        when {
+            mesmaUnidade == null -> repository.save(apartamento)
+            mesmaUnidade.active -> throw conflito("Unidade já cadastrada neste condomínio")
+            // A unidade arquivada é reativada, preservando o histórico ligado a ela.
+            else -> repository.save(
+                apartamento.copy(id = mesmaUnidade.id, dataCriacao = mesmaUnidade.dataCriacao, active = true)
+            )
+        }
     }
 
     fun apagar(id: Long): Boolean {
-        val apartamento = repository.findByIdAndActiveTrue(id) ?: return false
-        repository.save(apartamento.copy(active = false))
+        val apartamento = lerPorId(id) ?: return false
+        autorizacao.exigir(apartamento.condominio.id, GERENCIAR_UNIDADES)
+        repository.save(apartamento.copy(active = false, atualizadoEm = Instant.now()))
         return true
     }
 
     fun atualizar(id: Long, apartamento: Apartamento): Boolean {
-        return if (repository.existsById(id)) {
-            repository.save(apartamento.copy(id = id))
-            true
-        } else {
-            false
-        }
+        val existente = repository.findById(id).orElse(null)
+            ?.takeIf { autorizacao.pode(it.condominio.id, VER_CONDOMINIO) } ?: return false
+        val condominioId = autorizacao.exigir(existente.condominio.id, GERENCIAR_UNIDADES).condominioId
+        if (apartamento.condominio.id != condominioId) throw requisicaoInvalida("A unidade não pode mudar de condomínio")
+        val mesmaUnidade = repository.findByCondominioIdAndBlocoAndNumero(condominioId, apartamento.bloco, apartamento.numero)
+        if (mesmaUnidade != null && mesmaUnidade.id != id) throw conflito("Unidade já cadastrada neste condomínio")
+        repository.save(apartamento.copy(id = id, dataCriacao = existente.dataCriacao, atualizadoEm = Instant.now()))
+        return true
     }
 }

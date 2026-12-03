@@ -21,4 +21,7 @@ interface OcorrenciaRepository : JpaRepository<Ocorrencia, Long> {
     fun buscarPorCategoria(
         @Param("categoria") categoria: String
     ): List<Ocorrencia>
+
+    fun findAllByCondominioIdInAndActiveTrue(condominioIds: Collection<Long>): List<Ocorrencia>
+    fun findByIdAndCondominioIdAndActiveTrue(id: Long, condominioId: Long): Ocorrencia?
 }

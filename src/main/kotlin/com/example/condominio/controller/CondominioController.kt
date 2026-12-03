@@ -1,5 +1,6 @@
 package com.example.condominio.controller
 
+import org.springframework.web.server.ResponseStatusException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -72,6 +73,8 @@ class CondominioController(
         return try {
             service.cadastrar(mapper.toModel(condominioDto))
             ResponseEntity.status(201).body("Condomínio salvo com sucesso")
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao salvar o condomínio")
         }
@@ -95,6 +98,8 @@ class CondominioController(
             } else {
                 ResponseEntity.status(404).body("Condomínio com id: $id não foi encontrado")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao atualizar o condomínio")
         }
@@ -114,6 +119,8 @@ class CondominioController(
             } else {
                 ResponseEntity.status(404).body("Condomínio com id: $id não foi encontrado")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao remover o condomínio")
         }

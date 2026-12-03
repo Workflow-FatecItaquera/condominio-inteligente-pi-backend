@@ -18,7 +18,13 @@ class CondominioMapper {
             cidade = condominioDto.cidade,
             cnpj = condominioDto.cnpj,
             foto = condominioDto.foto,
-            active = condominioDto.active
+            active = condominioDto.active,
+            cep = condominioDto.cep,
+            uf = condominioDto.uf,
+            complemento = condominioDto.complemento,
+            descricao = condominioDto.descricao,
+            telefoneContato = condominioDto.telefoneContato,
+            emailContato = condominioDto.emailContato
         )
     }
 
@@ -32,7 +38,14 @@ class CondominioMapper {
             cidade = condominio.cidade,
             cnpj = condominio.cnpj,
             foto = condominio.foto,
-            active = condominio.active
+            active = condominio.active,
+            cep = condominio.cep,
+            uf = condominio.uf,
+            complemento = condominio.complemento,
+            descricao = condominio.descricao,
+            telefoneContato = condominio.telefoneContato,
+            emailContato = condominio.emailContato,
+            statusVerificacao = condominio.statusVerificacao.name
         )
     }
 }

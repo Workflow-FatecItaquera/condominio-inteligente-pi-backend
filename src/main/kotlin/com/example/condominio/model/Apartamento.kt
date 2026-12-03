@@ -1,9 +1,13 @@
 package com.example.condominio.model
 
 import jakarta.persistence.*
+import java.time.Instant
 
 @Entity
-@Table(name = "apartamentos")
+@Table(
+    name = "apartamentos",
+    uniqueConstraints = [UniqueConstraint(name = "uk_apartamento_unidade", columnNames = ["condominio_id", "bloco", "numero"])]
+)
 data class Apartamento(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null,
@@ -25,5 +29,9 @@ data class Apartamento(
     val interfone: String = "",
 
     @Column(nullable = false)
-    val active: Boolean = true
+    val active: Boolean = true,
+
+    val dataCriacao: Instant? = Instant.now(),
+
+    val atualizadoEm: Instant? = null
 )

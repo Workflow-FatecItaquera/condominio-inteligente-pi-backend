@@ -1,5 +1,6 @@
 package com.example.condominio.controller
 
+import org.springframework.web.server.ResponseStatusException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -57,6 +58,8 @@ class ReservaController(
         return try {
             service.cadastrar(mapper.toModel(reservaDto))
             ResponseEntity.status(201).body("Reserva salva com sucesso")
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao salvar a reserva")
         }
@@ -80,6 +83,8 @@ class ReservaController(
             } else {
                 ResponseEntity.status(404).body("Reserva com id: $id não foi encontrada")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao atualizar a reserva")
         }
@@ -99,6 +104,8 @@ class ReservaController(
             } else {
                 ResponseEntity.status(404).body("Reserva com id: $id não foi encontrada")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao remover a reserva")
         }

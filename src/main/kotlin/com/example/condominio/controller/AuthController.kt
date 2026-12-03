@@ -70,10 +70,17 @@ class AuthController(
                     .body("Usuário desativado")
             }
 
+            // O frontend exige ao menos um perfil no token. MORADOR aqui é só indicação de tela
+            // para contas sem vínculo: as autoridades reais são relidas do banco a cada requisição.
+            val roles = userDetails.authorities.map { it.authority }
+                .ifEmpty { listOf("ROLE_${Papeis.MORADOR}") }
             val claims = mapOf(
-                "roles" to userDetails.authorities.map { it.authority },
-                "email" to userDetails.username
+                "roles" to roles,
+                "email" to userDetails.username,
+                "usuarioId" to requireNotNull(userDetails.usuario.id),
+                "papelGlobal" to if (userDetails.usuario.ehAdminPlataforma()) "ADMIN" else "USUARIO"
             )
+            service.registrarAcesso(requireNotNull(userDetails.usuario.id))
 
             val token = jwt.generateToken(userDetails.username, claims)
 

@@ -1,5 +1,6 @@
 package com.example.condominio.dto
 
+import jakarta.validation.constraints.Email
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
@@ -42,5 +43,24 @@ data class CondominioDTORequest(
     val foto: String? = null,
 
     @Schema(example = "true")
-    val active: Boolean = true
+    val active: Boolean = true,
+
+    @field:Pattern(regexp = "\\d{8}", message = "O CEP deve ter 8 dígitos")
+    val cep: String? = null,
+
+    @field:Pattern(regexp = "[A-Z]{2}", message = "A UF deve ter 2 letras maiúsculas")
+    val uf: String? = null,
+
+    @field:Size(max = 80)
+    val complemento: String? = null,
+
+    @field:Size(max = 500)
+    val descricao: String? = null,
+
+    @field:Size(max = 20)
+    val telefoneContato: String? = null,
+
+    @field:Email
+    @field:Size(max = 200)
+    val emailContato: String? = null
 )

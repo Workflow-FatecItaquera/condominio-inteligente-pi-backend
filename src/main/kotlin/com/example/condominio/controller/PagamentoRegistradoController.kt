@@ -1,5 +1,6 @@
 package com.example.condominio.controller
 
+import org.springframework.web.server.ResponseStatusException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -57,6 +58,8 @@ class PagamentoRegistradoController(
         return try {
             service.cadastrar(mapper.toModel(pagamentoDto))
             ResponseEntity.status(201).body("Pagamento salvo com sucesso")
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao salvar o pagamento")
         }
@@ -80,6 +83,8 @@ class PagamentoRegistradoController(
             } else {
                 ResponseEntity.status(404).body("Pagamento com id: $id não foi encontrado")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao atualizar o pagamento")
         }
@@ -99,6 +104,8 @@ class PagamentoRegistradoController(
             } else {
                 ResponseEntity.status(404).body("Pagamento com id: $id não foi encontrado")
             }
+        } catch (e: ResponseStatusException) {
+            throw e
         } catch (_: Exception) {
             ResponseEntity.status(500).body("Erro ao remover o pagamento")
         }

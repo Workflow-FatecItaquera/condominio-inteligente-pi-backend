@@ -85,6 +85,9 @@ class SecurityConfiguration(
                 authorize(HttpMethod.DELETE, "/api/usuarios/**", hasRole("ADMIN"))
 
                 // condomínios
+                // Rotas aninhadas dos módulos: o vínculo é exigido pelo CondominioMembroInterceptor
+                // e a permissão específica pelo serviço de cada módulo.
+                authorize("/api/condominios/*/*/**", authenticated)
                 authorize(HttpMethod.GET, "/api/condominios/**", authenticated)
                 authorize(HttpMethod.PUT, "/api/condominios/**", hasAnyRole("SINDICO", "ADMIN"))
                 authorize("/api/condominios/**", hasRole("ADMIN"))
@@ -100,7 +103,8 @@ class SecurityConfiguration(
                 authorize("/api/apartamentos/**", hasAnyRole("SINDICO", "ADMIN"))
                 
                 // visitantes
-                authorize(HttpMethod.GET, "/api/visitantes/**", authenticated)
+                // Visitante ainda não tem condomínio (frente de visitas). Exige ao menos um vínculo ativo.
+                authorize(HttpMethod.GET, "/api/visitantes/**", hasAnyRole("MORADOR", "PORTARIA", "SINDICO", "ADMIN"))
                 authorize(HttpMethod.DELETE, "/api/visitantes/**", hasAnyRole("MORADOR", "ADMIN"))
                 authorize("/api/visitantes/**", hasAnyRole("MORADOR", "PORTARIA", "ADMIN"))
 

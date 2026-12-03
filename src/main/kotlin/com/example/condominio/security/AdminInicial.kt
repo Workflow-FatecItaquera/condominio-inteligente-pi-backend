@@ -1,5 +1,6 @@
 package com.example.condominio.security
 
+import com.example.condominio.model.PapelGlobal
 import com.example.condominio.model.Usuario
 import com.example.condominio.service.UsuarioService
 import org.springframework.beans.factory.annotation.Value
@@ -25,6 +26,7 @@ class AdminInicial(
             email = email,
             senha = senha,
             papeis = Papeis.ADMIN,
+            papelGlobal = PapelGlobal.ADMIN,
             active = true,
             dataRegistro = LocalDateTime.now()
         )

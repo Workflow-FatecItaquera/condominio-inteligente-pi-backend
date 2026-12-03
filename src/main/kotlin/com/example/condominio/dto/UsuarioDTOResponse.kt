@@ -11,5 +11,7 @@ data class UsuarioDTOResponse(
     val papeis: String = "",
     val foto: String? = null,
     val active: Boolean = true,
-    val dataRegistro: LocalDateTime? = null
+    val dataRegistro: LocalDateTime? = null,
+
+    val papelGlobal: String = "USUARIO"
 )

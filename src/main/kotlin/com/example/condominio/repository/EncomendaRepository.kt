@@ -21,4 +21,10 @@ interface EncomendaRepository : JpaRepository<Encomenda, Long> {
     fun buscarPorCodigo(
         @Param("codigo") codigo: String
     ): List<Encomenda>
+
+    @Query("SELECT x FROM Encomenda x WHERE x.active = true AND (x.apartamento.condominio.id IN :condominios OR x.apartamento.id IN :unidades)")
+    fun buscarVisiveis(
+        @Param("condominios") condominios: Collection<Long>,
+        @Param("unidades") unidades: Collection<Long>
+    ): List<Encomenda>
 }

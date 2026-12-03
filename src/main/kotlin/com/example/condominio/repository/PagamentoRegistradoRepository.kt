@@ -23,4 +23,6 @@ interface PagamentoRegistradoRepository :
     fun buscarPorFormaPagamento(
         @Param("formaPagamento") formaPagamento: String
     ): List<PagamentoRegistrado>
+
+    fun findAllByCobrancaApartamentoCondominioIdInAndActiveTrue(condominioIds: Collection<Long>): List<PagamentoRegistrado>
 }
