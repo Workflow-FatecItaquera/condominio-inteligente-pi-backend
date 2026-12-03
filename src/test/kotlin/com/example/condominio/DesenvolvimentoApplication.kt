@@ -23,8 +23,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Backend de desenvolvimento: `gradlew bootTestRun`. Usa H2 em memória e dados fictícios de dois
- * condomínios. Nunca toca em banco real e tudo se perde ao encerrar.
+ * Backend de desenvolvimento: `gradlew bootTestRun`. Dados fictícios de dois condomínios; por padrão
+ * em H2 na memória, ou num banco de homologação (ver [BancoDeDesenvolvimento]).
  * Fica nas fontes de teste e não entra no pacote de produção.
  *
  * MQTT, pela variável de ambiente `LUMEN_DEV_MQTT`:
@@ -37,24 +37,18 @@ fun main(args: Array<String>) {
     val senha = System.getenv("LUMEN_DEV_SENHA")?.takeIf { it.length >= 8 }
         ?: "dev-" + UUID.randomUUID().toString().take(12)
     val mqtt = ModoMqttDeDesenvolvimento.doAmbiente()
+    val banco = BancoDeDesenvolvimento.doAmbiente()
     // Argumentos de linha de comando têm precedência sobre qualquer application.properties local.
     SpringApplicationBuilder(CondominioApplication::class.java, DadosDeDesenvolvimento::class.java)
         .properties("lumen.dev.senha=$senha")
         .run(
             *args,
-            "--spring.datasource.url=jdbc:h2:mem:lumendev;MODE=MySQL;DB_CLOSE_DELAY=-1",
-            "--spring.datasource.driver-class-name=org.h2.Driver",
-            "--spring.datasource.username=sa",
-            "--spring.datasource.password=",
-            // No H2, as restrições CHECK criadas junto com as tabelas deixam de valer quando a conexão
-            // que as criou é fechada; o pool a renovaria após 30 minutos e gravações passariam a dar 409.
-            "--spring.datasource.hikari.max-lifetime=0",
-            "--spring.jpa.hibernate.ddl-auto=create-drop",
-            "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
+            *banco.argumentos.toTypedArray(),
             *mqtt.argumentos.toTypedArray(),
             "--app.admin.senha=$senha",
             "--server.address=127.0.0.1"
         )
+    println(banco.descricao)
     println(mqtt.descricao)
     mqtt.broker?.let(::iniciarEquipamentosSimulados)
 }
@@ -81,6 +75,21 @@ class DadosDeDesenvolvimento {
     ) = ApplicationRunner {
         val senha = ambiente.getRequiredProperty("lumen.dev.senha")
         var sequencia = 1
+
+        // Num banco que permanece entre execuções a massa é criada uma única vez.
+        if (contas.findByEmail("sindico@lumen.test") != null) {
+            val wokwi = dispositivos.findByIdentificadorExterno(DEVICE_WOKWI)
+            checkNotNull(wokwi) { "Massa fictícia incompleta neste banco; use um banco de homologação vazio" }
+            println("\n=== Massa fictícia já existente; nada foi recriado ===")
+            println("As contas mantêm a senha definida na primeira execução.")
+            if (wokwi.statusAtivacao == StatusAtivacao.DISPONIVEL) {
+                val codigo = UUID.randomUUID().toString().take(13)
+                wokwi.codigoAtivacaoHash = codificador.encode(codigo)
+                dispositivos.save(wokwi)
+                println("$DEVICE_WOKWI no estoque; código de ativação desta execução: $codigo")
+            }
+            return@ApplicationRunner
+        }
 
         fun conta(nome: String, email: String): Long {
             usuarios.cadastrar(Usuario(nome = nome, cpf = "90000000" + "${sequencia++}".padStart(3, '0'), email = email, senha = senha))
