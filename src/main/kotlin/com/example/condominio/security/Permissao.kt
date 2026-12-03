@@ -29,8 +29,9 @@ enum class Permissao(
 
     CONSULTAR_ENCOMENDAS(setOf(MORADOR, PORTARIA, SINDICO)),
     REGISTRAR_ENCOMENDAS(setOf(PORTARIA)),
-    REGISTRAR_OCORRENCIAS(setOf(MORADOR, PORTARIA, SINDICO)),
-    GERENCIAR_OCORRENCIAS(setOf(SINDICO)),
+    /** Ocorrências são relatos de pessoas do condomínio: o administrador global só age com vínculo. */
+    REGISTRAR_OCORRENCIAS(setOf(MORADOR, PORTARIA, SINDICO), adminPlataforma = false),
+    GERENCIAR_OCORRENCIAS(setOf(SINDICO), adminPlataforma = false),
 
     /** Limitada às unidades em que o morador é responsável financeiro. */
     CONSULTAR_COBRANCAS(setOf(MORADOR, SINDICO)),

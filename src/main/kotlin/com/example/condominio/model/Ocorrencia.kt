@@ -3,6 +3,18 @@ package com.example.condominio.model
 import jakarta.persistence.*
 import java.time.LocalDateTime
 
+/** Quem, além do autor e da administração (síndico), enxerga a ocorrência. */
+enum class VisibilidadeOcorrencia {
+    /** Somente o autor e o síndico. */
+    RESTRITA,
+
+    /** Autor, síndico e a portaria do condomínio. */
+    PORTARIA,
+
+    /** Todos os membros ativos do condomínio. */
+    CONDOMINIO
+}
+
 @Entity
 @Table(name = "ocorrencias")
 data class Ocorrencia(
@@ -30,5 +42,14 @@ data class Ocorrencia(
 
     /** Retorno da administração ao atender ou resolver. */
     @Column(length = 255)
-    val resposta: String? = null
+    val resposta: String? = null,
+
+    /** Vínculo que registrou a ocorrência. Vem da sessão, nunca do corpo; nulo em registros anteriores. */
+    @ManyToOne
+    @JoinColumn(name = "autor_vinculo_id", updatable = false)
+    val autor: VinculoCondominio? = null,
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20, nullable = false, columnDefinition = "varchar(20) default 'RESTRITA'")
+    val visibilidade: VisibilidadeOcorrencia = VisibilidadeOcorrencia.RESTRITA
 )

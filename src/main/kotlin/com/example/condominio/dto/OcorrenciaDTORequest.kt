@@ -1,5 +1,6 @@
 package com.example.condominio.dto
 
+import com.example.condominio.model.VisibilidadeOcorrencia
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Positive
@@ -23,5 +24,11 @@ data class OcorrenciaDTORequest(
     @NotBlank(message = "O campo status precisa ser preenchido")
     @Size(min = 3, max = 30)
     @Schema(example = "ABERTA")
-    val status: String = ""
+    val status: String = "",
+
+    @Schema(
+        example = "RESTRITA",
+        description = "RESTRITA (autor e síndico), PORTARIA ou CONDOMINIO. Ausente: RESTRITA na criação; na edição, mantém a atual"
+    )
+    val visibilidade: VisibilidadeOcorrencia? = null
 )

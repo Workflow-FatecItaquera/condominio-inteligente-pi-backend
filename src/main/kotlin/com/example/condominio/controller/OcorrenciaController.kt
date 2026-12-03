@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import com.example.condominio.dto.OcorrenciaDTORequest
 import com.example.condominio.dto.OcorrenciaDTOResponse
 import com.example.condominio.mapper.OcorrenciaMapper
+import com.example.condominio.model.Ocorrencia
 import com.example.condominio.service.OcorrenciaService
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -26,13 +27,18 @@ class OcorrenciaController(
     private val mapper: OcorrenciaMapper
 ) {
 
-    @Operation(summary = "Lista ocorrências", description = "Retorna todos os registros de ocorrências.")
+    private fun resposta(ocorrencia: Ocorrencia) = mapper.toResponse(ocorrencia, service.acesso(ocorrencia))
+
+    @Operation(
+        summary = "Lista ocorrências",
+        description = "Síndico: todas do condomínio. Morador e portaria: as que registraram e as liberadas pela visibilidade."
+    )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "Lista de ocorrências")
     )
     @GetMapping
     fun lerTodos(): List<OcorrenciaDTOResponse> {
-        return service.lerTodos().map { mapper.toResponse(it) }
+        return service.lerTodos().map(::resposta)
     }
 
     @Operation(summary = "Busca ocorrência por id", description = "Retorna a ocorrência com o id informado.")
@@ -44,7 +50,7 @@ class OcorrenciaController(
     fun lerPorId(@PathVariable("id") id: Long): ResponseEntity<OcorrenciaDTOResponse> {
         val ocorrencia = service.lerPorId(id)
             ?: return ResponseEntity.status(404).build()
-        return ResponseEntity.ok(mapper.toResponse(ocorrencia))
+        return ResponseEntity.ok(resposta(ocorrencia))
     }
 
     @Operation(summary = "Busca ocorrências por categoria", description = "Retorna ocorrências que correspondem ao categoria informado.")
@@ -63,11 +69,7 @@ class OcorrenciaController(
             return ResponseEntity.notFound().build()
         }
 
-        val resposta = resultado.map {
-            mapper.toResponse(it)
-        }
-
-        return ResponseEntity.ok(resposta)
+        return ResponseEntity.ok(resultado.map(::resposta))
     }
 
     @Operation(summary = "Cadastra nova ocorrência", description = "Cria uma ocorrência a partir dos dados enviados.")
@@ -101,7 +103,7 @@ class OcorrenciaController(
         @Valid @RequestBody ocorrenciaDto: OcorrenciaDTORequest
     ): ResponseEntity<String> {
         return try {
-            if (service.atualizar(id, mapper.toModel(ocorrenciaDto))) {
+            if (service.atualizar(id, mapper.toModel(ocorrenciaDto), ocorrenciaDto.visibilidade)) {
                 ResponseEntity.ok("Ocorrência atualizada com sucesso")
             } else {
                 ResponseEntity.status(404).body("Ocorrência com id: $id não foi encontrada")

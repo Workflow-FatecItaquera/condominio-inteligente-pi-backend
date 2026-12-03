@@ -184,7 +184,8 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
 
         val doMorador = menu(morador, "?condominioId=${norte.id}")
         assertEquals("----" + "--", doMorador["cobrancas"])
-        assertEquals("cr----", doMorador["ocorrencias"])
+        // O autor edita e apaga o próprio relato enquanto aberto; cada registro diz se pode.
+        assertEquals("credex", doMorador["ocorrencias"])
         assertEquals("credex", doMorador["reservas"])
         listOf("pagamentos", "despesas", "usuarios").forEach { assertFalse(it in doMorador, it) }
 
@@ -196,6 +197,6 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
         val daPlataforma = menu(admin, "")
         assertEquals("credex", daPlataforma["usuarios"])
         assertEquals("credex", daPlataforma["condominios"])
-        listOf("visitantes", "visitas").forEach { assertFalse(it in daPlataforma, it) }
+        listOf("visitantes", "visitas", "ocorrencias").forEach { assertFalse(it in daPlataforma, it) }
     }
 }

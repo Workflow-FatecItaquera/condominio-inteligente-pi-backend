@@ -117,10 +117,8 @@ class DadosDeDesenvolvimento {
         val sindicoDoAurora = vinculos.vincular(sindico, aurora.id!!, setOf(PapelCondominio.SINDICO))
         vinculos.vincular(sindicoJardim, jardim.id!!, setOf(PapelCondominio.SINDICO))
         vinculos.vincular(porteiro, aurora.id!!, setOf(PapelCondominio.PORTARIA))
-        vinculos.associarApartamento(
-            vinculos.vincular(morador, aurora.id!!, setOf(PapelCondominio.MORADOR)).id!!,
-            aurora101.id!!, TipoOcupacao.PROPRIETARIO, true
-        )
+        val moradorDoAurora = vinculos.vincular(morador, aurora.id!!, setOf(PapelCondominio.MORADOR))
+        vinculos.associarApartamento(moradorDoAurora.id!!, aurora101.id!!, TipoOcupacao.PROPRIETARIO, true)
         vinculos.associarApartamento(
             vinculos.vincular(vizinho, jardim.id!!, setOf(PapelCondominio.MORADOR)).id!!,
             jardim101.id!!, TipoOcupacao.LOCATARIO, true
@@ -144,6 +142,10 @@ class DadosDeDesenvolvimento {
         encomendas.save(Encomenda(apartamento = aurora101, descricao = "Caixa pequena", codigo = "AUR-001", status = "Na portaria"))
         encomendas.save(Encomenda(apartamento = jardim101, descricao = "Envelope", codigo = "JAR-001", status = "Na portaria"))
         ocorrencias.save(Ocorrencia(condominio = aurora, descricao = "Lâmpada queimada no hall", categoria = "Manutenção", status = "Aberta"))
+        ocorrencias.save(
+            Ocorrencia(condominio = aurora, descricao = "Barulho depois das 22h no bloco A", categoria = "Barulho",
+                status = "Aberta", autor = moradorDoAurora)
+        )
         ocorrencias.save(Ocorrencia(condominio = jardim, descricao = "Portão da garagem lento", categoria = "Manutenção", status = "Aberta"))
 
         // O equipamento do grupo já vem ativado no Aurora; o do Wokwi fica no estoque para o síndico ativar.

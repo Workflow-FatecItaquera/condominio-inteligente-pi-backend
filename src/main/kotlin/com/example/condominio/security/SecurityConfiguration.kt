@@ -131,10 +131,9 @@ class SecurityConfiguration(
                 authorize(HttpMethod.DELETE, "/api/encomendas/**", hasRole("ADMIN"))
                 authorize("/api/encomendas/**", hasAnyRole("PORTARIA", "ADMIN"))
 
-                // ocorrências
-                authorize(HttpMethod.GET, "/api/ocorrencias/**", authenticated)
-                authorize(HttpMethod.POST, "/api/ocorrencias/**", authenticated)
-                authorize("/api/ocorrencias/**", hasAnyRole("SINDICO", "ADMIN"))
+                // ocorrências: o papel na rota não basta nem é necessário; o serviço decide pelo vínculo,
+                // pela autoria e pela situação, como no portal.
+                authorize("/api/ocorrencias/**", authenticated)
 
 
                 authorize(anyRequest, authenticated)

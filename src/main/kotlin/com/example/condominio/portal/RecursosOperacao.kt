@@ -6,6 +6,7 @@ import com.example.condominio.mapper.EncomendaMapper
 import com.example.condominio.mapper.OcorrenciaMapper
 import com.example.condominio.model.Encomenda
 import com.example.condominio.model.Ocorrencia
+import com.example.condominio.model.VisibilidadeOcorrencia
 import com.example.condominio.model.PapelCondominio.PORTARIA
 import com.example.condominio.model.PapelCondominio.SINDICO
 import com.example.condominio.security.Permissao.GERENCIAR_OCORRENCIAS
@@ -43,18 +44,20 @@ class RecursoOcorrencias(
 
     private val campos = listOf(
         CampoPortal("condominioId", tipo = "Long", referencia = "condominios"), CampoPortal("categoria"),
-        CampoPortal("descricao")
+        CampoPortal("descricao"), CampoPortal("visibilidade", false, opcoes = VisibilidadeOcorrencia.entries.map { it.name })
     )
 
+    // Só papéis locais: o administrador global não opera ocorrências sem vínculo. Os ícones de editar e
+    // excluir valem para quem participa, e cada registro diz se pode.
     override fun menu(contexto: ContextoMenu) =
-        if (!contexto.participa) null
-        else ItemMenu(id, "Ocorrências", "flag", true, campos, contexto.eh(SINDICO), contexto.eh(SINDICO))
+        if (contexto.papeis.isEmpty()) null
+        else ItemMenu(id, "Ocorrências", "flag", true, campos, true, true)
 
     private fun registro(o: Ocorrencia): RegistroPortal {
         val cid = requireNotNull(o.condominio.id)
-        val gerencia = autorizacao.pode(cid, GERENCIAR_OCORRENCIAS)
+        val acesso = service.acesso(o)
         val acoes = when {
-            !gerencia || o.status == "Resolvida" -> emptyList()
+            !acesso.gerenciar || o.status == "Resolvida" -> emptyList()
             o.status == "Em andamento" -> listOf("resolver")
             else -> listOf("atender", "resolver")
         }
@@ -62,10 +65,10 @@ class RecursoOcorrencias(
             requireNotNull(o.id), "${o.categoria} · ${o.descricao.take(60)}", o.status,
             campos = linkedMapOf(
                 "condominioId" to cid, "categoria" to o.categoria, "descricao" to o.descricao,
-                "resposta" to o.resposta, "criadaEm" to o.criadaEm.toString()
+                "visibilidade" to o.visibilidade.name, "resposta" to o.resposta, "criadaEm" to o.criadaEm.toString()
             ),
             referencias = mapOf("condominioId" to o.condominio.nome),
-            acoes = acoes, podeEditar = gerencia, podeExcluir = gerencia, condominioId = cid
+            acoes = acoes, podeEditar = acesso.alterar, podeExcluir = acesso.alterar, condominioId = cid
         )
     }
 
@@ -73,22 +76,27 @@ class RecursoOcorrencias(
 
     override fun detalhar(id: Long) = service.lerPorId(id)?.let(::registro)
 
-    private fun modelo(condominioId: Long, categoria: String, descricao: String, status: String) =
-        mapper.toModel(validador.validar(OcorrenciaDTORequest(condominioId, descricao, categoria, status)))
+    /** Campo em branco: padrão na criação e visibilidade mantida na edição. */
+    private fun visibilidade(dados: DadosPortal) = dados.texto("visibilidade")?.let { informada ->
+        VisibilidadeOcorrencia.entries.find { it.name == informada }
+            ?: throw requisicaoInvalida("Visibilidade desconhecida")
+    }
 
-    override fun criar(dados: DadosPortal): Long = requireNotNull(
-        service.cadastrar(
-            modelo(dados.numeroObrigatorio("condominioId"), dados.obrigatorio("categoria"), dados.obrigatorio("descricao"), "Aberta")
-                .copy(criadaEm = agora())
-        ).id
+    private fun modelo(dados: DadosPortal, status: String) = mapper.toModel(
+        validador.validar(
+            OcorrenciaDTORequest(
+                dados.numeroObrigatorio("condominioId"), dados.obrigatorio("descricao"),
+                dados.obrigatorio("categoria"), status, visibilidade(dados)
+            )
+        )
     )
+
+    override fun criar(dados: DadosPortal): Long =
+        requireNotNull(service.cadastrar(modelo(dados, "Aberta").copy(criadaEm = agora())).id)
 
     override fun atualizar(id: Long, dados: DadosPortal) {
         val atual = service.lerPorId(id) ?: throw naoEncontrado()
-        val novo = modelo(
-            dados.numeroObrigatorio("condominioId"), dados.obrigatorio("categoria"), dados.obrigatorio("descricao"), atual.status
-        )
-        if (!service.atualizar(id, novo)) throw naoEncontrado()
+        if (!service.atualizar(id, modelo(dados, atual.status), visibilidade(dados))) throw naoEncontrado()
     }
 
     override fun excluir(id: Long) {
