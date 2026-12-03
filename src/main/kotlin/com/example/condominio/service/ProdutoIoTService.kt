@@ -11,7 +11,7 @@ class ProdutoIoTService(private val repository: ProdutoIoTRepository) {
     @Transactional
     fun lumenAccess(): ProdutoIoT = repository.findByCodigo(LUMEN_ACCESS) ?: repository.save(
         ProdutoIoT(
-            codigo = LUMEN_ACCESS, nome = "Lumen Access",
+            codigo = LUMEN_ACCESS, nome = "Lume Access",
             descricao = "Protótipo acadêmico: sensor de presença; câmera e trava representadas por LEDs."
         )
     )

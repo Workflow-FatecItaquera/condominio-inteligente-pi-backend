@@ -180,7 +180,7 @@ class DadosDeDesenvolvimento {
         println(
             """
             |
-            |=== Lumen em modo de desenvolvimento (dados fictícios) ===
+            |=== Lume em modo de desenvolvimento (dados fictícios) ===
             |admin@condominio.com        administrador da plataforma
             |sindico@lumen.test          síndico no Aurora e morador no Jardim
             |sindico.jardim@lumen.test   síndica no Jardim

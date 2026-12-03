@@ -15,7 +15,7 @@ import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.*
 
 @RestController
-@Tag(name = "Dispositivos", description = "Equipamentos Lumen Access do condomínio")
+@Tag(name = "Dispositivos", description = "Equipamentos Lume Access do condomínio")
 @SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/api/condominios/{cid}/dispositivos")
 class DispositivoController(

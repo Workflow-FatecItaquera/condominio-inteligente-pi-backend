@@ -10,8 +10,10 @@ import org.springframework.stereotype.Component
 @Component
 class DispositivoMapper(private val eventos: LogMovimentoMapper) {
 
-    fun produto(p: ProdutoIoT) =
-        ProdutoIoTDTOResponse(requireNotNull(p.id), p.codigo, p.nome, p.descricao, p.disponivelParaVenda)
+    /** Bases criadas antes da correção da marca guardam "Lumen"; a resposta usa o nome comercial sem alterar o registro. */
+    fun produto(p: ProdutoIoT) = ProdutoIoTDTOResponse(
+        requireNotNull(p.id), p.codigo, p.nome.replace("Lumen ", "Lume "), p.descricao, p.disponivelParaVenda
+    )
 
     fun toResponse(d: Dispositivo, ultimoMovimento: LogMovimento? = null) = DispositivoDTOResponse(
         id = requireNotNull(d.id), deviceId = d.identificadorExterno, nome = d.nome, localizacao = d.localizacao,
