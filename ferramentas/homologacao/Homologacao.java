@@ -16,7 +16,8 @@ import java.util.TreeMap;
  * Verificação e migração de um banco MySQL/MariaDB de homologação. Executado pelo Java, sem compilar:
  * java -cp mysql-connector-j.jar Homologacao.java <modo> [arquivos]
  * Conexão por LUMEN_DB_URL, LUMEN_DB_USUARIO e LUMEN_DB_SENHA; nada disso é impresso.
- * Modos: verificar (somente leitura), preparar-base, migrar, conferir (somente leitura), senha-legado.
+ * Modos: verificar e dialeto (somente leitura), preparar-base (esquema original; com um segundo arquivo, também
+ * registros legados fictícios), migrar, conferir (somente leitura), senha-legado.
  * Os modos que gravam exigem "homolog" ou "ensaio" no nome do banco. Nenhum modo apaga nada.
  */
 public class Homologacao {
@@ -48,8 +49,9 @@ public class Homologacao {
             p.setProperty("socketTimeout", "120000");
             try (Connection c = DriverManager.getConnection(url, p)) {
                 switch (args[0]) {
-                    case "verificar" -> verificar(c);
-                    case "preparar-base" -> { exigirHomologacao(c); prepararBase(c, args[1], args[2]); }
+                    case "verificar" -> { verificar(c); medirIdaEVolta(c); conferirCertificado(url, p); }
+                    case "dialeto" -> System.out.println("DIALETO=" + dialeto(texto(c, "SELECT VERSION()")));
+                    case "preparar-base" -> { exigirHomologacao(c); prepararBase(c, args[1], args.length > 2 ? args[2] : null); }
                     case "migrar" -> { exigirHomologacao(c); migrar(c, args[1]); }
                     case "conferir" -> conferir(c);
                     case "senha-legado" -> { exigirHomologacao(c); senhaLegado(c); }
@@ -140,7 +142,10 @@ public class Homologacao {
         boolean mariadb = versao.toLowerCase().contains("mariadb");
         System.out.println("VERSAO=" + versao);
         System.out.println("MOTOR=" + (mariadb ? "MariaDB" : "MySQL"));
-        System.out.println("DIALETO=org.hibernate.dialect." + (mariadb ? "MariaDBDialect" : "MySQLDialect"));
+        System.out.println("DIALETO=" + dialeto(versao));
+        System.out.println("ISOLAMENTO=" + texto(c, "SELECT @@transaction_isolation"));
+        List<String[]> instantaneo = linhas(c, "SHOW VARIABLES LIKE 'innodb_snapshot_isolation'");
+        if (!instantaneo.isEmpty()) System.out.println("INNODB_SNAPSHOT_ISOLATION=" + instantaneo.get(0)[1]);
         System.out.println("BANCO=" + texto(c, "SELECT DATABASE()"));
         long pacote = Long.parseLong(texto(c, "SELECT @@max_allowed_packet"));
         System.out.println("MAX_ALLOWED_PACKET=" + pacote + (pacote >= 4L * 1024 * 1024 ? " (suficiente)" : " (MENOR QUE 4 MB)"));
@@ -165,6 +170,38 @@ public class Homologacao {
             System.out.println("UNIDADES_REPETIDAS=" + repetidas);
         }
         contagens(c);
+    }
+
+    /** Dialeto do Hibernate que funciona com o conector do MySQL em cada servidor. */
+    private static String dialeto(String versao) {
+        return versao.toLowerCase().contains("mariadb")
+                ? "com.example.condominio.config.MariaDbComConectorMySql"
+                : "org.hibernate.dialect.MySQLDialect";
+    }
+
+    /** Tempo mediano de uma consulta vazia: é o custo fixo de rede de cada comando enviado ao banco. */
+    private static void medirIdaEVolta(Connection c) throws SQLException {
+        long[] tempos = new long[9];
+        for (int i = 0; i < tempos.length; i++) {
+            long inicio = System.nanoTime();
+            texto(c, "SELECT 1");
+            tempos[i] = (System.nanoTime() - inicio) / 1_000_000;
+        }
+        java.util.Arrays.sort(tempos);
+        System.out.println("IDA_E_VOLTA_MS=" + tempos[tempos.length / 2] + " (mediana de " + tempos.length + " consultas vazias)");
+    }
+
+    /** Tenta uma segunda conexão exigindo certificado válido e nome do servidor conferido. */
+    private static void conferirCertificado(String url, Properties p) {
+        String estrita = url.replaceAll("([?&])sslMode=[A-Z_]+&?", "$1").replaceAll("[?&]$", "");
+        estrita += (estrita.contains("?") ? "&" : "?") + "sslMode=VERIFY_IDENTITY";
+        try (Connection c = DriverManager.getConnection(estrita, p)) {
+            System.out.println("CERTIFICADO_DO_SERVIDOR=validado (sslMode=VERIFY_IDENTITY funciona)");
+        } catch (SQLException e) {
+            Throwable raiz = e;
+            while (raiz.getCause() != null) raiz = raiz.getCause();
+            System.out.println("CERTIFICADO_DO_SERVIDOR=nao validado (" + raiz.getClass().getSimpleName() + ")");
+        }
     }
 
     private static List<String> comandos(String arquivo) throws Exception {
@@ -197,7 +234,7 @@ public class Homologacao {
     private static void prepararBase(Connection c, String esquema, String dados) throws Exception {
         if (!"vazio".equals(estado(c))) throw new IllegalStateException("o banco não está vazio; nada foi alterado");
         executar(c, esquema);
-        executar(c, dados);
+        if (dados != null) executar(c, dados);
         System.out.println("ESTADO=" + estado(c));
         contagens(c);
     }
@@ -233,6 +270,10 @@ public class Homologacao {
         System.out.println("INDICES_NOVOS=" + (indices.size() - faltando.size()) + " de " + indices.size()
                 + (faltando.isEmpty() ? "" : " faltando " + faltando));
         if (!faltando.isEmpty()) falhas++;
+        int quantas = tabelas(c).size();
+        int esperadas = TABELAS_ORIGINAIS.size() + TABELAS_NOVAS.size();
+        System.out.println("TABELAS=" + quantas + " (esperadas " + esperadas + ")");
+        if (quantas < esperadas) falhas++;
         String naoInnodb = texto(c, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND ENGINE <> 'InnoDB'");
         System.out.println("TABELAS_FORA_DO_INNODB=" + naoInnodb);
         if (!"0".equals(naoInnodb)) falhas++;

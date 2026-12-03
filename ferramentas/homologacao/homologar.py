@@ -1,8 +1,10 @@
 """Homologa o Lumen num banco MySQL/MariaDB de homologação, com dados fictícios.
 
-Verifica o banco, prepara o esquema original com registros legados (se o banco estiver vazio), aplica a
-migração, sobe o backend com ddl-auto=validate, percorre o fluxo prioritário pela API, reinicia e confere
-a persistência. Chamado por homologar-mysql.ps1. Senhas vêm do ambiente e nunca são gravadas.
+Verifica o banco e, se estiver vazio, cria o esquema completo (esquema original seguido da migração; não
+depende de tabelas nem de banco anteriores). Sobe o backend com ddl-auto=validate, percorre o fluxo
+prioritário pela API, reinicia e confere a persistência. Com --com-legado, insere antes registros
+fictícios no esquema original para ensaiar a preservação de dados antigos.
+Chamado por homologar-mysql.ps1. Senhas vêm do ambiente e nunca são gravadas.
 Os eventos MQTT daqui são SIMULADOS (broker local do próprio backend).
 """
 import argparse, glob, hashlib, json, os, re, secrets, struct, subprocess, sys, threading, time, zlib
@@ -19,6 +21,8 @@ argumentos.add_argument('--porta', type=int, default=8081)
 argumentos.add_argument('--migracao', default=str(RAIZ / 'documentacao' / 'MIGRACAO-MYSQL.sql'))
 argumentos.add_argument('--evidencias', default=str(RAIZ / 'evidencias' / ('homologacao-mysql-' + datetime.now().strftime('%Y-%m-%d'))))
 argumentos.add_argument('--rotulo', default='mysql')
+argumentos.add_argument('--com-legado', action='store_true')
+argumentos.add_argument('--dialeto', help='força um dialeto (usado nos ensaios)')
 op = argumentos.parse_args()
 
 BASE = 'http://127.0.0.1:%d' % op.porta
@@ -188,8 +192,22 @@ def fluxo(com_legado):
     chamar('administrador cadastra condomínio', 'POST', '/api/condominios', admin,
            {'nome': novo, 'rua': 'Rua Fictícia', 'numero': 1, 'bairro': 'Centro', 'cidade': 'São Paulo', 'cnpj': '97' + marca.zfill(12)}, (201,))
     todos = chamar('consulta de condomínios', 'GET', '/api/condominios', admin)
-    passo('condomínio cadastrado aparece na consulta', novo in json.dumps(todos, ensure_ascii=False))
+    lista = todos if isinstance(todos, list) else todos.get('content', [])
+    criado = next((c for c in lista if c['nome'] == novo), None)
+    passo('condomínio cadastrado aparece na consulta', criado is not None)
     estado['novo'] = novo
+
+    email = 'vinculo.%s@lumen.test' % marca
+    chamar('conta nova se registra', 'POST', '/auth/register', None,
+           {'nome': 'Conta Fictícia ' + marca, 'cpf': '960' + marca, 'email': email, 'senha': SENHA}, (201,))
+    conta = entrar(email)
+    eu = chamar('conta nova: dados', 'GET', '/api/usuarios/me', conta)
+    passo('conta sem vínculo não alcança condomínio', eu['condominios'] == [])
+    chamar('administrador cria o vínculo (portaria no condomínio novo)', 'PUT', '/api/usuarios/%d/papeis' % eu['id'], admin,
+           {'papel': 'PORTARIA', 'condominioId': criado['id']})
+    eu = chamar('conta nova depois do vínculo', 'GET', '/api/usuarios/me', conta)
+    passo('conta alcança somente o condomínio do vínculo', [c['id'] for c in eu['condominios']] == [criado['id']])
+    estado['conta'] = (email, criado['id'])
 
     aurora = chamar('vínculos da portaria', 'GET', '/api/usuarios/me', porteiro)['condominios'][0]['id']
     eu = chamar('vínculos da moradora', 'GET', '/api/usuarios/me', morador)
@@ -261,6 +279,8 @@ def persistencia(e):
     chamar('pedido de abertura permanece', 'GET', cid + '/comandos/%d' % e['comando'], porteiro)
     todos = chamar('condomínios permanecem', 'GET', '/api/condominios', admin)
     passo('condomínio cadastrado permanece', e['novo'] in json.dumps(todos, ensure_ascii=False))
+    eu = chamar('conta criada permanece', 'GET', '/api/usuarios/me', entrar(e['conta'][0]))
+    passo('vínculo criado permanece', [c['id'] for c in eu['condominios']] == [e['conta'][1]])
     if 'legado' in e:
         eu = chamar('conta legada depois de reiniciar', 'GET', '/api/usuarios/me', entrar('legado.morador@lumen.test'))
         passo('vínculo da conta legada preservado', [c['id'] for c in eu['condominios']] == [e['legado']])
@@ -291,13 +311,14 @@ def principal():
         passo('conectividade JDBC', codigo == 0)
         versao = v.get('VERSAO', '?')
         passo('estado do banco reconhecido', v['ESTADO'] in ('vazio', 'original', 'migrado'), v['ESTADO'])
-        com_legado = antes.get('usuarios', 0) == 0
+        com_legado = op.com_legado and v['ESTADO'] == 'vazio'
         if v['ESTADO'] == 'vazio':
-            codigo, _, antes = java('preparar-base', str(AQUI / 'esquema-original.sql'), str(AQUI / 'dados-legados-ficticios.sql'))
-            passo('esquema original e registros legados fictícios', codigo == 0)
+            arquivos = [str(AQUI / 'esquema-original.sql')]
+            if com_legado:
+                arquivos.append(str(AQUI / 'dados-legados-ficticios.sql'))
+            codigo, _, antes = java('preparar-base', *arquivos)
+            passo('esquema base criado no banco vazio' + (' com registros legados fictícios' if com_legado else ''), codigo == 0)
             v['ESTADO'] = 'original'
-        else:
-            com_legado = False
         if v['ESTADO'] == 'original':
             passo('nenhuma unidade repetida antes da migração', v.get('UNIDADES_REPETIDAS', '0') == '0')
             codigo, _, _ = java('migrar', op.migracao)
@@ -306,12 +327,13 @@ def principal():
         passo('esquema migrado conferido', codigo == 0)
         passo('nenhuma contagem diminuiu na migração', all(migrado.get(t, 0) >= n for t, n in antes.items()))
 
-        backend = Backend(v['DIALETO'])
+        dialeto = op.dialeto or v['DIALETO']
+        backend = Backend(dialeto)
         passo('backend inicia com ddl-auto=validate', backend.esperar(), '(%d s)' % (time.time() - backend.inicio))
         estado = fluxo(com_legado)
         backend.parar()
         passo('backend encerrado', not ouvintes())
-        backend = Backend(v['DIALETO'])
+        backend = Backend(dialeto)
         passo('backend reinicia sobre os mesmos dados', backend.esperar(), '(%d s)' % (time.time() - backend.inicio))
         persistencia(estado)
         backend.parar()

@@ -1,7 +1,9 @@
 package com.example.condominio
 
+import com.example.condominio.config.MariaDbComConectorMySql
 import org.junit.jupiter.api.Test
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Salvaguardas do backend de desenvolvimento quando apontado para um MySQL. */
@@ -26,6 +28,23 @@ class BancoDeDesenvolvimentoTests {
         val argumentos = mysql("jdbc:mysql://servidor:3306/conta_lumen_homolog?sslMode=PREFERRED").argumentos
         assertTrue("--spring.jpa.hibernate.ddl-auto=validate" in argumentos)
         assertTrue(argumentos.none { "create" in it })
+    }
+
+    @Test
+    fun `aceita nome de banco com hifen`() {
+        val argumentos = mysql("jdbc:mysql://servidor:3306/conta-x_lumen_homolog").argumentos
+        assertTrue("--spring.datasource.url=jdbc:mysql://servidor:3306/conta-x_lumen_homolog" in argumentos)
+    }
+
+    @Test
+    fun `mariadb pelo conector do mysql nao usa insert returning`() {
+        val argumentos = configurar(
+            "LUMEN_DEV_BANCO" to "mysql", "LUMEN_DB_URL" to "jdbc:mysql://servidor:3306/x_homolog",
+            "LUMEN_DB_USUARIO" to "usuario", "LUMEN_DB_SENHA" to "ficticia",
+            "LUMEN_DB_DIALETO" to "org.hibernate.dialect.MariaDBDialect"
+        ).argumentos
+        assertTrue("--spring.jpa.properties.hibernate.dialect=${MariaDbComConectorMySql::class.java.name}" in argumentos)
+        assertFalse(MariaDbComConectorMySql().supportsInsertReturning())
     }
 
     @Test

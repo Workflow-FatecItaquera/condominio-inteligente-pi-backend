@@ -1,5 +1,7 @@
 package com.example.condominio
 
+import com.example.condominio.config.MariaDbComConectorMySql
+
 /**
  * Onde o backend de desenvolvimento grava, pela variável de ambiente `LUMEN_DEV_BANCO`:
  * - ausente: H2 em memória, recriado a cada execução;
@@ -11,7 +13,8 @@ package com.example.condominio
 class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String) {
 
     companion object {
-        private val URL_MYSQL = Regex("^jdbc:mysql://[^/?]+/([A-Za-z0-9_]+)(\\?.*)?$")
+        private val URL_MYSQL = Regex("^jdbc:mysql://[^/?]+/([A-Za-z0-9_-]+)(\\?.*)?$")
+        private const val DIALETO_MARIADB = "org.hibernate.dialect.MariaDBDialect"
 
         fun doAmbiente(variavel: (String) -> String? = System::getenv): BancoDeDesenvolvimento {
             fun ler(nome: String) = variavel(nome)?.trim().orEmpty()
@@ -21,7 +24,12 @@ class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String
                     url = ler("LUMEN_DB_URL"),
                     usuario = ler("LUMEN_DB_USUARIO"),
                     senha = variavel("LUMEN_DB_SENHA").orEmpty(),
-                    dialeto = ler("LUMEN_DB_DIALETO").ifEmpty { "org.hibernate.dialect.MySQLDialect" }
+                    // Com o conector do MySQL, o dialeto padrão do MariaDB não consegue inserir.
+                    dialeto = when (val pedido = ler("LUMEN_DB_DIALETO")) {
+                        "" -> "org.hibernate.dialect.MySQLDialect"
+                        DIALETO_MARIADB -> MariaDbComConectorMySql::class.java.name
+                        else -> pedido
+                    }
                 )
                 else -> error("LUMEN_DEV_BANCO deve ser 'mysql' ou ficar sem valor, não '$modo'")
             }

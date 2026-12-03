@@ -13,6 +13,12 @@ try {
     if ($Banco -eq 'mysql') {
         Request-Banco
         Set-VariavelLumen 'LUMEN_DEV_BANCO' 'mysql'
+        # O dialeto vem do servidor (somente leitura), para não depender do que estiver no arquivo local.
+        $saida = Invoke-Homologacao 'dialeto'
+        if ($LASTEXITCODE -ne 0) { throw "Não foi possível conectar ao banco. $saida" }
+        $dialeto = @($saida) -like 'DIALETO=*' -replace '^DIALETO=', ''
+        Set-VariavelLumen 'LUMEN_DB_DIALETO' "$dialeto"
+        Write-Host "Banco acessível. Dialeto: $dialeto"
     } else {
         Remove-Item Env:LUMEN_DEV_BANCO -ErrorAction SilentlyContinue
         Request-Variavel 'LUMEN_DEV_SENHA' 'Senha para as contas fictícias do Lumen (8 ou mais)' -Segredo -Minimo 8
