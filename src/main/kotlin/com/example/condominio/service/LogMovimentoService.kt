@@ -1,111 +1,84 @@
 package com.example.condominio.service
 
-import com.example.condominio.dto.LogMovimentoDTORequest
-import com.example.condominio.mapper.LogMovimentoMapper
 import com.example.condominio.model.LogMovimento
+import com.example.condominio.model.StatusAtivacao
+import com.example.condominio.mqtt.LeitorDeEvento
+import com.example.condominio.mqtt.MensagemInvalida
+import com.example.condominio.mqtt.RelogioDosDispositivos
+import com.example.condominio.mapper.LogMovimentoMapper
 import com.example.condominio.repository.LogMovimentoRepository
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.registerKotlinModule
-import jakarta.annotation.PostConstruct
-import org.eclipse.paho.client.mqttv3.*
-import org.springframework.beans.factory.annotation.Value
+import org.slf4j.LoggerFactory
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 
+/** Recebe, armazena e consulta os dados do sensor de movimento. */
 @Service
 class LogMovimentoService(
     private val repository: LogMovimentoRepository,
     private val mapper: LogMovimentoMapper,
-    // Desligado nos testes para que nada seja conectado ou publicado no broker real.
-    @Value("\${app.mqtt.enabled:true}") private val mqttHabilitado: Boolean
+    private val leitor: LeitorDeEvento,
+    private val relogio: RelogioDosDispositivos,
+    private val dispositivos: DispositivoService
 ) {
 
-    private val brokerUrl = "tcp://broker.hivemq.com:1883"
-    private val clientId = "condominio-backend-listener"
-    private val topicoEventos = "condominio/+/eventos"
+    private val log = LoggerFactory.getLogger(javaClass)
 
-    @PostConstruct
-    fun iniciarListenerMqtt() {
-        if (!mqttHabilitado) return
-        Thread {
-            try {
-                val client = MqttClient(brokerUrl, clientId, org.eclipse.paho.client.mqttv3.persist.MemoryPersistence())
-                val options = MqttConnectOptions().apply {
-                    isAutomaticReconnect = true
-                    isCleanSession = true
-                    connectionTimeout = 10
-                }
+    // ----- Recebimento (sem sessão de usuário) -----
 
-                client.setCallback(object : MqttCallback {
-                    override fun connectionLost(cause: Throwable?) {
-                        println("Conexão MQTT perdida: ${cause?.message}")
-                    }
-
-                    override fun messageArrived(topic: String?, message: MqttMessage?) {
-                        try {
-                            val payload = message?.payload?.let { String(it) } ?: return
-                            val jacksonMapper = ObjectMapper().registerKotlinModule().registerModule(JavaTimeModule())
-                            val eventMessage = jacksonMapper.readValue(payload, LogMovimentoDTORequest::class.java)
-
-                            processarESalvarEvento(eventMessage)
-                        } catch (e: Exception) {
-                            println("Erro ao processar mensagem MQTT: ${e.message}")
-                        }
-                    }
-
-                    override fun deliveryComplete(token: IMqttDeliveryToken?) {}
-                })
-
-                client.connect(options)
-                client.subscribe(topicoEventos, 1)
-                println("Listener MQTT inscrito com sucesso no tópico: $topicoEventos")
-
-            } catch (e: MqttException) {
-                println("Erro na inicialização do MQTT: ${e.message}")
-            }
-        }.start()
+    /**
+     * Valida e grava uma mensagem do broker. Mensagens retidas são ignoradas, porque seriam
+     * regravadas como novas a cada reconexão.
+     *
+     * @throws MensagemInvalida quando a mensagem não segue o protocolo
+     */
+    @Transactional
+    fun processarMensagem(topico: String, corpo: ByteArray, retida: Boolean): LogMovimento? {
+        if (retida) return null
+        val mensagem = leitor.ler(topico, corpo)
+        val agora = Instant.now()
+        val dispositivo = dispositivos.registrarContato(mensagem.deviceId, mensagem.macAddress, mensagem.ipAddress, agora)
+        // O que o equipamento envia nunca escolhe o condomínio: vale a ativação feita pelo síndico.
+        val condominio = dispositivo?.takeIf { it.statusAtivacao == StatusAtivacao.ATIVADO && it.active }?.condominio
+        val salvo = repository.save(mapper.toModel(mensagem, relogio.agora(agora), dispositivo, condominio))
+        log.info("Evento {} do dispositivo {} gravado", mensagem.eventType, mensagem.deviceId)
+        return salvo
     }
 
-    fun processarESalvarEvento(message: LogMovimentoDTORequest) {
-        val entity = mapper.toModel(message)
-        repository.save(entity)
-        println("Log de movimento do dispositivo ${message.deviceId} salvo com sucesso no banco!")
+    // ----- Consulta pelo condomínio -----
+
+    fun eventosDoDispositivo(condominioId: Long, dispositivoId: Long, pagina: Int, tamanho: Int): Page<LogMovimento> {
+        dispositivos.buscar(condominioId, dispositivoId)
+        return repository.findByCondominioIdAndDispositivoIdAndActiveTrueOrderByReceivedAtDescIdDesc(
+            condominioId, dispositivoId, pagina(pagina, tamanho)
+        )
     }
 
-    fun lerTodos(): List<LogMovimento> {
-        return repository.findAll()
+    fun ultimoMovimento(condominioId: Long, dispositivoId: Long): LogMovimento? {
+        dispositivos.buscar(condominioId, dispositivoId)
+        return repository.findFirstByCondominioIdAndDispositivoIdAndEventTypeAndActiveTrueOrderByReceivedAtDescIdDesc(
+            condominioId, dispositivoId, MOVIMENTO
+        )
     }
 
-    fun listarPorDispositivo(deviceId: String): List<LogMovimento> {
-        return repository.findByDeviceIdOrderByTimestampDesc(deviceId)
+    /** Histórico do condomínio, inclusive de equipamentos que depois saíram dele. */
+    fun eventosDoCondominio(condominioId: Long, pagina: Int, tamanho: Int): Page<LogMovimento> {
+        dispositivos.exigirConsulta(condominioId)
+        return repository.findByCondominioIdAndActiveTrueOrderByReceivedAtDescIdDesc(condominioId, pagina(pagina, tamanho))
     }
 
-    fun publicarComandoAbertura(deviceId: String) {
-        if (!mqttHabilitado) return
-        try {
-            val publisherId = "condominio-backend-publisher-$deviceId"
-            val publisherClient = MqttClient(brokerUrl, publisherId, org.eclipse.paho.client.mqttv3.persist.MemoryPersistence())
+    // ----- Consulta da plataforma (rotas antigas, restritas ao administrador) -----
 
-            val options = MqttConnectOptions().apply {
-                isCleanSession = true
-                connectionTimeout = 10
-            }
+    fun lerTodos(): List<LogMovimento> = repository.findAll()
 
-            publisherClient.connect(options)
+    fun listarPorDispositivo(deviceId: String): List<LogMovimento> =
+        repository.findByDeviceIdOrderByReceivedAtDescIdDesc(deviceId)
 
-            val topicoComando = "condominio/$deviceId/comandos"
-            val payload = "{\"command\":\"OPEN\"}"
+    private fun pagina(numero: Int, tamanho: Int) = PageRequest.of(numero.coerceAtLeast(0), tamanho.coerceIn(1, 100))
 
-            val message = MqttMessage(payload.toByteArray())
-            message.qos = 1
-
-            publisherClient.publish(topicoComando, message)
-            publisherClient.disconnect()
-            publisherClient.close()
-
-            println("Comando OPEN enviado com sucesso via MQTT para o dispositivo: $deviceId")
-        } catch (e: MqttException) {
-            println("Erro ao enviar comando MQTT: ${e.message}")
-        }
+    companion object {
+        const val MOVIMENTO = "MOTION_DETECTED"
     }
 }

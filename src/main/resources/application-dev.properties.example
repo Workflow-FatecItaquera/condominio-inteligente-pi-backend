@@ -21,3 +21,16 @@ app.mqtt.enabled=false
 
 springdoc.swagger-ui.path=/swagger-ui.html
 springdoc.api-docs.path=/v3/api-docs
+
+# MQTT: recebimento dos eventos do ESP32. Sem estas linhas vale: ligado, no broker público do
+# firmware original (sem sigilo; use apenas para receber eventos fictícios da demonstração).
+# app.mqtt.enabled=true
+# app.mqtt.broker-url=tcp://broker.hivemq.com:1883
+# Broker privado (TLS e autenticação). Defina as variáveis de ambiente; nada de senha no arquivo.
+# app.mqtt.broker-url=ssl://SEU-BROKER:8883
+# app.mqtt.username=${LUMEN_MQTT_USUARIO}
+# app.mqtt.password=${LUMEN_MQTT_SENHA}
+# app.mqtt.topic-events=condominio/+/eventos
+# Fuso do relógio do equipamento e teto de equipamentos desconhecidos guardados.
+# app.iot.fuso-dispositivo=-03:00
+# app.iot.limite-pendentes=50

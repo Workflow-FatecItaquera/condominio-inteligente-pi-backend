@@ -3,8 +3,12 @@ package com.example.condominio.model
 import jakarta.persistence.*
 import java.time.LocalDateTime
 
+/** Evento publicado pelo equipamento (tabela `log_movimento`, evoluída para multi-tenant). */
 @Entity
-@Table(name = "log_movimento")
+@Table(name = "log_movimento", indexes = [
+    Index(name = "idx_log_movimento_dispositivo", columnList = "dispositivo_id, receivedAt"),
+    Index(name = "idx_log_movimento_condominio", columnList = "condominio_id, receivedAt")
+])
 data class LogMovimento(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,15 +29,26 @@ data class LogMovimento(
     @Column(length = 50, nullable = false)
     val ipAddress: String = "",
 
-    @Column(nullable = false)
-    val timestamp: LocalDateTime = LocalDateTime.now(),
+    /** Hora local do equipamento (UTC−3). Nulo quando ele não tinha relógio: nunca é inventado. */
+    @Column(nullable = true)
+    val timestamp: LocalDateTime? = null,
 
+    /** O equipamento acendeu o LED que representa a câmera. Não há fotografia. */
     @Column(nullable = false)
     val cameraTriggered: Boolean = false,
 
+    /** Hora do servidor, no mesmo fuso do equipamento. */
     @Column(nullable = false)
     val receivedAt: LocalDateTime = LocalDateTime.now(),
 
     @Column(nullable = false)
-    val active: Boolean = true
+    val active: Boolean = true,
+
+    /** Nulo em linhas antigas e quando o teto de equipamentos desconhecidos foi atingido. */
+    @ManyToOne @JoinColumn(name = "dispositivo_id")
+    val dispositivo: Dispositivo? = null,
+
+    /** Condomínio no momento do recebimento; só equipamentos ativados atribuem eventos. */
+    @ManyToOne @JoinColumn(name = "condominio_id")
+    val condominio: Condominio? = null
 )

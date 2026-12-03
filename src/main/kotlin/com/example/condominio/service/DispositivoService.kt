@@ -74,8 +74,12 @@ class DispositivoService(
 
     // ----- Condomínio -----
 
-    fun listar(condominioId: Long): List<Dispositivo> {
+    fun exigirConsulta(condominioId: Long) {
         autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
+    }
+
+    fun listar(condominioId: Long): List<Dispositivo> {
+        exigirConsulta(condominioId)
         return repository.findAllByCondominioIdAndActiveTrueOrderByNome(condominioId)
     }
 
