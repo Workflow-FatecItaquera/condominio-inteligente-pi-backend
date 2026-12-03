@@ -50,6 +50,10 @@ class SecurityConfiguration(
                 authenticationEntryPoint = org.springframework.security.web.authentication.HttpStatusEntryPoint(
                     org.springframework.http.HttpStatus.UNAUTHORIZED
                 )
+                // Sem corpo: o frontend exibe a própria mensagem em português para o 403.
+                accessDeniedHandler = org.springframework.security.web.access.AccessDeniedHandler { _, resposta, _ ->
+                    resposta.status = org.springframework.http.HttpStatus.FORBIDDEN.value()
+                }
             }
             cors { configurationSource = origensDoFrontend() }
             formLogin { disable() }
@@ -78,6 +82,10 @@ class SecurityConfiguration(
                 authorize(HttpMethod.GET, "/api/dispositivos/**", hasRole("ADMIN"))
                 authorize("/api/dispositivos/**", denyAll)
 
+                // a própria conta (antes das regras gerais de usuários)
+                authorize("/api/usuarios/me", authenticated)
+                authorize("/api/usuarios/me/**", authenticated)
+
                 // usuários
                 authorize(HttpMethod.PUT, "/api/usuarios/*/papeis", hasRole("ADMIN"))
                 authorize(HttpMethod.GET, "/api/usuarios/**", hasAnyRole("PORTARIA", "SINDICO", "ADMIN"))
@@ -103,10 +111,10 @@ class SecurityConfiguration(
                 authorize("/api/apartamentos/**", hasAnyRole("SINDICO", "ADMIN"))
                 
                 // visitantes
-                // Visitante ainda não tem condomínio (frente de visitas). Exige ao menos um vínculo ativo.
-                authorize(HttpMethod.GET, "/api/visitantes/**", hasAnyRole("MORADOR", "PORTARIA", "SINDICO", "ADMIN"))
-                authorize(HttpMethod.DELETE, "/api/visitantes/**", hasAnyRole("MORADOR", "ADMIN"))
-                authorize("/api/visitantes/**", hasAnyRole("MORADOR", "PORTARIA", "ADMIN"))
+                // Visitante ainda não tem condomínio: até a frente de visitas isolar os dados, somente o
+                // administrador global consulta e ninguém altera (ver documentacao/CONTRATO_VISITAS.md).
+                authorize(HttpMethod.GET, "/api/visitantes/**", hasRole("ADMIN"))
+                authorize("/api/visitantes/**", denyAll)
 
                 // reservas
                 authorize(HttpMethod.GET, "/api/reservas/**", authenticated)
@@ -139,7 +147,7 @@ class SecurityConfiguration(
         val config = org.springframework.web.cors.CorsConfiguration().apply {
             allowedOriginPatterns = listOf("http://localhost:[*]", "http://127.0.0.1:[*]")
             allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS")
-            allowedHeaders = listOf("Authorization", "Content-Type", "Accept")
+            allowedHeaders = listOf("Authorization", "Content-Type", "Accept", "X-Perfil")
         }
         return org.springframework.web.cors.UrlBasedCorsConfigurationSource().apply {
             registerCorsConfiguration("/auth/**", config)

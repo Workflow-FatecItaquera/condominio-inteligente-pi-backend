@@ -23,9 +23,9 @@ class OcorrenciaService(
     fun lerPorId(id: Long): Ocorrencia? =
         repository.findByIdAndActiveTrue(id)?.takeIf { autorizacao.pode(it.condominio.id, VER_CONDOMINIO) }
 
-    fun cadastrar(ocorrencia: Ocorrencia) {
+    fun cadastrar(ocorrencia: Ocorrencia): Ocorrencia {
         autorizacao.exigir(ocorrencia.condominio.id, REGISTRAR_OCORRENCIAS)
-        repository.save(ocorrencia)
+        return repository.save(ocorrencia)
     }
 
     fun apagar(id: Long): Boolean {
@@ -41,7 +41,12 @@ class OcorrenciaService(
         if (ocorrencia.condominio.id != existente.condominio.id) {
             throw requisicaoInvalida("A ocorrência não pode mudar de condomínio")
         }
-        repository.save(ocorrencia.copy(id = id, criadaEm = existente.criadaEm, active = existente.active))
+        repository.save(
+            ocorrencia.copy(
+                id = id, criadaEm = existente.criadaEm, active = existente.active,
+                resposta = ocorrencia.resposta ?: existente.resposta
+            )
+        )
         return true
     }
 

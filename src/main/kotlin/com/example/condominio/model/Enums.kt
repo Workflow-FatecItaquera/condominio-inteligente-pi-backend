@@ -11,3 +11,5 @@ enum class StatusVinculo { ATIVO, SUSPENSO, ENCERRADO }
 enum class TipoOcupacao { PROPRIETARIO, LOCATARIO, DEPENDENTE }
 
 enum class StatusVerificacao { PENDENTE, VERIFICADO, REJEITADO, SUSPENSO }
+
+enum class StatusSolicitacao { PENDENTE, APROVADA, RECUSADA, CANCELADA }

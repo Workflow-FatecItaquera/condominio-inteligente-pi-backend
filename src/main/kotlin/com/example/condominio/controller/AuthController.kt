@@ -93,9 +93,16 @@ class AuthController(
         }
     }
 
+    /** O frontend oferece recuperação de senha, que ainda depende de envio de e-mail. */
+    @Operation(summary = "Recuperação de senha (ainda indisponível)")
+    @PostMapping("/recuperar", "/redefinir")
+    fun recuperar(): ResponseEntity<Map<String, String>> =
+        ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
+            .body(mapOf("mensagem" to "A recuperação de senha ainda não está disponível. Procure a administração."))
+
     @Operation(
-        summary = "Cadastra um novo morador",
-        description = "Cria um usuário com o papel MORADOR. O papel pode ser alterado depois por um ADMIN."
+        summary = "Cadastra uma nova conta",
+        description = "Cria uma conta sem vínculo condominial. Papéis em condomínios vêm de vínculos aprovados."
     )
     @ApiResponses(
         ApiResponse(responseCode = "201", description = "Usuário cadastrado com sucesso"),

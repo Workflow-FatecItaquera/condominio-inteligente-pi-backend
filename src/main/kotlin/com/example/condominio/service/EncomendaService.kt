@@ -33,10 +33,10 @@ class EncomendaService(
     private fun unidade(encomenda: Encomenda): Apartamento =
         encomenda.apartamento.id?.let(apartamentos::findByIdAndActiveTrue) ?: throw naoEncontrado("Unidade não encontrada")
 
-    fun cadastrar(encomenda: Encomenda) {
+    fun cadastrar(encomenda: Encomenda): Encomenda {
         val apartamento = unidade(encomenda)
         autorizacao.exigir(apartamento.condominio.id, REGISTRAR_ENCOMENDAS)
-        repository.save(encomenda.copy(apartamento = apartamento))
+        return repository.save(encomenda.copy(apartamento = apartamento))
     }
 
     fun apagar(id: Long): Boolean {

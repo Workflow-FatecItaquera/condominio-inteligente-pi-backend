@@ -29,9 +29,9 @@ class CondominioService(
     }
 
     /** Cadastro pelo administrador global. O cadastro autônomo pelo síndico é etapa posterior. */
-    fun cadastrar(condominio: Condominio) {
+    fun cadastrar(condominio: Condominio): Condominio {
         autorizacao.exigirAdminPlataforma()
-        repository.save(
+        return repository.save(
             condominio.copy(criadoPor = autorizacao.usuarioAtual(), statusVerificacao = StatusVerificacao.VERIFICADO)
         )
     }

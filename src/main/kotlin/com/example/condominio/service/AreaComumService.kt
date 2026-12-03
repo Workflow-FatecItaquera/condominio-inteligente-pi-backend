@@ -22,9 +22,9 @@ class AreaComumService(
     fun lerPorId(id: Long): AreaComum? =
         repository.findByIdAndActiveTrue(id)?.takeIf { autorizacao.pode(it.condominio.id, VER_CONDOMINIO) }
 
-    fun cadastrar(areaComum: AreaComum) {
+    fun cadastrar(areaComum: AreaComum): AreaComum {
         autorizacao.exigir(areaComum.condominio.id, GERENCIAR_AREAS)
-        repository.save(areaComum)
+        return repository.save(areaComum)
     }
 
     fun apagar(id: Long): Boolean {

@@ -29,10 +29,10 @@ class ApartamentoService(
         return repository.findByBlock(bloco).filter { escopo.inclui(it.condominio.id) }
     }
 
-    fun cadastrar(apartamento: Apartamento) {
+    fun cadastrar(apartamento: Apartamento): Apartamento {
         val condominioId = autorizacao.exigir(apartamento.condominio.id, GERENCIAR_UNIDADES).condominioId
         val mesmaUnidade = repository.findByCondominioIdAndBlocoAndNumero(condominioId, apartamento.bloco, apartamento.numero)
-        when {
+        return when {
             mesmaUnidade == null -> repository.save(apartamento)
             mesmaUnidade.active -> throw conflito("Unidade já cadastrada neste condomínio")
             // A unidade arquivada é reativada, preservando o histórico ligado a ela.

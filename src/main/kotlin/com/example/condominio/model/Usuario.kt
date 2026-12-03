@@ -53,7 +53,12 @@ data class Usuario(
 
     val ultimoAcessoEm: Instant? = null,
 
-    val atualizadoEm: Instant? = null
+    val atualizadoEm: Instant? = null,
+
+    /** Preferência de tela: exibir avisos na página inicial. */
+    @ColumnDefault("true")
+    @Column(nullable = false)
+    val avisosAtivos: Boolean = true
 ) {
     /** Contas administradoras criadas antes de [papelGlobal] são reconhecidas pela coluna legada. */
     fun ehAdminPlataforma(): Boolean =
