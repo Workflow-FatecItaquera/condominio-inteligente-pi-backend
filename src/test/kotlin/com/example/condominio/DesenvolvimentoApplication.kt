@@ -21,8 +21,13 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 
 fun main(args: Array<String>) {
+    val integracao = System.getenv("LUMEN_E2E_SENHA").orEmpty()
+    require(integracao.isNotEmpty() || System.getenv("LUMEN_DEV_BANCO") == "mysql") {
+        "Execute o Lume com bootRun e o banco configurado em application.properties. " +
+            "O servidor temporário em memória atende somente aos testes de integração do aplicativo (LUMEN_E2E_SENHA)."
+    }
     val leitor = LeitorDeDesenvolvimento.doArquivoLocal()
-    val definida = leitor.ler("LUMEN_DEV_SENHA").orEmpty()
+    val definida = integracao.ifEmpty { leitor.ler("LUMEN_DEV_SENHA").orEmpty() }
     require(definida.isEmpty() || definida.length >= 8) { "Use ao menos 8 caracteres em lumen.dev.senha." }
     val senha = definida.ifEmpty { "dev-" + UUID.randomUUID().toString().take(12) }
     val mqtt = ModoMqttDeDesenvolvimento.doAmbiente(leitor::ler)
@@ -43,7 +48,7 @@ fun main(args: Array<String>) {
 }
 
 private fun comoObterASenha(senha: String, definida: Boolean) =
-    if (definida) "Senha de todas: a definida em lumen.dev.senha."
+    if (definida) "Senha de todas: a informada para esta execução."
     else "Senha sorteada para todas (preencha lumen.dev.senha para não exibi-la): $senha"
 
 @TestConfiguration(proxyBeanMethods = false)
