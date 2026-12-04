@@ -10,7 +10,11 @@ import org.springframework.stereotype.Repository
 @Repository
 interface LogMovimentoRepository : JpaRepository<LogMovimento, Long> {
 
-    fun findByDeviceIdOrderByReceivedAtDescIdDesc(deviceId: String): List<LogMovimento>
+    fun findByCondominioIdInAndActiveTrueOrderByReceivedAtDescIdDesc(condominioIds: Collection<Long>): List<LogMovimento>
+
+    fun findByDeviceIdAndCondominioIdInAndActiveTrueOrderByReceivedAtDescIdDesc(
+        deviceId: String, condominioIds: Collection<Long>
+    ): List<LogMovimento>
 
     fun findByCondominioIdAndDispositivoIdAndActiveTrueOrderByReceivedAtDescIdDesc(
         condominioId: Long, dispositivoId: Long, pagina: Pageable

@@ -17,12 +17,12 @@ import com.example.condominio.model.Ocorrencia
 import com.example.condominio.model.PapelCondominio
 import com.example.condominio.model.SolicitacaoIngresso
 import com.example.condominio.model.StatusSolicitacao
-import com.example.condominio.model.StatusVerificacao
 import com.example.condominio.model.StatusVinculo
 import com.example.condominio.model.TipoOcupacao
 import com.example.condominio.model.VinculoApartamento
 import com.example.condominio.model.VinculoCondominio
 import com.example.condominio.security.Permissao.ADMINISTRAR_CONDOMINIO
+import com.example.condominio.security.Permissao.EXCLUIR_ENCOMENDAS
 import com.example.condominio.security.Permissao.GERENCIAR_AREAS
 import com.example.condominio.security.Permissao.GERENCIAR_MEMBROS
 import com.example.condominio.security.Permissao.GERENCIAR_UNIDADES
@@ -31,9 +31,9 @@ import com.example.condominio.security.naoEncontrado
 import com.example.condominio.security.requisicaoInvalida
 import jakarta.validation.ConstraintViolationException
 import jakarta.validation.Validator
-import org.springframework.stereotype.Service
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import org.springframework.stereotype.Service
 
 /** Cadastros das telas genéricas do portal. Permissões e isolamento continuam no serviço de cada cadastro. */
 @Service
@@ -143,10 +143,7 @@ class PortalService(
             "apartamentos" -> apartamentos.apagar(id)
             "areascomuns" -> areas.apagar(id)
             "ocorrencias" -> ocorrencias.apagar(id)
-            "encomendas" -> {
-                autorizacao.exigirAdminPlataforma()
-                encomendas.apagar(id)
-            }
+            "encomendas" -> encomendas.apagar(id)
             "vinculos" -> {
                 pedidos.cancelar(id)
                 true
@@ -159,8 +156,6 @@ class PortalService(
     /** O aplicativo envia o texto digitado no diálogo de confirmação no campo "resposta". */
     fun executar(recurso: String, id: Long, operacao: String, dados: FormularioDTORequest) {
         when (existente(recurso) to operacao) {
-            "condominios" to "aprovar" -> condominios.verificar(id, true)
-            "condominios" to "recusar" -> condominios.verificar(id, false)
             "ocorrencias" to "atender" -> ocorrencias.atender(id, dados.texto("resposta"))
             "ocorrencias" to "resolver" -> ocorrencias.resolver(id, dados.texto("resposta"))
             "encomendas" to "retirar" -> encomendas.registrarRetirada(id)
@@ -194,14 +189,8 @@ class PortalService(
     private fun tipoDeOcupacao(nome: String) =
         TipoOcupacao.entries.find { it.name == nome } ?: throw requisicaoInvalida("Tipo de ocupação inválido")
 
-    private fun registro(condominio: Condominio): RegistroDTOResponse {
-        val admin = autorizacao.ehAdminPlataforma()
-        val decide = admin && condominio.statusVerificacao == StatusVerificacao.PENDENTE
-        return condominioMapper.toRegistro(
-            condominio, if (decide) listOf("aprovar", "recusar") else emptyList(),
-            autorizacao.pode(condominio.id, ADMINISTRAR_CONDOMINIO), admin
-        )
-    }
+    private fun registro(condominio: Condominio) =
+        condominioMapper.toRegistro(condominio, autorizacao.pode(condominio.id, ADMINISTRAR_CONDOMINIO))
 
     private fun registro(apartamento: Apartamento) =
         apartamentoMapper.toRegistro(apartamento, autorizacao.pode(apartamento.condominio.id, GERENCIAR_UNIDADES))
@@ -214,7 +203,7 @@ class PortalService(
 
     private fun registro(encomenda: Encomenda) = encomendaMapper.toRegistro(
         encomenda, autorizacao.pode(encomenda.apartamento.condominio.id, REGISTRAR_ENCOMENDAS),
-        autorizacao.ehAdminPlataforma()
+        autorizacao.pode(encomenda.apartamento.condominio.id, EXCLUIR_ENCOMENDAS)
     )
 
     private fun registro(vinculo: VinculoCondominio): RegistroDTOResponse {

@@ -7,13 +7,12 @@ import com.example.condominio.model.StatusAtivacao
 import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.repository.LogMovimentoRepository
 import com.example.condominio.service.LogMovimentoService
+import java.time.Duration
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:eventos-dispositivos;MODE=MySQL;DB_CLOSE_DELAY=-1",
@@ -33,24 +32,18 @@ class EventosDispositivoTests : ApoioDeTeste() {
     private fun receber(deviceId: String, corpo: String = payload(deviceId), retida: Boolean = false) =
         service.processarMensagem("condominio/$deviceId/eventos", corpo.toByteArray(), retida)
 
-    private fun ativar(admin: Pessoa, sindico: Pessoa, condominioId: Long, deviceId: String): Long {
-        val codigo = UUID.randomUUID().toString()
-        val existente = dispositivos.findByIdentificadorExterno(deviceId)?.id
-        val estoque = chamar("POST", "/admin/dispositivos", admin,
-            """{"identificadorExterno":"$deviceId","numeroSerie":"SN-$deviceId","codigoAtivacao":"$codigo"}""")
-        assertEquals(201, estoque.status, estoque.corpo)
-        existente?.let { assertEquals(it, estoque.json["id"].asLong(), "o pendente é aproveitado") }
-        val ativado = chamar("POST", "/api/condominios/$condominioId/dispositivos/ativar", sindico,
-            """{"identificadorExterno":"$deviceId","codigoAtivacao":"$codigo"}""")
-        assertEquals(200, ativado.status, ativado.corpo)
-        return ativado.json["id"].asLong()
+    private fun ativar(sindico: Pessoa, condominioId: Long, deviceId: String): Long {
+        val pendente = dispositivos.findByIdentificadorExterno(deviceId)?.id
+        val id = criado("/api/condominios/$condominioId/dispositivos", sindico, """{"identificadorExterno":"$deviceId"}""")
+        pendente?.let { assertEquals(it, id, "o equipamento pendente é aproveitado") }
+        return id
     }
 
     @Test
     fun eventosSaoGravadosAtribuidosEIsolados() {
         val a = condominio("Eventos A", "71000000000101")
         val b = condominio("Eventos B", "71000000000102")
-        val admin = administrador()
+        val antigoAdmin = contaDeAntigoAdministrador()
         val sindicoA = membro("sindico-ev-a", a, SINDICO)
         val porteiroA = membro("porteiro-ev-a", a, PORTARIA)
         val moradorA = membro("morador-ev-a", a, MORADOR, unidade(a, 101))
@@ -65,8 +58,8 @@ class EventosDispositivoTests : ApoioDeTeste() {
         assertNotNull(pendente.ultimoContatoEm)
         assertTrue(ids("/api/condominios/${a.id}/eventos-dispositivos", porteiroA).isEmpty())
 
-        val idA = ativar(admin, sindicoA, a.id!!, "esp-novo")
-        val idB = ativar(admin, sindicoB, b.id!!, "esp-de-b")
+        val idA = ativar(sindicoA, a.id!!, "esp-novo")
+        val idB = ativar(sindicoB, b.id!!, "esp-de-b")
         val baseA = "/api/condominios/${a.id}/dispositivos/$idA"
         val baseB = "/api/condominios/${b.id}/dispositivos/$idB"
         assertEquals(204, status("GET", "$baseA/ultimo-movimento", porteiroA))
@@ -101,7 +94,7 @@ class EventosDispositivoTests : ApoioDeTeste() {
         for (rota in listOf("$baseA/eventos", "$baseA/ultimo-movimento", "/api/condominios/${a.id}/eventos-dispositivos")) {
             assertEquals(403, status("GET", rota, porteiroB), rota)
             assertEquals(403, status("GET", rota, moradorA), rota)
-            assertEquals(403, status("GET", rota, admin), rota)
+            assertEquals(403, status("GET", rota, antigoAdmin), rota)
             assertEquals(401, chamar("GET", rota).status, rota)
         }
         assertEquals(404, status("GET", "/api/condominios/${b.id}/dispositivos/$idA/eventos", porteiroB))
@@ -111,8 +104,11 @@ class EventosDispositivoTests : ApoioDeTeste() {
         assertNull(receber("esp-novo")!!.condominio)
         assertEquals(2, ler("$baseA/eventos", sindicoA)["total"].asInt())
 
-        assertEquals(403, status("GET", "/api/dispositivos/esp-novo", sindicoA))
-        assertEquals(200, status("GET", "/api/dispositivos/esp-novo", admin))
+        // Rotas antigas: portaria e síndico, somente com os eventos do próprio condomínio.
+        assertEquals(setOf(primeiro.id, semRelogio.id), ids("/api/dispositivos/esp-novo", sindicoA))
+        assertEquals(404, status("GET", "/api/dispositivos/esp-novo", sindicoB))
+        assertEquals(403, status("GET", "/api/dispositivos/esp-novo", moradorA))
+        assertEquals(403, status("GET", "/api/dispositivos/esp-novo", antigoAdmin))
     }
 
     @Test

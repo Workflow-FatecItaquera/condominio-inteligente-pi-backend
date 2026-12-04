@@ -31,9 +31,6 @@ app.imagens.lado-maximo-pixels=4096
 spring.servlet.multipart.max-file-size=1MB
 spring.servlet.multipart.max-request-size=2MB
 
-# Administrador inicial: preencha (8 ou mais caracteres) somente para criar a conta.
-app.admin.senha=
-
 # Swagger
 springdoc.swagger-ui.path=/swagger-ui.html
 springdoc.api-docs.path=/v3/api-docs

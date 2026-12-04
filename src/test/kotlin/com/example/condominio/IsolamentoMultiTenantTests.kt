@@ -234,7 +234,8 @@ class IsolamentoMultiTenantTests {
         assertEquals(201, status("POST", "/api/reservas", moradorNorte, reservaJson(moradorNorte, norte)))
         val minhas = ids("/api/reservas", moradorNorte)
         assertEquals(1, minhas.size)
-        assertTrue(ids("/api/reservas", porteiroNorte).containsAll(minhas))
+        assertTrue(ids("/api/reservas", sindicoNorte).containsAll(minhas))
+        assertEquals(emptySet<Long>(), ids("/api/reservas", porteiroNorte), "a portaria não consulta reservas")
         assertEquals(emptySet<Long>(), ids("/api/reservas", sindicoSul).intersect(minhas))
         assertEquals(404, status("DELETE", "/api/reservas/${minhas.single()}", moradorSul))
     }
@@ -330,12 +331,16 @@ class IsolamentoMultiTenantTests {
     }
 
     @Test
-    fun administradorDefinePapelDentroDeUmCondominio() {
-        val pessoa = pessoa("promovido")
+    fun sindicoDefinePapelDeMembroApenasNoProprioCondominio() {
+        val (pessoa, _) = membro("promovido", sul, PapelCondominio.MORADOR)
         val rota = "/api/usuarios/${pessoa.id}/papeis"
-        assertEquals(403, status("PUT", rota, sindicoNorte, """{"papel":"ADMIN"}"""))
-        assertEquals(400, status("PUT", rota, admin, """{"papel":"PORTARIA"}"""))
-        assertEquals(200, status("PUT", rota, admin, """{"papel":"PORTARIA","condominioId":${sul.id}}"""))
+        val portaria = """{"papel":"PORTARIA","condominioId":${sul.id}}"""
+        assertEquals(403, status("PUT", rota, admin, portaria))
+        assertEquals(403, status("PUT", rota, sindicoNorte, portaria))
+        assertEquals(400, status("PUT", rota, duplo, """{"papel":"ADMIN","condominioId":${sul.id}}"""))
+        assertEquals(400, status("PUT", rota, duplo, """{"papel":"PORTARIA"}"""))
+        assertEquals(200, status("PUT", rota, duplo, portaria))
         assertEquals(setOf(sul.id), ids("/api/condominios", pessoa))
     }
+
 }

@@ -2,17 +2,16 @@ package com.example.condominio
 
 import com.example.condominio.model.*
 import com.example.condominio.repository.VinculoCondominioRepository
-import com.example.condominio.security.AdminInicial
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:portal;MODE=MySQL;DB_CLOSE_DELAY=-1"
@@ -53,14 +52,6 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         ler("/api/menu$parametros", quem).associate { it.get("id").asText() to it.get("criar").asBoolean() }
 
     @Test
-    fun administradorInicialExigeSenhaDefinidaPeloAmbiente() {
-        for (fraca in listOf("", "   ", "curta")) {
-            AdminInicial(usuarioService, "Sem Senha", "82000000001", "999999999", "sem-senha@example.test", fraca).run()
-        }
-        assertNull(usuarios.findByEmail("sem-senha@example.test"))
-    }
-
-    @Test
     fun cadastroPublicoCriaContaSemVinculoENaoAceitaPapeis() {
         val corpo = """{"nome":"Conta Nova","cpf":"81000000001","email":"nova@example.test","senha":"$senha",
             "papeis":"ADMIN","papelGlobal":"ADMIN","active":true}"""
@@ -68,7 +59,7 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         val nova = Pessoa(usuarios.findByEmail("nova@example.test")!!.id!!, "nova@example.test", entrar("nova@example.test").corpo)
 
         val eu = ler("/api/usuarios/me", nova)
-        assertEquals("USUARIO", eu.get("papelGlobal").asText())
+        assertFalse(eu.has("papelGlobal"))
         assertEquals("true", eu.get("avisosAtivos").asText())
         assertEquals(0, eu.get("condominios").size())
         assertEquals(0, eu.get("vinculos").size())
@@ -80,7 +71,7 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         assertEquals(emptySet<Long>(), ids("/api/portal/apartamentos?pagina=0", nova))
         assertEquals(emptySet<Long>(), ids("/api/portal/condominios?pagina=0", nova))
         assertEquals(setOf("condominios", "vinculos"), menu(nova, "?condominioId=${norte.id}&perfil=SINDICO").keys)
-        assertEquals(403, status("GET", "/admin/verificacoes", nova))
+        assertEquals(404, status("GET", "/admin/verificacoes", nova))
         assertEquals(401, chamar("GET", "/api/usuarios/me").status)
     }
 
@@ -93,7 +84,6 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         assertEquals("Nome Alterado", salvo.nome)
         assertEquals(pessoa.email, salvo.email)
         assertEquals(PapelGlobal.USUARIO, salvo.papelGlobal)
-        assertFalse(salvo.ehAdminPlataforma())
         assertTrue(salvo.active)
         assertFalse(salvo.avisosAtivos)
         assertEquals(403, status("PUT", "/api/usuarios/${pessoa.id}/papeis", pessoa, """{"papel":"ADMIN"}"""))
@@ -154,12 +144,12 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
     }
 
     @Test
-    fun condominioNaoVerificadoEMembroSuspensoNaoRecebemPedidos() {
-        val pendente = condominio("Portal Pendente", "11000000000103", StatusVerificacao.PENDENTE)
-        val p101 = unidade(pendente, 101)
+    fun condominioSuspensoEMembroSuspensoNaoRecebemPedidos() {
+        val parado = condominio("Portal Suspenso", "11000000000103", StatusVerificacao.SUSPENSO)
+        val p101 = unidade(parado, 101)
         val pessoa = pessoa("sem-acesso")
         assertEquals(404, status("POST", "/api/vinculos", pessoa, """{"apartamentoId":"${p101.id}"}"""))
-        assertEquals(404, status("POST", "/api/vinculos", pessoa, """{"condominioId":"${pendente.id}","papel":"PORTARIA"}"""))
+        assertEquals(404, status("POST", "/api/vinculos", pessoa, """{"condominioId":"${parado.id}","papel":"PORTARIA"}"""))
         val suspenso = membro("suspenso", norte, PapelCondominio.MORADOR)
         vinculoService.suspender(vinculos.findByUsuarioIdAndCondominioId(suspenso.id, norte.id!!)!!.id!!)
         assertEquals(403, status("POST", "/api/vinculos", suspenso, """{"apartamentoId":"${n102.id}"}"""))
@@ -202,7 +192,7 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         assertEquals(setOf(norte.id!!), ids("/api/portal/condominios?pagina=0&condominioId=${norte.id}", sindicoNorte))
         val indicadores = ler("/api/indicadores?condominioId=${sul.id}", sindicoNorte)
         assertEquals(0, indicadores.get("Unidades").asInt())
-        assertEquals(0, ler("/api/notificacoes", sindicoNorte).size())
+        assertEquals(404, status("GET", "/api/notificacoes", sindicoNorte))
     }
 
     @Test
@@ -212,17 +202,17 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
             assertEquals(403, status("POST", "/api/visitantes", quem, """{"nome":"Visita","documento":"123456"}"""))
             assertEquals(403, status("POST", "/api/dispositivos/qualquer/abrir", quem))
         }
-        val admin = administrador()
-        assertEquals(403, status("POST", "/api/visitantes", admin, """{"nome":"Visita","documento":"123456"}"""))
-        assertEquals(403, status("POST", "/api/dispositivos/qualquer/abrir", admin))
+        val antigoAdmin = contaDeAntigoAdministrador()
+        assertEquals(403, status("POST", "/api/visitantes", antigoAdmin, """{"nome":"Visita","documento":"123456"}"""))
+        assertEquals(403, status("POST", "/api/dispositivos/qualquer/abrir", antigoAdmin))
         listOf(sindicoNorte, porteiroNorte, moradorNorte).forEach { quem ->
             val modulos = menu(quem, "?condominioId=${norte.id}")
             assertEquals(true, modulos["visitantes"])
             assertEquals(true, modulos["visitas"])
         }
         assertFalse("visitantes" in menu(porteiroNorte, "?condominioId=${sul.id}"))
-        assertFalse("visitas" in menu(admin, "?condominioId=${norte.id}"))
-        assertFalse("visitantes" in menu(admin, "?condominioId=${norte.id}&perfil=SINDICO"))
+        assertFalse("visitas" in menu(antigoAdmin, "?condominioId=${norte.id}"))
+        assertFalse("visitantes" in menu(antigoAdmin, "?condominioId=${norte.id}&perfil=SINDICO"))
     }
 
     @Test

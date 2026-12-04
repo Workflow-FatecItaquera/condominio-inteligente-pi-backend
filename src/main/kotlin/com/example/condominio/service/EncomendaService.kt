@@ -5,6 +5,7 @@ import com.example.condominio.model.Encomenda
 import com.example.condominio.repository.ApartamentoRepository
 import com.example.condominio.repository.EncomendaRepository
 import com.example.condominio.security.Permissao.CONSULTAR_ENCOMENDAS
+import com.example.condominio.security.Permissao.EXCLUIR_ENCOMENDAS
 import com.example.condominio.security.Permissao.REGISTRAR_ENCOMENDAS
 import com.example.condominio.security.conflito
 import com.example.condominio.security.naoEncontrado
@@ -27,8 +28,7 @@ class EncomendaService(
 
     fun lerTodos(): List<Encomenda> {
         val escopo = escopo()
-        return if (escopo.total) repository.findAllByActiveTrue()
-        else repository.buscarVisiveis(escopo.condominios, escopo.unidades)
+        return repository.buscarVisiveis(escopo.condominios, escopo.unidades)
     }
 
     fun lerPorId(id: Long): Encomenda? {
@@ -47,7 +47,7 @@ class EncomendaService(
 
     fun apagar(id: Long): Boolean {
         val encomenda = lerPorId(id) ?: return false
-        autorizacao.exigir(encomenda.apartamento.condominio.id, REGISTRAR_ENCOMENDAS)
+        autorizacao.exigir(encomenda.apartamento.condominio.id, EXCLUIR_ENCOMENDAS)
         repository.save(encomenda.copy(active = false))
         return true
     }

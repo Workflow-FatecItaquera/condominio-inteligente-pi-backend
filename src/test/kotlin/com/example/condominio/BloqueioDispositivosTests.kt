@@ -30,7 +30,7 @@ class BloqueioDispositivosTests {
     }
 
     @Test
-    fun aberturaBloqueadaParaTodosEEventosRestritosAoAdministrador() {
+    fun aberturaPelaRotaAntigaBloqueadaEPapelLegadoSemEfeito() {
         val senha = UUID.randomUUID().toString()
         val email = "dispositivos@example.test"
         assertEquals(201, chamar("POST", "/auth/register",
@@ -45,6 +45,6 @@ class BloqueioDispositivosTests {
 
         usuarios.save(requireNotNull(usuarios.findByEmail(email)).copy(papeis = "ADMIN"))
         assertEquals(403, chamar("POST", abrir, token = token).statusCode())
-        assertEquals(200, chamar("GET", eventos, token = token).statusCode())
+        assertEquals(403, chamar("GET", eventos, token = token).statusCode())
     }
 }

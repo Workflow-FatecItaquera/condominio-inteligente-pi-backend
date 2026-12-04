@@ -39,7 +39,6 @@ class ReservaService(
 
     fun lerTodos(): List<Reserva> {
         val todas = autorizacao.escopo(CONSULTAR_RESERVAS)
-        if (todas.total) return repository.findAllByActiveTrue()
         return repository.buscarVisiveis(
             todas.condominios,
             requireNotNull(autorizacao.usuarioAtual().id),
@@ -61,7 +60,7 @@ class ReservaService(
         }
         val outro = informado?.let(usuarios::findByIdAndActiveTrue) ?: throw naoEncontrado("Usuário não encontrado")
         val membro = vinculos.findByUsuarioIdAndCondominioId(requireNotNull(outro.id), condominioId)
-        if (!autorizacao.ehAdminPlataforma() && membro?.status != StatusVinculo.ATIVO) {
+        if (membro?.status != StatusVinculo.ATIVO) {
             throw requisicaoInvalida("O responsável não é membro deste condomínio")
         }
         return outro

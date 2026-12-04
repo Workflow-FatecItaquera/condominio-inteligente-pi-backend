@@ -1,10 +1,8 @@
 package com.example.condominio.mapper
 
-import com.example.condominio.dto.AprovacaoDTOResponse
 import com.example.condominio.dto.CondominioDTORequest
 import com.example.condominio.dto.CondominioDTOResponse
 import com.example.condominio.dto.CondominioPublicoDTOResponse
-import com.example.condominio.dto.CondominioVerificacaoDTOResponse
 import com.example.condominio.dto.FormularioDTORequest
 import com.example.condominio.dto.RegistroDTOResponse
 import com.example.condominio.dto.caminhoFotoCondominio
@@ -68,7 +66,7 @@ class CondominioMapper {
         telefoneContato = dados.texto("telefoneContato"), emailContato = dados.texto("emailContato")
     )
 
-    fun toRegistro(condominio: Condominio, acoes: List<String>, podeEditar: Boolean, podeExcluir: Boolean) =
+    fun toRegistro(condominio: Condominio, gerencia: Boolean) =
         RegistroDTOResponse(
             id = condominio.id ?: 0,
             titulo = condominio.nome,
@@ -78,15 +76,13 @@ class CondominioMapper {
                 "numero" to condominio.numero, "bairro" to condominio.bairro, "cidade" to condominio.cidade,
                 "uf" to condominio.uf, "cep" to condominio.cep, "descricao" to condominio.descricao
             ),
-            acoes = acoes,
-            podeEditar = podeEditar,
-            podeExcluir = podeExcluir
+            podeEditar = gerencia,
+            podeExcluir = gerencia
         )
 
     private fun situacao(condominio: Condominio) = when {
         !condominio.active -> "Arquivado"
-        condominio.statusVerificacao == StatusVerificacao.PENDENTE -> "Aguardando verificação"
-        condominio.statusVerificacao == StatusVerificacao.VERIFICADO -> "Verificado"
+        condominio.habilitado() -> "Ativo"
         condominio.statusVerificacao == StatusVerificacao.REJEITADO -> "Recusado"
         else -> "Suspenso"
     }
@@ -94,12 +90,4 @@ class CondominioMapper {
     fun toPublicoResponse(condominio: Condominio) = CondominioPublicoDTOResponse(
         condominio.id, condominio.nome, condominio.bairro, condominio.cidade, condominio.uf
     )
-
-    fun toVerificacaoResponse(condominio: Condominio) = CondominioVerificacaoDTOResponse(
-        condominio.id, condominio.nome, condominio.bairro, condominio.cidade, condominio.uf,
-        condominio.cnpj, condominio.criadoPor?.nome
-    )
-
-    fun toAprovacaoResponse(condominio: Condominio) =
-        AprovacaoDTOResponse(condominio.id, "condominios", "Verificar · ${condominio.nome}")
 }

@@ -25,7 +25,7 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
     private lateinit var oeste: Condominio
     private lateinit var l101: Apartamento
     private lateinit var o101: Apartamento
-    private lateinit var admin: Pessoa
+    private lateinit var antigoAdmin: Pessoa
     private lateinit var sindicoLeste: Pessoa
     private lateinit var porteiroLeste: Pessoa
     private lateinit var moradorLeste: Pessoa
@@ -37,7 +37,7 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
         oeste = condominio("Vila Oeste", "12000000000102")
         l101 = unidade(leste, 101)
         o101 = unidade(oeste, 101)
-        admin = administrador()
+        antigoAdmin = contaDeAntigoAdministrador()
         sindicoLeste = membro("sindico-l", leste, PapelCondominio.SINDICO)
         porteiroLeste = membro("porteiro-l", leste, PapelCondominio.PORTARIA)
         moradorLeste = membro("morador-l", leste, PapelCondominio.MORADOR, l101)
@@ -53,50 +53,28 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
         ler("/api/primeiro-acesso/condominios?q=$termo", quem).map { it.get("nome").asText() }
 
     @Test
-    fun cadastroAutonomoFicaPendenteAteAVerificacao() {
+    fun condominioNovoJaFicaDisponivelEQuemCadastraViraSindico() {
         val fundador = pessoa("fundador")
         val id = criado("/api/portal/condominios", fundador,
-            dadosDeCondominio("Solar Fundado", "12000000000201", ""","statusVerificacao":"VERIFICADO","criadoPor":"${admin.id}""""))
+            dadosDeCondominio("Solar Fundado", "12000000000201", ""","statusVerificacao":"PENDENTE","criadoPor":"${antigoAdmin.id}""""))
         val salvo = condominios.findById(id).orElseThrow()
-        assertEquals(StatusVerificacao.PENDENTE, salvo.statusVerificacao)
+        assertEquals(StatusVerificacao.VERIFICADO, salvo.statusVerificacao)
         val eu = ler("/api/usuarios/me", fundador).get("condominios").single()
         assertEquals(listOf("SINDICO"), eu.get("papeis").map { it.asText() })
-        assertEquals("PENDENTE", eu.get("statusVerificacao").asText())
 
         val candidato = pessoa("cedo")
-        assertTrue(nomesNaBusca("Solar", candidato).isEmpty())
-        assertEquals(404, status("GET", "/api/primeiro-acesso/condominios/$id/apartamentos", candidato))
-        assertEquals(404, status("POST", "/api/vinculos", candidato, """{"condominioId":"$id","papel":"PORTARIA"}"""))
-        assertEquals(403, status("POST", "/api/portal/condominios/$id/acoes/aprovar", fundador, "{}"))
-        assertEquals(403, status("POST", "/admin/verificacoes/$id/aprovar", fundador))
-        assertEquals(403, status("POST", "/api/portal/condominios/$id/acoes/aprovar", sindicoLeste, "{}"))
-
-        assertEquals(409, status("POST", "/api/portal/condominios", candidato, dadosDeCondominio("Cópia", "12000000000201")))
-        assertEquals(409, status("POST", "/api/portal/condominios", admin, dadosDeCondominio("Cópia", "12000000000101")))
-
-        assertTrue(ler("/api/aprovacoes", admin).any { it.get("recurso").asText() == "condominios" && it.get("id").asLong() == id })
-        assertTrue(ler("/admin/verificacoes", admin).any { it.get("id").asLong() == id })
-        assertEquals(ler("/api/aprovacoes", admin).size(), ler("/api/indicadores", admin).get("Aprovações pendentes").asInt())
-        assertEquals(204, status("POST", "/api/portal/condominios/$id/acoes/aprovar", admin, "{}"))
-        assertEquals(409, status("POST", "/admin/verificacoes/$id/recusar", admin))
-
         assertEquals(listOf("Solar Fundado"), nomesNaBusca("Solar", candidato))
         val achado = ler("/api/condominios/busca?q=Solar", candidato).single()
         assertFalse(achado.has("cnpj"))
         assertFalse(achado.has("rua"))
-        criado("/api/vinculos", candidato, """{"condominioId":"$id","papel":"PORTARIA"}""")
-        assertEquals(403, status("PUT", "/api/portal/condominios/$id", fundador, dadosDeCondominio("Solar Fundado", "12000000000299")))
-    }
+        assertEquals(409, status("POST", "/api/portal/condominios", candidato, dadosDeCondominio("Cópia", "12000000000201")))
+        assertEquals(409, status("PUT", "/api/portal/condominios/$id", fundador, dadosDeCondominio("Solar Fundado", "12000000000101")))
 
-    @Test
-    fun limiteDeCondominiosAguardandoVerificacaoERecusa() {
-        val insistente = pessoa("insistente")
-        val ids = (1..3).map { criado("/api/portal/condominios", insistente, dadosDeCondominio("Fila $it", "1200000000030$it")) }
-        assertEquals(409, status("POST", "/api/portal/condominios", insistente, dadosDeCondominio("Fila 4", "12000000000304")))
-        assertEquals(204, status("POST", "/admin/verificacoes/${ids[0]}/recusar", admin))
-        assertEquals(StatusVerificacao.REJEITADO, condominios.findById(ids[0]).orElseThrow().statusVerificacao)
-        assertTrue(nomesNaBusca("Fila", insistente).isEmpty())
-        criado("/api/portal/condominios", insistente, dadosDeCondominio("Fila 4", "12000000000304"))
+        val pedido = criado("/api/vinculos", candidato, """{"condominioId":"$id","papel":"PORTARIA"}""")
+        // Não existe aprovação externa: nem a conta do antigo administrador vê ou decide pedidos.
+        assertEquals(0, ler("/api/aprovacoes", antigoAdmin).size())
+        assertEquals(404, status("POST", "/api/vinculos/$pedido/acoes/aprovar", antigoAdmin, "{}"))
+        assertEquals(204, status("POST", "/api/vinculos/$pedido/acoes/aprovar", fundador, "{}"))
     }
 
     @Test
@@ -176,7 +154,7 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
         assertEquals(404, status("POST", "/api/portal/membros/$vinculo/acoes/suspender", sindicoOeste, "{}"))
         assertEquals(403, status("POST", "/api/portal/membros/$vinculo/acoes/suspender", porteiroLeste, "{}"))
         assertEquals(403, status("POST", "/api/portal/membros/$doSindico/acoes/encerrar", sindicoLeste, "{}"))
-        assertEquals(409, status("POST", "/api/portal/membros/$doSindico/acoes/encerrar", admin, "{}"))
+        assertEquals(404, status("POST", "/api/portal/membros/$doSindico/acoes/encerrar", antigoAdmin, "{}"))
 
         fun corpo(apartamento: Apartamento) =
             """{"vinculoId":"$vinculo","apartamentoId":"${apartamento.id}","tipo":"PROPRIETARIO","responsavelFinanceiro":"true"}"""

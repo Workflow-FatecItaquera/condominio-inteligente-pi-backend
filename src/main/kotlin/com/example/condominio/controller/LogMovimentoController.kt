@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
 @RestController
-@Tag(name = "Logs de movimento (plataforma)", description = "Eventos recebidos por MQTT, somente administrador")
+@Tag(name = "Logs de movimento", description = "Eventos recebidos por MQTT nos condomínios de quem consulta")
 @SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/api/dispositivos")
 class LogMovimentoController(
@@ -18,11 +18,11 @@ class LogMovimentoController(
     private val mapper: LogMovimentoMapper
 ) {
 
-    @Operation(summary = "Todos os eventos, inclusive de equipamentos ainda sem condomínio")
+    @Operation(summary = "Eventos dos condomínios onde a conta é portaria ou síndico")
     @GetMapping("/logs-movimento")
     fun lerTodos(): List<LogMovimentoDTOResponse> = service.lerTodos().map(mapper::toResponse)
 
-    @Operation(summary = "Eventos de um deviceId em toda a plataforma")
+    @Operation(summary = "Eventos de um deviceId nesses condomínios")
     @GetMapping("/{deviceId}")
     fun listarPorDispositivo(@PathVariable("deviceId") deviceId: String): ResponseEntity<List<LogMovimentoDTOResponse>> {
         val resultado = service.listarPorDispositivo(deviceId)

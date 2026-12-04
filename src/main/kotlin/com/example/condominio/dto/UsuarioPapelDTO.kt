@@ -4,13 +4,10 @@ import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.Pattern
 
 data class UsuarioPapelDTO(
-    @Pattern(
-        regexp = "MORADOR|PORTARIA|SINDICO|ADMIN|USUARIO",
-        message = "O papel deve ser MORADOR, PORTARIA, SINDICO, ADMIN ou USUARIO"
-    )
-    @Schema(example = "SINDICO")
+    @field:Pattern(regexp = "MORADOR|PORTARIA|SINDICO", message = "O papel deve ser MORADOR, PORTARIA ou SINDICO")
+    @field:Schema(example = "PORTARIA")
     val papel: String = "",
 
-    /** Obrigatório para MORADOR, PORTARIA e SINDICO; proibido para ADMIN e USUARIO. */
+    @field:Schema(example = "1")
     val condominioId: Long? = null
 )

@@ -8,12 +8,9 @@ data class UsuarioDTOResponse(
     val cpf: String = "",
     val email: String = "",
     val telefone: String? = null,
-    val papeis: String = "",
     val foto: String? = null,
     val active: Boolean = true,
     val dataRegistro: LocalDateTime? = null,
-
-    val papelGlobal: String = "USUARIO",
 
     val temFoto: Boolean = false,
     val fotoUrl: String? = null,

@@ -1,5 +1,6 @@
 package com.example.condominio.service
 
+import com.example.condominio.dto.PessoaDoCondominioDTORequest
 import com.example.condominio.model.*
 import com.example.condominio.repository.*
 import com.example.condominio.security.Permissao
@@ -8,6 +9,7 @@ import com.example.condominio.security.Permissao.GERENCIAR_MEMBROS
 import com.example.condominio.security.acessoNegado
 import com.example.condominio.security.conflito
 import com.example.condominio.security.naoEncontrado
+import com.example.condominio.security.requisicaoInvalida
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -19,13 +21,13 @@ class MembroService(
     private val papeis: VinculoPapelRepository,
     private val ocupacoes: VinculoApartamentoRepository,
     private val regras: VinculoService,
-    private val autorizacao: AutorizacaoCondominioService
+    private val autorizacao: AutorizacaoCondominioService,
+    private val usuarios: UsuarioService,
+    private val apartamentos: ApartamentoRepository
 ) {
 
-    private fun alcancados(permissao: Permissao): List<VinculoCondominio> {
-        val escopo = autorizacao.escopo(permissao)
-        return if (escopo.total) vinculos.findAll() else vinculos.findAllByCondominioIdIn(escopo.condominios)
-    }
+    private fun alcancados(permissao: Permissao): List<VinculoCondominio> =
+        vinculos.findAllByCondominioIdIn(autorizacao.escopo(permissao).condominios)
 
     fun listar(): List<VinculoCondominio> = alcancados(CONSULTAR_MEMBROS)
 
@@ -36,22 +38,64 @@ class MembroService(
 
     fun unidadesDe(vinculoId: Long): List<VinculoApartamento> = ocupacoes.findAllByVinculoIdAndFimEmIsNull(vinculoId)
 
-    /**
-     * Ninguém altera o próprio vínculo por aqui, e somente a plataforma suspende ou desliga um síndico.
-     */
-    fun podeAlterar(vinculo: VinculoCondominio): Boolean {
-        val admin = autorizacao.ehAdminPlataforma()
-        if (!autorizacao.pode(vinculo.condominio.id, GERENCIAR_MEMBROS)) return false
-        if (admin) return true
-        return vinculo.usuario.id != autorizacao.usuarioAtual().id &&
-            PapelCondominio.SINDICO !in papeisDe(requireNotNull(vinculo.id))
+    /** Ninguém altera o próprio vínculo; o de um síndico, só quem criou o condomínio. */
+    private fun impedimento(vinculo: VinculoCondominio): String? {
+        val eu = autorizacao.usuarioAtual().id
+        return when {
+            vinculo.usuario.id == eu -> "Você não pode alterar o próprio vínculo"
+            vinculo.condominio.criadoPor?.id != eu && PapelCondominio.SINDICO in papeisDe(requireNotNull(vinculo.id)) ->
+                "Somente quem criou o condomínio altera o vínculo de outro síndico"
+            else -> null
+        }
+    }
+
+    fun podeAlterar(vinculo: VinculoCondominio): Boolean =
+        autorizacao.pode(vinculo.condominio.id, GERENCIAR_MEMBROS) && impedimento(vinculo) == null
+
+    private fun exigirAlteracao(vinculo: VinculoCondominio) {
+        impedimento(vinculo)?.let { throw acessoNegado(it) }
     }
 
     private fun alteravel(id: Long): VinculoCondominio {
         val vinculo = buscar(id) ?: throw naoEncontrado("Membro não encontrado")
         autorizacao.exigir(vinculo.condominio.id, GERENCIAR_MEMBROS)
-        if (!podeAlterar(vinculo)) throw acessoNegado("Somente a plataforma altera este vínculo")
+        exigirAlteracao(vinculo)
         return vinculo
+    }
+
+    /** Troca o papel de quem já é membro. Quem não tem acesso ao condomínio precisa pedir. */
+    fun definirPapel(usuarioId: Long, condominioId: Long, papel: PapelCondominio) {
+        autorizacao.exigir(condominioId, GERENCIAR_MEMBROS)
+        val vinculo = vinculos.findByUsuarioIdAndCondominioId(usuarioId, condominioId)
+            ?.takeIf { it.status == StatusVinculo.ATIVO }
+            ?: throw conflito("A pessoa precisa ter acesso ativo ao condomínio antes de mudar de papel")
+        exigirAlteracao(vinculo)
+        regras.definirPapel(usuarioId, condominioId, papel)
+    }
+
+    /** O síndico cadastra a conta já com acesso ao próprio condomínio. */
+    fun cadastrarPessoa(condominioId: Long, dados: PessoaDoCondominioDTORequest): Long {
+        val contexto = autorizacao.exigir(condominioId, GERENCIAR_MEMBROS)
+        val papel = requireNotNull(dados.papel)
+        if (papel == PapelCondominio.SINDICO) throw requisicaoInvalida("Cadastre a pessoa como morador ou porteiro")
+        if (papel == PapelCondominio.PORTARIA && dados.apartamentoId != null) {
+            throw requisicaoInvalida("Porteiros não são associados a unidades")
+        }
+        usuarios.motivoDeDuplicidade(dados.email, dados.cpf)?.let { throw conflito(it) }
+        usuarios.cadastrar(
+            Usuario(
+                nome = dados.nome, cpf = dados.cpf, email = dados.email, senha = dados.senha,
+                telefone = dados.telefone?.ifBlank { null }
+            )
+        )
+        val pessoa = requireNotNull(usuarios.porEmail(dados.email)?.id)
+        val vinculo = requireNotNull(regras.vincular(pessoa, condominioId, setOf(papel), contexto.vinculo).id)
+        dados.apartamentoId?.let { unidade ->
+            if (apartamentos.findByIdAndActiveTrue(unidade) == null) throw naoEncontrado("Unidade não encontrada")
+            val semResponsavel = ocupacoes.findAllByApartamentoIdAndFimEmIsNull(unidade).none { it.responsavelFinanceiro }
+            regras.associarApartamento(vinculo, unidade, TipoOcupacao.PROPRIETARIO, semResponsavel)
+        }
+        return pessoa
     }
 
     fun suspender(id: Long) {

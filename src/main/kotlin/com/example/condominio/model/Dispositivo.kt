@@ -29,7 +29,7 @@ data class Dispositivo(
     @JoinColumn(name = "produto_id")
     var produto: ProdutoIoT? = null,
 
-    /** Definido somente pela ativação autorizada, nunca pelo que o equipamento envia. */
+    /** Definido somente pela associação feita pelo síndico, nunca pelo que o equipamento envia. */
     @ManyToOne
     @JoinColumn(name = "condominio_id")
     var condominio: Condominio? = null,
@@ -41,7 +41,7 @@ data class Dispositivo(
     @Column(length = 150)
     var localizacao: String? = null,
 
-    /** Resumo BCrypt do código de ativação. O código nunca é gravado nem devolvido. */
+    /** LEGADO: resumo do antigo código de ativação, que não é mais exigido. */
     @Column(length = 100)
     var codigoAtivacaoHash: String? = null,
 
@@ -69,6 +69,5 @@ data class Dispositivo(
         /** Impede "/", "+" e "#": o identificador entra no nome do tópico MQTT. */
         const val FORMATO_DEVICE_ID = "^[A-Za-z0-9_-]{3,50}$"
         const val DEVICE_ID_INVALIDO = "Use de 3 a 50 letras, números, hífen ou sublinhado"
-        const val CODIGO_INVALIDO = "O código de ativação precisa ter de 8 a 72 caracteres"
     }
 }

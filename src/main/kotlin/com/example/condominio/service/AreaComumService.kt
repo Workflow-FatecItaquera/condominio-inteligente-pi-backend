@@ -15,8 +15,7 @@ class AreaComumService(
 
     fun lerTodos(): List<AreaComum> {
         val escopo = autorizacao.escopo(VER_CONDOMINIO)
-        return if (escopo.total) repository.findAllByActiveTrue()
-        else repository.findAllByCondominioIdInAndActiveTrue(escopo.condominios)
+        return repository.findAllByCondominioIdInAndActiveTrue(escopo.condominios)
     }
 
     fun lerPorId(id: Long): AreaComum? =

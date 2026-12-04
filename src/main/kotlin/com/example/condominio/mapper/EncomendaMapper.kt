@@ -48,7 +48,7 @@ class EncomendaMapper {
         retiradaEm = atual?.retiradaEm, status = atual?.status?.ifBlank { null } ?: ENCOMENDA_NA_PORTARIA
     )
 
-    fun toRegistro(encomenda: Encomenda, registra: Boolean, admin: Boolean): RegistroDTOResponse {
+    fun toRegistro(encomenda: Encomenda, registra: Boolean, exclui: Boolean): RegistroDTOResponse {
         val apartamento = encomenda.apartamento
         return RegistroDTOResponse(
             id = encomenda.id ?: 0,
@@ -61,7 +61,7 @@ class EncomendaMapper {
             referencias = mapOf("apartamentoId" to "${apartamento.nomeDaUnidade()} · ${apartamento.condominio.nome}"),
             acoes = if (registra && encomenda.status != ENCOMENDA_RETIRADA) listOf("retirar") else emptyList(),
             podeEditar = registra,
-            podeExcluir = admin,
+            podeExcluir = exclui,
             condominioId = apartamento.condominio.id
         )
     }

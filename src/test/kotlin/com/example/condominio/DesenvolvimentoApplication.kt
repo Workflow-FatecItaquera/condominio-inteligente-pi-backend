@@ -4,8 +4,8 @@ import com.example.condominio.model.*
 import com.example.condominio.repository.ApartamentoRepository
 import com.example.condominio.repository.AreaComumRepository
 import com.example.condominio.repository.AtivacaoDispositivoRepository
-import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.repository.CondominioRepository
+import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.repository.EncomendaRepository
 import com.example.condominio.repository.OcorrenciaRepository
 import com.example.condominio.repository.SolicitacaoIngressoRepository
@@ -13,13 +13,12 @@ import com.example.condominio.repository.UsuarioRepository
 import com.example.condominio.service.ProdutoIoTService
 import com.example.condominio.service.UsuarioService
 import com.example.condominio.service.VinculoService
+import java.time.Instant
+import java.util.UUID
 import org.springframework.boot.ApplicationRunner
 import org.springframework.boot.builder.SpringApplicationBuilder
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
-import org.springframework.security.crypto.password.PasswordEncoder
-import java.time.Instant
-import java.util.UUID
 
 /**
  * Demonstração com dados fictícios (`gradlew bootTestRun`), em H2 na memória. Fica nas fontes de teste.
@@ -42,7 +41,6 @@ fun main(args: Array<String>) {
             "--lumen.dev.senha-definida=${definida.isNotEmpty()}",
             // Chave só desta execução: a demonstração não usa a do arquivo local.
             "--app.jwt.secret=${UUID.randomUUID()}${UUID.randomUUID()}",
-            "--app.admin.senha=$senha",
             "--server.address=127.0.0.1"
         )
     println(banco.descricao)
@@ -72,7 +70,6 @@ class DadosDeDesenvolvimento {
         dispositivos: DispositivoRepository,
         ativacoes: AtivacaoDispositivoRepository,
         produtos: ProdutoIoTService,
-        codificador: PasswordEncoder,
         ambiente: org.springframework.core.env.Environment
     ) = ApplicationRunner {
         val senha = ambiente.getRequiredProperty("lumen.dev.senha")
@@ -80,16 +77,11 @@ class DadosDeDesenvolvimento {
 
         // Num banco que permanece entre execuções a massa é criada uma única vez.
         if (contas.findByEmail("sindico@lumen.test") != null) {
-            val wokwi = dispositivos.findByIdentificadorExterno(DEVICE_WOKWI)
-            checkNotNull(wokwi) { "Massa fictícia incompleta neste banco; use um banco de homologação vazio" }
+            checkNotNull(dispositivos.findByIdentificadorExterno(DEVICE_FISICO)) {
+                "Massa fictícia incompleta neste banco; use um banco de homologação vazio"
+            }
             println("\n=== Massa fictícia já existente; nada foi recriado ===")
             println("As contas mantêm a senha definida na primeira execução.")
-            if (wokwi.statusAtivacao == StatusAtivacao.DISPONIVEL) {
-                val codigo = UUID.randomUUID().toString().take(13)
-                wokwi.codigoAtivacaoHash = codificador.encode(codigo)
-                dispositivos.save(wokwi)
-                println("$DEVICE_WOKWI no estoque; código de ativação desta execução: $codigo")
-            }
             return@ApplicationRunner
         }
 
@@ -146,11 +138,11 @@ class DadosDeDesenvolvimento {
         pedidos.save(
             SolicitacaoIngresso(usuario = contas.findById(candidato).orElseThrow(), condominio = aurora, apartamento = aurora102)
         )
-        val emVerificacao = condominios.save(
-            condominio("Residencial Horizonte", "00000000000103", "Mooca", StatusVerificacao.PENDENTE)
+        val recemCriado = condominios.save(
+            condominio("Residencial Horizonte", "00000000000103", "Mooca")
                 .copy(criadoPor = contas.findById(fundador).orElseThrow())
         )
-        vinculos.vincular(fundador, emVerificacao.id!!, setOf(PapelCondominio.SINDICO))
+        vinculos.vincular(fundador, recemCriado.id!!, setOf(PapelCondominio.SINDICO))
 
         encomendas.save(Encomenda(apartamento = aurora101, descricao = "Caixa pequena", codigo = "AUR-001", status = "Na portaria"))
         encomendas.save(Encomenda(apartamento = jardim101, descricao = "Envelope", codigo = "JAR-001", status = "Na portaria"))
@@ -161,7 +153,7 @@ class DadosDeDesenvolvimento {
         )
         ocorrencias.save(Ocorrencia(condominio = jardim, descricao = "Portão da garagem lento", categoria = "Manutenção", status = "Aberta"))
 
-        // O equipamento do grupo já vem ativado no Aurora; o do Wokwi fica no estoque para o síndico ativar.
+        // O equipamento do grupo já vem associado ao Aurora; o do Wokwi fica livre para um síndico associar.
         val lumenAccess = produtos.lumenAccess()
         val fisico = dispositivos.save(Dispositivo(identificadorExterno = DEVICE_FISICO, statusAtivacao = StatusAtivacao.ATIVADO).apply {
             numeroSerie = "DEMO-0001"
@@ -171,30 +163,23 @@ class DadosDeDesenvolvimento {
             ativadoEm = Instant.now()
         })
         ativacoes.save(AtivacaoDispositivo(dispositivo = fisico, condominio = aurora, ativadoPor = sindicoDoAurora))
-        val codigoWokwi = UUID.randomUUID().toString().take(13)
-        dispositivos.save(Dispositivo(identificadorExterno = DEVICE_WOKWI, statusAtivacao = StatusAtivacao.DISPONIVEL).apply {
-            numeroSerie = "DEMO-0002"
-            produto = lumenAccess
-            codigoAtivacaoHash = codificador.encode(codigoWokwi)
-        })
 
         println(
             """
             |
             |=== Lume em modo de desenvolvimento (dados fictícios) ===
-            |admin@condominio.com        administrador da plataforma
             |sindico@lumen.test          síndico no Aurora e morador no Jardim
             |sindico.jardim@lumen.test   síndica no Jardim
             |porteiro@lumen.test         portaria no Aurora
             |morador@lumen.test          moradora do Aurora, A 101
             |morador.jardim@lumen.test   morador do Jardim, A 101
             |candidato@lumen.test        pedido pendente para o Aurora
-            |fundador@lumen.test         condomínio aguardando verificação
+            |fundador@lumen.test         síndica de um condomínio recém-cadastrado
             |novo@lumen.test             conta sem vínculo
             |${comoObterASenha(senha, ambiente.getProperty("lumen.dev.senha-definida").toBoolean())}
             |
-            |Equipamentos: $DEVICE_FISICO ativado no Aurora
-            |              $DEVICE_WOKWI no estoque; código de ativação desta execução: $codigoWokwi
+            |Equipamentos: $DEVICE_FISICO associado ao Aurora
+            |              $DEVICE_WOKWI livre: o síndico associa pelo identificador
             |
             """.trimMargin()
         )

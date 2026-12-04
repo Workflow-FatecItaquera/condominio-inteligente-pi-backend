@@ -21,8 +21,7 @@ class CobrancaCondominialService(
 
     fun lerTodos(): List<CobrancaCondominial> {
         val escopo = escopo()
-        return if (escopo.total) repository.findAllByActiveTrue()
-        else repository.buscarVisiveis(escopo.condominios, escopo.unidades)
+        return repository.buscarVisiveis(escopo.condominios, escopo.unidades)
     }
 
     fun lerPorId(id: Long): CobrancaCondominial? {

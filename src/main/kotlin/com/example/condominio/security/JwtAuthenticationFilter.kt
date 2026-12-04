@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.core.userdetails.UsernameNotFoundException
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource
 import org.springframework.web.filter.OncePerRequestFilter
 
@@ -14,6 +15,10 @@ class JwtAuthenticationFilter(
     private val jwtUtils: JwtUtils,
     private val usuarioServiceProvider: ObjectProvider<UsuarioService>
 ) : OncePerRequestFilter() {
+
+    /** Cadastro e login são públicos: um token antigo não pode interferir neles. */
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean =
+        request.requestURI.removePrefix(request.contextPath).startsWith("/auth/")
 
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -25,8 +30,12 @@ class JwtAuthenticationFilter(
             val username = jwtUtils.getUsernameFromToken(token)
             val usuarioService = usuarioServiceProvider.getIfAvailable()
             if (usuarioService != null) {
-                val userDetails = usuarioService.loadUserByUsername(username)
-                if (userDetails.isEnabled) {
+                val userDetails = try {
+                    usuarioService.loadUserByUsername(username)
+                } catch (_: UsernameNotFoundException) {
+                    null // conta inexistente: a requisição segue sem autenticação
+                }
+                if (userDetails != null && userDetails.isEnabled) {
                     val auth = UsernamePasswordAuthenticationToken(
                         userDetails,
                         null,

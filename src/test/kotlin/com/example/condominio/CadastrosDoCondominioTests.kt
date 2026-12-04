@@ -28,7 +28,7 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
     private lateinit var sindico: Pessoa
     private lateinit var porteiro: Pessoa
     private lateinit var morador: Pessoa
-    private lateinit var admin: Pessoa
+    private lateinit var antigoAdmin: Pessoa
     /** Síndico dos dois condomínios: é quem precisa do condomínio em uso para não misturar listagens. */
     private lateinit var duplo: Pessoa
 
@@ -45,7 +45,7 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
         morador = membro("morador-c", norte, PapelCondominio.MORADOR, n101)
         duplo = membro("duplo-c", norte, PapelCondominio.SINDICO)
         vinculoService.vincular(duplo.id, sul.id!!, setOf(PapelCondominio.SINDICO))
-        admin = administrador()
+        antigoAdmin = contaDeAntigoAdministrador()
     }
 
     private fun emUso(condominio: Condominio) = mapOf("X-Condominio" to condominio.id.toString())
@@ -90,7 +90,7 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
             reserva(areaNorte, sindico, daqui(20), 3, "Reunião"), confere = "motivo" to "Reunião")
         fun encomenda(descricao: String) =
             """{"apartamentoId":${n101.id},"descricao":"$descricao","codigo":"CX1","recebidaEm":"$ontem","status":"Na portaria"}"""
-        ciclo("/api/encomendas", porteiro, encomenda("Caixa pequena"), encomenda("Caixa grande"), admin, "descricao" to "Caixa grande")
+        ciclo("/api/encomendas", porteiro, encomenda("Caixa pequena"), encomenda("Caixa grande"), sindico, "descricao" to "Caixa grande")
         fun ocorrencia(categoria: String) =
             """{"condominioId":${norte.id},"descricao":"Lâmpada queimada no hall","categoria":"$categoria","status":"Aberta"}"""
         ciclo("/api/ocorrencias", sindico, ocorrencia("Limpeza"), ocorrencia("Manutenção"), confere = "categoria" to "Manutenção")
@@ -109,23 +109,29 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
     }
 
     @Test
-    fun cicloCompletoDeCondominioEDeUsuarioPeloAdministrador() {
+    fun cicloCompletoDeCondominioEDeUsuario() {
+        // Qualquer conta cadastra o próprio condomínio e, como síndico dele, altera e arquiva.
+        val fundador = pessoa("fundador-c")
         fun condominioJson(nome: String) =
             """{"nome":"$nome","rua":"Rua","numero":1,"bairro":"Centro","cidade":"SP","cnpj":"33000000000199"}"""
-        ciclo("/api/condominios", admin, condominioJson("Provisório"), condominioJson("Definitivo"), confere = "nome" to "Definitivo")
+        ciclo("/api/condominios", fundador, condominioJson("Provisório"), condominioJson("Definitivo"), confere = "nome" to "Definitivo")
 
         val nova = """{"nome":"Conta Criada","cpf":"90000000001","email":"criada@example.test","senha":"$senha"}"""
-        assertEquals(403, status("POST", "/api/usuarios", sindico, nova))
+        assertEquals(403, status("POST", "/api/usuarios", porteiro, nova))
         assertEquals(403, status("POST", "/api/usuarios", morador, nova))
-        val antes = listar("/api/usuarios", admin)
-        assertEquals(201, status("POST", "/api/usuarios", admin, nova))
-        assertEquals(409, status("POST", "/api/usuarios", admin, nova))
-        assertEquals(400, status("POST", "/api/usuarios", admin, """{"nome":"X","cpf":"1","email":"errado","senha":"$senha"}"""))
-        val id = (listar("/api/usuarios", admin) - antes).single()
-        assertEquals(200, status("PUT", "/api/usuarios/$id", admin, """{"nome":"Conta Editada","cpf":"90000000001"}"""))
-        assertEquals("Conta Editada", ler("/api/usuarios/$id", admin).get("nome").asText())
-        assertEquals(200, status("DELETE", "/api/usuarios/$id", admin))
-        assertFalse(id in listar("/api/usuarios", admin))
+        assertEquals(201, status("POST", "/api/usuarios", sindico, nova))
+        assertEquals(409, status("POST", "/api/usuarios", sindico, nova))
+        assertEquals(400, status("POST", "/api/usuarios", sindico, """{"nome":"X","cpf":"1","email":"errado","senha":"$senha"}"""))
+
+        // A conta é pessoal: somente a própria pessoa a altera e desativa.
+        val criada = Pessoa(usuarios.findByEmail("criada@example.test")!!.id!!, "criada@example.test", entrar("criada@example.test").corpo)
+        val edicao = """{"nome":"Conta Editada","cpf":"90000000001"}"""
+        assertEquals(403, status("PUT", "/api/usuarios/${criada.id}", sindico, edicao))
+        assertEquals(200, status("PUT", "/api/usuarios/${criada.id}", criada, edicao))
+        assertEquals("Conta Editada", ler("/api/usuarios/me", criada).get("nome").asText())
+        assertEquals(403, status("DELETE", "/api/usuarios/${criada.id}", sindico))
+        assertEquals(200, status("DELETE", "/api/usuarios/${criada.id}", criada))
+        assertEquals(401, entrar("criada@example.test").status)
     }
 
     @Test
@@ -150,7 +156,7 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
         assertEquals(201, status("POST", "/api/ocorrencias", duplo,
             """{"condominioId":${sul.id},"descricao":"Portão rangendo muito","categoria":"Manutenção","status":"Aberta"}"""))
         assertTrue(listar("/api/ocorrencias", duplo, norte).intersect(listar("/api/ocorrencias", duplo, sul)).isEmpty())
-        assertEquals(setOf(sul.id!!), listar("/api/condominios", admin, sul))
+        assertTrue(listar("/api/condominios", antigoAdmin, sul).isEmpty())
     }
 
     @Test
@@ -177,22 +183,22 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
         listOf("apartamentos", "areascomuns", "reservas", "visitantes", "visitas", "encomendas", "ocorrencias",
             "cobrancas", "pagamentos", "despesas", "usuarios", "condominios").forEach { assertTrue(it in doSindico, it) }
         assertEquals("credex", doSindico["despesas"])
-        assertEquals("--ed--", doSindico["usuarios"])
+        assertEquals("credex", doSindico["usuarios"])
 
         val doMorador = menu(morador, "?condominioId=${norte.id}")
         assertEquals("----" + "--", doMorador["cobrancas"])
         assertEquals("credex", doMorador["ocorrencias"])
         assertEquals("credex", doMorador["reservas"])
-        listOf("pagamentos", "despesas", "usuarios").forEach { assertFalse(it in doMorador, it) }
+        assertEquals("------", doMorador["pagamentos"])
+        listOf("despesas", "usuarios").forEach { assertFalse(it in doMorador, it) }
 
         val doPorteiro = menu(porteiro, "?condominioId=${norte.id}")
         assertEquals("cred--", doPorteiro["encomendas"])
-        assertEquals("------", doPorteiro["reservas"])
-        listOf("cobrancas", "pagamentos", "despesas").forEach { assertFalse(it in doPorteiro, it) }
+        listOf("reservas", "cobrancas", "pagamentos", "despesas", "usuarios")
+            .forEach { assertFalse(it in doPorteiro, it) }
 
-        val daPlataforma = menu(admin, "")
-        assertEquals("credex", daPlataforma["usuarios"])
-        assertEquals("credex", daPlataforma["condominios"])
-        listOf("visitantes", "visitas", "ocorrencias").forEach { assertFalse(it in daPlataforma, it) }
+        val doAntigoAdmin = menu(antigoAdmin, "")
+        assertEquals(setOf("condominios", "vinculos"), doAntigoAdmin.keys)
+        assertEquals("cr----", doAntigoAdmin["condominios"])
     }
 }

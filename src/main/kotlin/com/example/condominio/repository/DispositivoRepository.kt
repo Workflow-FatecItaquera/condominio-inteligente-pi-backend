@@ -12,9 +12,7 @@ interface DispositivoRepository : JpaRepository<Dispositivo, Long> {
     fun findByIdentificadorExterno(identificadorExterno: String): Dispositivo?
     fun findByIdAndCondominioIdAndActiveTrue(id: Long, condominioId: Long): Dispositivo?
     fun findAllByCondominioIdAndActiveTrueOrderByNome(condominioId: Long): List<Dispositivo>
-    fun findAllByOrderByIdentificadorExterno(): List<Dispositivo>
     fun findAllByStatusAtivacaoOrderByIdentificadorExterno(statusAtivacao: StatusAtivacao): List<Dispositivo>
-    fun existsByNumeroSerie(numeroSerie: String): Boolean
     fun countByStatusAtivacao(statusAtivacao: StatusAtivacao): Long
 
     /** Atualiza só o que veio do equipamento, sem disputar a versão com quem edita o cadastro. */

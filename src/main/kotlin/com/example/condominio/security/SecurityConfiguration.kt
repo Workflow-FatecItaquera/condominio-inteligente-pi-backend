@@ -74,57 +74,55 @@ class SecurityConfiguration(
                 )
                 authorize("/auth/**", permitAll)
                 authorize("/public/**", permitAll)
-                authorize("/admin/**", hasRole("ADMIN"))
 
-                // dispositivos (rotas antigas): só o administrador consulta eventos; o restante fica bloqueado,
-                // porque a abertura usa as rotas autorizadas de cada condomínio
-                authorize(HttpMethod.GET, "/api/dispositivos/**", hasRole("ADMIN"))
+                // eventos pelas rotas antigas: portaria e síndico, cada um no próprio condomínio; o restante
+                // fica bloqueado, porque a abertura usa as rotas autorizadas de cada condomínio
+                authorize(HttpMethod.GET, "/api/dispositivos/**", hasAnyRole("PORTARIA", "SINDICO"))
                 authorize("/api/dispositivos/**", denyAll)
 
                 // a própria conta (antes das regras gerais de usuários)
                 authorize("/api/usuarios/me", authenticated)
                 authorize("/api/usuarios/me/**", authenticated)
 
-                // usuários
-                authorize(HttpMethod.PUT, "/api/usuarios/*/papeis", hasRole("ADMIN"))
-                authorize(HttpMethod.POST, "/api/usuarios", hasRole("ADMIN"))
-                authorize(HttpMethod.GET, "/api/usuarios/**", hasAnyRole("PORTARIA", "SINDICO", "ADMIN"))
-                authorize(HttpMethod.PUT, "/api/usuarios/**", hasAnyRole("SINDICO", "ADMIN"))
-                authorize(HttpMethod.DELETE, "/api/usuarios/**", hasRole("ADMIN"))
+                // usuários: cada conta só altera ou desativa a si mesma (conferido no serviço)
+                authorize(HttpMethod.PUT, "/api/usuarios/*/papeis", hasRole("SINDICO"))
+                authorize(HttpMethod.POST, "/api/usuarios", hasRole("SINDICO"))
+                authorize(HttpMethod.GET, "/api/usuarios/**", hasAnyRole("PORTARIA", "SINDICO"))
+                authorize("/api/usuarios/**", authenticated)
 
                 // condomínios: nas rotas aninhadas, o interceptor exige o vínculo e cada serviço confere a permissão
                 authorize("/api/condominios/*/*/**", authenticated)
-                // cadastro autônomo: quem cria vira síndico de um condomínio pendente de verificação
+                // quem cadastra um condomínio vira síndico dele
                 authorize(HttpMethod.POST, "/api/condominios", authenticated)
                 authorize(HttpMethod.GET, "/api/condominios/**", authenticated)
-                authorize(HttpMethod.PUT, "/api/condominios/**", hasAnyRole("SINDICO", "ADMIN"))
-                authorize("/api/condominios/**", hasRole("ADMIN"))
+                authorize("/api/condominios/**", hasRole("SINDICO"))
 
                 // cobranças, pagamentos e despesas
-                authorize(HttpMethod.GET, "/api/cobrancas/**", hasAnyRole("MORADOR", "SINDICO", "ADMIN"))
-                authorize("/api/cobrancas/**", hasAnyRole("SINDICO", "ADMIN"))
-                authorize("/api/pagamentos/**", hasAnyRole("SINDICO", "ADMIN"))
-                authorize("/api/despesas/**", hasAnyRole("SINDICO", "ADMIN"))
+                authorize(HttpMethod.GET, "/api/cobrancas/**", hasAnyRole("MORADOR", "SINDICO"))
+                authorize("/api/cobrancas/**", hasRole("SINDICO"))
+                authorize(HttpMethod.GET, "/api/pagamentos/**", hasAnyRole("MORADOR", "SINDICO"))
+                authorize("/api/pagamentos/**", hasRole("SINDICO"))
+                authorize("/api/despesas/**", hasRole("SINDICO"))
 
                 // apartamentos
                 authorize(HttpMethod.GET, "/api/apartamentos/**", authenticated)
-                authorize("/api/apartamentos/**", hasAnyRole("SINDICO", "ADMIN"))
+                authorize("/api/apartamentos/**", hasRole("SINDICO"))
                 
                 // visitantes: a rota antiga está encerrada; visitantes e visitas ficam nas rotas do condomínio
                 authorize("/api/visitantes/**", denyAll)
 
                 // reservas
                 authorize(HttpMethod.GET, "/api/reservas/**", authenticated)
-                authorize("/api/reservas/**", hasAnyRole("MORADOR", "SINDICO", "ADMIN"))
+                authorize("/api/reservas/**", hasAnyRole("MORADOR", "SINDICO"))
 
                 // áreas comuns
                 authorize(HttpMethod.GET, "/api/areascomuns/**", authenticated)
-                authorize("/api/areascomuns/**", hasAnyRole("SINDICO", "ADMIN"))
+                authorize("/api/areascomuns/**", hasRole("SINDICO"))
 
                 // encomendas
                 authorize(HttpMethod.GET, "/api/encomendas/**", authenticated)
-                authorize(HttpMethod.DELETE, "/api/encomendas/**", hasRole("ADMIN"))
-                authorize("/api/encomendas/**", hasAnyRole("PORTARIA", "ADMIN"))
+                authorize(HttpMethod.DELETE, "/api/encomendas/**", hasRole("SINDICO"))
+                authorize("/api/encomendas/**", hasRole("PORTARIA"))
 
                 // ocorrências: o serviço decide pelo vínculo, pela autoria e pela situação
                 authorize("/api/ocorrencias/**", authenticated)
@@ -140,15 +138,13 @@ class SecurityConfiguration(
     @Bean
     fun origensDoFrontend(): org.springframework.web.cors.CorsConfigurationSource {
         val config = org.springframework.web.cors.CorsConfiguration().apply {
-            allowedOriginPatterns = listOf("http://localhost:[*]", "http://127.0.0.1:[*]")
+            allowedOriginPatterns = listOf("http://localhost:[*]", "http://127.0.0.1:[*]", "http://[::1]:[*]")
             allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS")
             allowedHeaders = listOf("Authorization", "Content-Type", "Accept", "X-Perfil", "X-Condominio")
         }
         return org.springframework.web.cors.UrlBasedCorsConfigurationSource().apply {
             registerCorsConfiguration("/auth/**", config)
             registerCorsConfiguration("/api/**", config)
-            // Gestão de equipamentos pela plataforma; a autorização continua sendo hasRole("ADMIN").
-            registerCorsConfiguration("/admin/**", config)
         }
     }
 }

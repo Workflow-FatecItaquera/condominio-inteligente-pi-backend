@@ -28,7 +28,6 @@ class ContaMapper {
         telefone = usuario.telefone,
         foto = usuario.foto,
         avisosAtivos = usuario.avisosAtivos.toString(),
-        papelGlobal = if (usuario.ehAdminPlataforma()) "ADMIN" else "USUARIO",
         condominioId = condominios.firstOrNull()?.id,
         condominios = condominios,
         vinculos = vinculos
@@ -54,7 +53,7 @@ class ContaMapper {
     )
 
     private fun descricaoSemUnidade(papeis: List<PapelCondominio>) = when {
-        PapelCondominio.SINDICO in papeis -> "Administração"
+        PapelCondominio.SINDICO in papeis -> "Síndico"
         PapelCondominio.PORTARIA in papeis -> "Portaria"
         else -> "Sem unidade"
     }

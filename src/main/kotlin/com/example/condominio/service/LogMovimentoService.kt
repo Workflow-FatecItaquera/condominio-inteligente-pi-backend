@@ -271,10 +271,14 @@ class LogMovimentoService(
         return repository.findByCondominioIdAndActiveTrueOrderByReceivedAtDescIdDesc(condominioId, pagina(pagina, tamanho))
     }
 
-    fun lerTodos(): List<LogMovimento> = repository.findAll()
+    /** Rotas antigas de eventos: só aparecem os dos condomínios que a sessão consulta. */
+    fun lerTodos(): List<LogMovimento> =
+        repository.findByCondominioIdInAndActiveTrueOrderByReceivedAtDescIdDesc(dispositivos.condominiosComConsulta())
 
     fun listarPorDispositivo(deviceId: String): List<LogMovimento> =
-        repository.findByDeviceIdOrderByReceivedAtDescIdDesc(deviceId)
+        repository.findByDeviceIdAndCondominioIdInAndActiveTrueOrderByReceivedAtDescIdDesc(
+            deviceId, dispositivos.condominiosComConsulta()
+        )
 
     private fun pagina(numero: Int, tamanho: Int) = PageRequest.of(numero.coerceAtLeast(0), tamanho.coerceIn(1, 100))
 

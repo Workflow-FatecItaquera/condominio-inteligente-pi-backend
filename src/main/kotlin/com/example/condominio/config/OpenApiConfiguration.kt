@@ -33,7 +33,7 @@ class OpenApiConfiguration {
                         3. Clique em **Authorize** (cadeado), cole o token (sem o prefixo `Bearer`) e confirme.
                         4. Os endpoints `/api/**` passam a enviar o header `Authorization: Bearer <token>`.
 
-                        **Papéis:** MORADOR, PORTARIA, SINDICO e ADMIN (cada endpoint exige um subconjunto deles).
+                        **Papéis:** MORADOR, PORTARIA e SINDICO, definidos pelo vínculo em cada condomínio.
                         """.trimIndent()
                     )
                     .contact(Contact().name("Grupo Workflow - Fatec Itaquera"))

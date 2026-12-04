@@ -16,7 +16,7 @@ class ConfiguracaoTradicionalTests {
         assertTrue(p.getProperty("spring.datasource.url").endsWith("?sslMode=VERIFY_IDENTITY"))
         assertEquals("validate", p.getProperty("spring.jpa.hibernate.ddl-auto"))
         assertEquals(MariaDbComConectorMySql::class.java.name, p.getProperty("spring.jpa.properties.hibernate.dialect"))
-        for (campo in listOf("spring.datasource.password", "app.jwt.secret", "app.admin.senha")) {
+        for (campo in listOf("spring.datasource.password", "app.jwt.secret")) {
             assertEquals("", p.getProperty(campo), campo)
         }
     }

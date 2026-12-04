@@ -7,9 +7,9 @@ import com.example.condominio.security.acessoNegado
 import com.example.condominio.security.conflito
 import com.example.condominio.security.naoEncontrado
 import com.example.condominio.security.requisicaoInvalida
+import java.time.Instant
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.Instant
 
 @Service
 @Transactional
@@ -26,8 +26,7 @@ class SolicitacaoIngressoService(
 
     private val limitePendentes = 10
 
-    fun aceitaPedidos(condominio: Condominio) = condominio.active &&
-        condominio.statusVerificacao == StatusVerificacao.VERIFICADO && condominio.visivelNaBusca
+    fun aceitaPedidos(condominio: Condominio) = condominio.habilitado() && condominio.visivelNaBusca
 
     fun unidadesParaPedido(condominioId: Long): List<Apartamento> {
         condominios.findByIdAndActiveTrue(condominioId)?.takeIf(::aceitaPedidos)
@@ -39,7 +38,7 @@ class SolicitacaoIngressoService(
     fun visiveis(): List<SolicitacaoIngresso> {
         val eu = requireNotNull(autorizacao.usuarioAtual().id)
         val escopo = autorizacao.escopo(GERENCIAR_MEMBROS)
-        val administradas = if (escopo.total) solicitacoes.findAll() else solicitacoes.findAllByCondominioIdIn(escopo.condominios)
+        val administradas = solicitacoes.findAllByCondominioIdIn(escopo.condominios)
         return (solicitacoes.findAllByUsuarioId(eu) + administradas).distinctBy { it.id }.sortedByDescending { it.id }
     }
 
@@ -92,7 +91,7 @@ class SolicitacaoIngressoService(
         val condominio = apartamento?.condominio
             ?: condominios.findByIdAndActiveTrue(condominioId ?: throw requisicaoInvalida("Informe o condomínio"))
             ?: throw naoEncontrado("Condomínio não encontrado")
-        // Condomínio não verificado ou oculto responde como inexistente.
+        // Condomínio arquivado ou oculto responde como inexistente.
         if (!aceitaPedidos(condominio)) throw naoEncontrado("Condomínio não encontrado")
         val cid = requireNotNull(condominio.id)
 

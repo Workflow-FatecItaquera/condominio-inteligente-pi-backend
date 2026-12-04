@@ -21,9 +21,10 @@ Tudo fica em `src/main/resources/application.properties`. Em um clone do Git, co
 | `spring.datasource.url` | host da Alwaysdata e nome do banco (mantenha `sslMode=VERIFY_IDENTITY`) |
 | `spring.datasource.username` e `spring.datasource.password` | usuário e senha do banco |
 | `app.jwt.secret` | chave aleatória com 32 caracteres ou mais |
-| `app.admin.senha` | opcional: 8 ou mais caracteres para criar `admin@condominio.com` |
 
 Porta, Hibernate (`validate`, sem alterar o esquema), fotografias e MQTT já vêm preenchidos. O arquivo preenchido é privado.
+
+Não há conta de administrador: quem cadastra um condomínio passa a ser o síndico dele.
 
 ## Executar
 
@@ -65,7 +66,7 @@ Evento publicado pelo firmware:
 {"deviceId":"condominio-esp32-01","eventType":"MOTION_DETECTED","sensor":"PIR","macAddress":"AA:BB:CC:DD:EE:FF","ipAddress":"192.168.0.10","timestamp":"2026-12-03T20:15:30","cameraTriggered":true}
 ```
 
-O equipamento é identificado pela constante `ID_DISPOSITIVO` do firmware, o mesmo identificador mostrado em **Equipamentos** (síndico) e na central de portaria. Ele precisa estar ativado em um condomínio.
+O equipamento é identificado pela constante `ID_DISPOSITIVO` do firmware, o mesmo identificador mostrado em **Equipamentos** (síndico) e na central de portaria. O síndico o associa ao condomínio em **Equipamentos**, informando esse identificador.
 
 Para conferir uma movimentação:
 
@@ -74,7 +75,7 @@ Para conferir uma movimentação:
 3. O console mostra `Evento MOTION_DETECTED do dispositivo condominio-esp32-01 gravado`.
 4. A movimentação aparece na central de portaria.
 
-Para demonstrar o comando, peça a abertura na central de portaria (perfil Portaria) e confirme: o LED que representa a trava acende por 3 segundos. O aplicativo informa apenas que o broker recebeu o pedido; o equipamento não devolve confirmação.
+Para demonstrar o comando, peça a abertura na central de portaria (perfil Porteiro) e confirme: o LED que representa a trava acende por 3 segundos. O aplicativo informa apenas que o broker recebeu o pedido; o equipamento não devolve confirmação.
 
 O broker é público: use somente dados fictícios. O comando aciona apenas o LED do protótipo acadêmico; não ligue fechadura, portão ou outro atuador real. Evite deixar dois backends ligados ao mesmo banco, pois cada um grava o mesmo evento.
 

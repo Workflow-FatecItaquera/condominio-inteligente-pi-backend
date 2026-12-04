@@ -6,11 +6,7 @@ import org.springframework.stereotype.Component
 
 @Component
 class AcessoVisitas(private val autorizacao: AutorizacaoCondominioService) {
-    fun exigir(cid: Long, permissao: Permissao): ContextoAcesso {
-        val contexto = autorizacao.exigir(cid, permissao)
-        if (contexto.adminPlataforma) throw acessoNegado()
-        return contexto
-    }
+    fun exigir(cid: Long, permissao: Permissao): ContextoAcesso = autorizacao.exigir(cid, permissao)
 
     fun escopo() = autorizacao.escopoUnidades(Permissao.CONSULTAR_VISITAS)
 

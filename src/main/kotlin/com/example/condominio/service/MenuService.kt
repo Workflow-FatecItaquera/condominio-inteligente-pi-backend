@@ -51,47 +51,44 @@ class MenuService(private val autorizacao: AutorizacaoCondominioService) {
     )
 
     fun montar(condominioId: Long?, perfil: String?): List<ItemMenuDTOResponse> {
-        val contaAdmin = autorizacao.ehAdminPlataforma()
         val papeisDaConta = condominioId?.let(autorizacao::papeis).orEmpty()
         // O perfil escolhido na tela só pode reduzir o que a conta já tem.
         val escolhido = PapelCondominio.entries.find { it.name == perfil }?.takeIf { it in papeisDaConta }
         val papeis = if (escolhido != null) setOf(escolhido) else papeisDaConta
-        val admin = escolhido == null && contaAdmin
 
-        fun eh(vararg aceitos: PapelCondominio) = admin || aceitos.any { it in papeis }
-        val participa = admin || papeis.isNotEmpty()
-        // Dados de visitantes exigem vínculo: o administrador da plataforma não os acessa.
-        val acessaVisitas = !contaAdmin && papeis.isNotEmpty()
+        fun eh(vararg aceitos: PapelCondominio) = aceitos.any { it in papeis }
+        val participa = papeis.isNotEmpty()
+        val sindico = eh(SINDICO)
 
         fun cadastro(id: String, titulo: String, icone: String, grava: Boolean) =
             ItemMenuDTOResponse(id, titulo, icone, criar = grava, editar = grava, excluir = grava)
 
         return listOfNotNull(
-            // Qualquer conta pode cadastrar um condomínio, que nasce pendente de verificação.
-            ItemMenuDTOResponse("condominios", "Condomínios", "building", true, camposDoCondominio, eh(SINDICO), admin),
-            ItemMenuDTOResponse("apartamentos", "Unidades", "home", eh(SINDICO), camposDaUnidade, eh(SINDICO), eh(SINDICO))
-                .takeIf { participa },
-            ItemMenuDTOResponse("usuarios", "Usuários", "person", criar = admin, editar = eh(SINDICO), excluir = admin)
-                .takeIf { eh(PORTARIA, SINDICO) },
+            // Qualquer conta pode cadastrar um condomínio e passa a ser o síndico dele.
+            ItemMenuDTOResponse("condominios", "Condomínios", "building", true, camposDoCondominio, sindico, sindico),
+            ItemMenuDTOResponse(
+                "apartamentos", if (eh(PORTARIA, SINDICO)) "Unidades" else "Minha unidade", "home",
+                sindico, camposDaUnidade, sindico, sindico
+            ).takeIf { participa },
+            // A conta é pessoal: o síndico cadastra pessoas, e cada uma altera ou desativa a própria.
+            cadastro("usuarios", "Usuários", "person", true).takeIf { sindico },
             ItemMenuDTOResponse("membros", "Membros", "person").takeIf { eh(SINDICO, PORTARIA) },
-            ItemMenuDTOResponse("ocupacoes", "Moradores por unidade", "home", true, camposDaOcupacao).takeIf { eh(SINDICO) },
+            ItemMenuDTOResponse("ocupacoes", "Moradores por unidade", "home", true, camposDaOcupacao).takeIf { sindico },
             ItemMenuDTOResponse("vinculos", "Pedidos de acesso", "link", true),
-            ItemMenuDTOResponse("areascomuns", "Áreas comuns", "sun", eh(SINDICO), camposDaArea, eh(SINDICO), eh(SINDICO))
+            ItemMenuDTOResponse("areascomuns", "Áreas comuns", "sun", sindico, camposDaArea, sindico, sindico)
                 .takeIf { participa },
-            cadastro("reservas", "Reservas", "cal", eh(MORADOR, SINDICO)).takeIf { participa },
-            // Só papéis locais: o administrador global não opera ocorrências sem vínculo.
+            cadastro("reservas", "Reservas", "cal", true).takeIf { eh(MORADOR, SINDICO) },
             ItemMenuDTOResponse("ocorrencias", "Ocorrências", "flag", true, camposDaOcorrencia, true, true)
-                .takeIf { papeis.isNotEmpty() },
-            ItemMenuDTOResponse("visitantes", "Visitantes", "pass", criar = true, editar = true, excluir = true)
-                .takeIf { acessaVisitas },
+                .takeIf { participa },
+            cadastro("visitantes", "Visitantes", "pass", true).takeIf { participa },
             ItemMenuDTOResponse(
                 "visitas", if (eh(PORTARIA, SINDICO)) "Visitas e acessos" else "Minhas visitas", "clock", criar = true
-            ).takeIf { acessaVisitas },
-            ItemMenuDTOResponse("encomendas", "Encomendas", "box", eh(PORTARIA), camposDaEncomenda, eh(PORTARIA), admin)
+            ).takeIf { participa },
+            ItemMenuDTOResponse("encomendas", "Encomendas", "box", eh(PORTARIA), camposDaEncomenda, eh(PORTARIA), sindico)
                 .takeIf { participa },
-            cadastro("cobrancas", "Cobranças", "wallet", eh(SINDICO)).takeIf { eh(MORADOR, SINDICO) },
-            cadastro("pagamentos", "Pagamentos registrados", "wallet", true).takeIf { eh(SINDICO) },
-            cadastro("despesas", "Despesas", "chart", true).takeIf { eh(SINDICO) }
+            cadastro("cobrancas", "Cobranças", "wallet", sindico).takeIf { eh(MORADOR, SINDICO) },
+            cadastro("pagamentos", "Pagamentos registrados", "wallet", sindico).takeIf { eh(MORADOR, SINDICO) },
+            cadastro("despesas", "Despesas", "chart", true).takeIf { sindico }
         )
     }
 }

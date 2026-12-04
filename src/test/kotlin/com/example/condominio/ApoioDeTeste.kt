@@ -84,8 +84,9 @@ abstract class ApoioDeTeste {
         return Pessoa(usuarios.findByEmail(email)!!.id!!, email, entrar(email).corpo)
     }
 
-    protected fun administrador(): Pessoa {
-        val pessoa = pessoa("admin")
+    /** Conta do antigo administrador global: o papel continua gravado no banco e não concede nada. */
+    protected fun contaDeAntigoAdministrador(): Pessoa {
+        val pessoa = pessoa("antigo-admin")
         usuarios.save(usuarios.findById(pessoa.id).orElseThrow().copy(papelGlobal = PapelGlobal.ADMIN))
         return pessoa
     }

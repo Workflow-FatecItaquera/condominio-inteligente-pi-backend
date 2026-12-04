@@ -2,7 +2,7 @@ package com.example.condominio.dto
 
 import java.time.LocalDateTime
 
-/** Formato da consulta administrativa já existente. As telas do condomínio usam EventoDispositivoDTOResponse. */
+/** Formato das rotas antigas /api/dispositivos. As telas do condomínio usam EventoDispositivoDTOResponse. */
 data class LogMovimentoDTOResponse(
     val id: Long,
     val deviceId: String,

@@ -17,18 +17,23 @@ class ApartamentoService(
     private val ocupacoes: VinculoApartamentoRepository
 ) {
 
+    /** Portaria e síndico veem o condomínio inteiro; o morador, as próprias unidades. */
+    private fun consulta() = autorizacao.escopoUnidades(VER_CONDOMINIO)
+
     fun lerTodos(): List<Apartamento> {
-        val escopo = autorizacao.escopo(VER_CONDOMINIO)
-        return if (escopo.total) repository.findAllByActiveTrue()
-        else repository.findAllByCondominioIdInAndActiveTrue(escopo.condominios)
+        val escopo = consulta()
+        return repository.findAllByCondominioIdInAndActiveTrue(autorizacao.escopo(VER_CONDOMINIO).condominios)
+            .filter(escopo::inclui)
     }
 
-    fun lerPorId(id: Long): Apartamento? =
-        repository.findByIdAndActiveTrue(id)?.takeIf { autorizacao.pode(it.condominio.id, VER_CONDOMINIO) }
+    fun lerPorId(id: Long): Apartamento? {
+        val escopo = consulta()
+        return repository.findByIdAndActiveTrue(id)?.takeIf(escopo::inclui)
+    }
 
     fun lerPorBloco(bloco: String): List<Apartamento> {
-        val escopo = autorizacao.escopo(VER_CONDOMINIO)
-        return repository.findByBlock(bloco).filter { escopo.inclui(it.condominio.id) }
+        val escopo = consulta()
+        return repository.findByBlock(bloco).filter(escopo::inclui)
     }
 
     fun cadastrar(apartamento: Apartamento): Apartamento {

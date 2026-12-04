@@ -44,13 +44,26 @@ class SwaggerOpenApiTests {
         return Resposta(resp.statusCode(), resp.body())
     }
 
-    private fun tokenAdmin(): String {
-        val r = chamar(
-            "Login do ADMIN inicial", "POST", "/auth/signin",
-            """{"email":"admin@condominio.com","senha":"senha-admin-somente-para-testes"}"""
+    /** Conta fictícia que cadastra o próprio condomínio e, com isso, é o síndico dele. */
+    private fun tokenSindico(): String {
+        chamar(
+            "Conta do síndico", "POST", "/auth/signup",
+            """{"nome":"Sindico Swagger","cpf":"23456789012","email":"$EMAIL","senha":"$SENHA"}"""
         )
-        assertEquals(200, r.status, "signin do admin deveria retornar 200: ${r.corpo}")
-        return r.corpo.trim().trim('"')
+        val r = chamar("Login do síndico", "POST", "/auth/signin", """{"email":"$EMAIL","senha":"$SENHA"}""")
+        assertEquals(200, r.status, "signin do síndico deveria retornar 200: ${r.corpo}")
+        val token = r.corpo.trim().trim('"')
+        chamar(
+            "Condomínio do síndico", "POST", "/api/condominios",
+            """{"nome":"Residencial Swagger","rua":"Rua Um","numero":1,"bairro":"Centro","cidade":"Santos","cnpj":"98765432000188"}""",
+            token
+        )
+        return token
+    }
+
+    private companion object {
+        const val EMAIL = "sindico.swagger@example.test"
+        const val SENHA = "senha-somente-para-testes"
     }
 
     private fun ultimoId(json: String): Long =
@@ -78,15 +91,17 @@ class SwaggerOpenApiTests {
             "/api/reservas", "/api/reservas/{id}", "/api/reservas/busca/{motivo}",
             "/api/encomendas", "/api/encomendas/{id}", "/api/encomendas/busca/{codigo}",
             "/api/ocorrencias", "/api/ocorrencias/{id}", "/api/ocorrencias/busca/{categoria}",
-            "/api/produtos-iot", "/api/condominios/{cid}/dispositivos", "/api/condominios/{cid}/dispositivos/ativar",
+            "/api/produtos-iot", "/api/condominios/{cid}/dispositivos", "/api/condominios/{cid}/dispositivos/integracao",
+            "/api/condominios/{cid}/usuarios",
             "/api/condominios/{cid}/dispositivos/{id}", "/api/condominios/{cid}/dispositivos/{id}/status",
             "/api/condominios/{cid}/dispositivos/{id}/eventos",
             "/api/condominios/{cid}/dispositivos/{id}/ultimo-movimento",
             "/api/condominios/{cid}/dispositivos/{id}/comandos", "/api/condominios/{cid}/comandos/{comandoId}",
-            "/api/condominios/{cid}/eventos-dispositivos", "/admin/dispositivos", "/admin/dispositivos/diagnostico",
+            "/api/condominios/{cid}/eventos-dispositivos",
             "/api/dispositivos/logs-movimento", "/api/dispositivos/{deviceId}"
         )
         assertTrue(!r.corpo.contains("/api/dispositivos/{deviceId}/abrir"), "a antiga rota de abertura foi removida")
+        assertTrue(!r.corpo.contains("\"/admin/"), "não há rotas de administrador")
         val faltando = caminhos.filter { !r.corpo.contains("\"$it\"") }
         assertTrue(faltando.isEmpty(), "caminhos ausentes no OpenAPI: $faltando")
     }
@@ -133,18 +148,16 @@ class SwaggerOpenApiTests {
     @Test
     @Order(10)
     fun `signin com credenciais invalidas retorna 401`() {
-        val r = chamar(
-            "Login com senha errada", "POST", "/auth/signin",
-            """{"email":"admin@condominio.com","senha":"senha-errada"}"""
-        )
+        tokenSindico()
+        val r = chamar("Login com senha errada", "POST", "/auth/signin", """{"email":"$EMAIL","senha":"senha-errada"}""")
         assertEquals(401, r.status)
-        assertTrue(r.corpo.contains("Credenciais inválidas"))
+        assertTrue(r.corpo.contains("A senha está incorreta."))
     }
 
     @Test
     @Order(11)
-    fun `signin do admin retorna token JWT`() {
-        val token = tokenAdmin()
+    fun `signin retorna token JWT`() {
+        val token = tokenSindico()
         assertEquals(3, token.split(".").size, "JWT tem 3 partes separadas por ponto")
     }
 
@@ -174,22 +187,22 @@ class SwaggerOpenApiTests {
 
     @Test
     @Order(21)
-    fun `todos os controllers respondem 200 na listagem para o ADMIN`() {
-        val token = tokenAdmin()
+    fun `todos os controllers respondem 200 na listagem para o sindico`() {
+        val token = tokenSindico()
         listOf(
             "usuarios", "condominios", "apartamentos", "areascomuns", "cobrancas",
             "pagamentos", "despesas", "reservas", "encomendas", "ocorrencias"
         ).forEach { recurso ->
-            val r = chamar("Listagem /api/$recurso (ADMIN)", "GET", "/api/$recurso", token = token)
+            val r = chamar("Listagem /api/$recurso (síndico)", "GET", "/api/$recurso", token = token)
             assertEquals(200, r.status, "GET /api/$recurso: ${r.corpo}")
         }
     }
 
     @Test
     @Order(22)
-    fun `administrador global nao consulta visitantes legados ou do condominio`() {
-        val token = tokenAdmin()
-        for (rota in listOf("/api/visitantes", "/api/condominios/1/visitantes")) {
+    fun `visitantes ficam nas rotas do proprio condominio`() {
+        val token = tokenSindico()
+        for (rota in listOf("/api/visitantes", "/api/condominios/999999/visitantes")) {
             assertEquals(403, chamar("Isolamento de visitantes", "GET", rota, token = token).status)
         }
     }
@@ -197,7 +210,7 @@ class SwaggerOpenApiTests {
     @Test
     @Order(30)
     fun `CRUD de condominio e apartamento pelos controllers`() {
-        val token = tokenAdmin()
+        val token = tokenSindico()
 
         // validação: corpo vazio -> 400 com mapa campo/mensagem (ApplicationExceptionHandler)
         assertEquals(400, chamar("Cadastro de condomínio inválido", "POST", "/api/condominios", "{}", token).status)

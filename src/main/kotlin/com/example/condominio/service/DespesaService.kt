@@ -14,8 +14,7 @@ class DespesaService(
 
     fun lerTodos(): List<Despesa> {
         val escopo = autorizacao.escopo(GERENCIAR_FINANCEIRO)
-        return if (escopo.total) repository.findAllByActiveTrue()
-        else repository.findAllByCondominioIdInAndActiveTrue(escopo.condominios)
+        return repository.findAllByCondominioIdInAndActiveTrue(escopo.condominios)
     }
 
     fun lerPorId(id: Long): Despesa? =

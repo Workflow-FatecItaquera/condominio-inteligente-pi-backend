@@ -61,12 +61,13 @@ data class Condominio(
     @JoinColumn(name = "criado_por_id", updatable = false)
     val criadoPor: Usuario? = null,
 
-    // O padrão da coluna vale para linhas anteriores à migração, todas cadastradas por um administrador.
+    // LEGADO da antiga verificação: novos condomínios nascem VERIFICADO e PENDENTE vale o mesmo.
+    // REJEITADO e SUSPENSO em registros antigos continuam bloqueados.
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @ColumnDefault("'VERIFICADO'")
     @Column(nullable = false, length = 20)
-    val statusVerificacao: StatusVerificacao = StatusVerificacao.PENDENTE,
+    val statusVerificacao: StatusVerificacao = StatusVerificacao.VERIFICADO,
 
     @ColumnDefault("true")
     @Column(nullable = false)

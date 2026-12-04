@@ -11,7 +11,6 @@ data class ContaDTOResponse(
     val foto: String?,
     /** Texto, como o formulário de perfil envia. */
     val avisosAtivos: String,
-    val papelGlobal: String,
     val condominioId: Long?,
     val condominios: List<CondominioAcessivelDTOResponse>,
     val vinculos: List<VinculoContaDTOResponse>

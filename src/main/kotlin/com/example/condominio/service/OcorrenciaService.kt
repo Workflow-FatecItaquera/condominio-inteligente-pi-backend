@@ -19,12 +19,12 @@ const val STATUS_ABERTA = "Aberta"
 const val STATUS_EM_ANDAMENTO = "Em andamento"
 const val STATUS_RESOLVIDA = "Resolvida"
 
-/** [alterar]: editar, mudar a visibilidade e apagar. [gerenciar]: administração (status e resposta). */
+/** [alterar]: editar, mudar a visibilidade e apagar. [gerenciar]: status e resposta, do síndico. */
 class AcessoOcorrencia(val alterar: Boolean, val gerenciar: Boolean)
 
 /**
  * Ocorrências são privadas por padrão. Quem decide o acesso é o vínculo ativo do usuário no condomínio da
- * ocorrência (e não o papel global): o administrador da plataforma só age por um vínculo que tenha.
+ * ocorrência.
  *
  * - síndico: todas as ocorrências do próprio condomínio, e as gerencia;
  * - morador e portaria: as que escreveram e as que o autor liberou ([VisibilidadeOcorrencia]);
@@ -53,7 +53,7 @@ class OcorrenciaService(
         fun podeAlterar(o: Ocorrencia) = gerencia || (ehAutor(o) && o.status.equals(STATUS_ABERTA, ignoreCase = true))
     }
 
-    /** Vínculo ativo com algum papel que registra ocorrências. Administrador sem vínculo não tem alcance. */
+    /** Vínculo ativo com algum papel que registra ocorrências. */
     private fun alcanceEm(condominioId: Long?): Alcance? {
         if (condominioId == null) return null
         val vinculo = autorizacao.vinculoAtivo(condominioId) ?: return null
@@ -108,7 +108,7 @@ class OcorrenciaService(
         }
         if (!alcance.podeAlterar(existente)) throw acessoNegado()
         if (!alcance.gerencia && !ocorrencia.status.equals(existente.status, ignoreCase = true)) {
-            throw acessoNegado("Somente a administração altera o status")
+            throw acessoNegado("Somente o síndico altera a situação da ocorrência.")
         }
         repository.save(
             ocorrencia.copy(
@@ -134,7 +134,7 @@ class OcorrenciaService(
         if (atual.status == STATUS_RESOLVIDA) throw conflito("A ocorrência já foi resolvida")
         if (resposta != null && resposta.length > 255) throw requisicaoInvalida("A resposta aceita até 255 caracteres")
         if (status == STATUS_RESOLVIDA && resposta == null && atual.resposta == null) {
-            throw requisicaoInvalida("Informe a resposta da administração")
+            throw requisicaoInvalida("Escreva uma resposta antes de resolver a ocorrência.")
         }
         atualizar(id, atual.copy(status = status, resposta = resposta ?: atual.resposta))
     }

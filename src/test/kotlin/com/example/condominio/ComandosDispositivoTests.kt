@@ -10,7 +10,6 @@ import com.example.condominio.repository.VinculoCondominioRepository
 import com.example.condominio.service.FalhaNoEnvioMqtt
 import com.example.condominio.service.LogMovimentoService
 import java.time.Instant
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
@@ -44,7 +43,7 @@ class ComandosDispositivoTests : ApoioDeTeste() {
     private lateinit var b: Condominio
     private lateinit var a101: Apartamento
     private lateinit var b101: Apartamento
-    private lateinit var admin: Pessoa
+    private lateinit var antigoAdmin: Pessoa
     private lateinit var sindicoA: Pessoa
     private lateinit var porteiroA: Pessoa
     private lateinit var moradorA: Pessoa
@@ -59,7 +58,7 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         b = condominio("Comandos B", "72000000000102")
         a101 = unidade(a, 101)
         b101 = unidade(b, 101)
-        admin = administrador()
+        antigoAdmin = contaDeAntigoAdministrador()
         sindicoA = membro("sindico-cmd-a", a, SINDICO)
         porteiroA = membro("porteiro-cmd-a", a, PORTARIA)
         moradorA = membro("morador-cmd-a", a, MORADOR, a101)
@@ -82,15 +81,8 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         }.`when`(eventos).publicarComandoAbertura(anyString())
     }
 
-    private fun ativar(onde: Condominio, sindico: Pessoa, deviceId: String): Long {
-        val codigo = UUID.randomUUID().toString()
-        criado("/admin/dispositivos", admin,
-            """{"identificadorExterno":"$deviceId","numeroSerie":"SN-$deviceId","codigoAtivacao":"$codigo"}""")
-        val resposta = chamar("POST", "/api/condominios/${onde.id}/dispositivos/ativar", sindico,
-            """{"identificadorExterno":"$deviceId","codigoAtivacao":"$codigo"}""")
-        assertEquals(200, resposta.status, resposta.corpo)
-        return resposta.json["id"].asLong()
-    }
+    private fun ativar(onde: Condominio, sindico: Pessoa, deviceId: String): Long =
+        criado("/api/condominios/${onde.id}/dispositivos", sindico, """{"identificadorExterno":"$deviceId"}""")
 
     private fun rota(onde: Condominio, id: Long) = "/api/condominios/${onde.id}/dispositivos/$id/comandos"
 
@@ -158,14 +150,14 @@ class ComandosDispositivoTests : ApoioDeTeste() {
     @Test
     fun quemNaoEPorteiroDoCondominioNaoComanda() {
         val antes = comandos.count()
-        for (quem in listOf(sindicoA, moradorA, admin, porteiroB)) {
+        for (quem in listOf(sindicoA, moradorA, antigoAdmin, porteiroB)) {
             assertEquals(403, status("POST", rota(a, idA), quem), quem.email)
         }
         assertEquals(401, chamar("POST", rota(a, idA)).status)
         assertEquals(404, status("POST", rota(b, idA), porteiroB))
         assertEquals(404, status("POST", rota(a, idB), porteiroA))
         assertEquals(404, status("POST", rota(a, idA), porteiroA, """{"visitaId":${visita(b, b101, sindicoB)}}"""))
-        for (quem in listOf(porteiroA, admin)) assertEquals(403, status("POST", "/api/dispositivos/esp-cmd-a/abrir", quem))
+        for (quem in listOf(porteiroA, antigoAdmin)) assertEquals(403, status("POST", "/api/dispositivos/esp-cmd-a/abrir", quem))
         assertTrue(publicados.isEmpty())
         assertEquals(antes, comandos.count())
     }

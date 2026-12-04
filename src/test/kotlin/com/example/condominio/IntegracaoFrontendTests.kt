@@ -31,14 +31,14 @@ class IntegracaoFrontendTests {
         http.send(builder.build(), HttpResponse.BodyHandlers.ofString())
 
     @Test
-    fun navegadorAlcancaAsRotasDaPlataformaSomenteDeOrigemLocal() {
+    fun navegadorAlcancaAsRotasDosEquipamentosSomenteDeOrigemLocal() {
         fun preflight(caminho: String, origem: String) = enviar(requisicao(caminho)
             .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
             .header("Origin", origem)
             .header("Access-Control-Request-Method", "GET")
             .header("Access-Control-Request-Headers", "authorization"))
         val local = "http://localhost:8081"
-        for (caminho in listOf("/admin/dispositivos", "/admin/dispositivos/diagnostico")) {
+        for (caminho in listOf("/api/condominios/1/dispositivos", "/api/condominios/1/dispositivos/integracao")) {
             val aceito = preflight(caminho, local)
             assertEquals(200, aceito.statusCode())
             assertEquals(local, aceito.headers().firstValue("Access-Control-Allow-Origin").orElse(""))

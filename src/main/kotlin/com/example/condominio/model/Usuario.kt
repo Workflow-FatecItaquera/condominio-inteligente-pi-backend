@@ -29,7 +29,7 @@ data class Usuario(
     @Column(length = 20)
     val telefone: String? = null,
 
-    /** LEGADO: mantido para não perder dados. Só o valor ADMIN ainda tem efeito. */
+    /** LEGADO: coluna obrigatória no banco existente. Não concede acesso; os papéis ficam nos vínculos. */
     @Column(nullable = false)
     val papeis: String = Papeis.MORADOR,
 
@@ -57,8 +57,4 @@ data class Usuario(
     @ColumnDefault("true")
     @Column(nullable = false)
     val avisosAtivos: Boolean = true
-) {
-    /** Contas administradoras criadas antes de [papelGlobal] são reconhecidas pela coluna legada. */
-    fun ehAdminPlataforma(): Boolean =
-        papelGlobal == PapelGlobal.ADMIN || papeis.split(",").any { it.trim() == Papeis.ADMIN }
-}
+)

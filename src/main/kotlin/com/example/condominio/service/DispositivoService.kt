@@ -1,20 +1,22 @@
 package com.example.condominio.service
 
-import com.example.condominio.dto.*
+import com.example.condominio.dto.AssociacaoDispositivoDTORequest
+import com.example.condominio.dto.DispositivoConfiguracaoDTORequest
 import com.example.condominio.model.AtivacaoDispositivo
 import com.example.condominio.model.Dispositivo
 import com.example.condominio.model.StatusAtivacao
 import com.example.condominio.repository.AreaComumRepository
 import com.example.condominio.repository.AtivacaoDispositivoRepository
 import com.example.condominio.repository.DispositivoRepository
-import com.example.condominio.security.*
 import com.example.condominio.security.Permissao.CONFIGURAR_DISPOSITIVOS
 import com.example.condominio.security.Permissao.CONSULTAR_DISPOSITIVOS
+import com.example.condominio.security.conflito
+import com.example.condominio.security.naoEncontrado
+import com.example.condominio.security.requisicaoInvalida
+import java.time.Instant
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.Instant
 
 @Service
 class DispositivoService(
@@ -23,55 +25,16 @@ class DispositivoService(
     private val areas: AreaComumRepository,
     private val produtos: ProdutoIoTService,
     private val autorizacao: AutorizacaoCondominioService,
-    private val senhas: PasswordEncoder,
     /** Teto de equipamentos desconhecidos guardados: o broker pode receber mensagens de qualquer um. */
     @Value("\${app.iot.limite-pendentes:50}") private val limitePendentes: Int
 ) {
 
-    fun listarTodos(status: StatusAtivacao?): List<Dispositivo> {
-        autorizacao.exigirAdminPlataforma()
-        return status?.let(repository::findAllByStatusAtivacaoOrderByIdentificadorExterno)
-            ?: repository.findAllByOrderByIdentificadorExterno()
-    }
-
-    @Transactional
-    fun registrarNoEstoque(dados: DispositivoEstoqueDTORequest): Dispositivo {
-        autorizacao.exigirAdminPlataforma()
-        val existente = repository.findByIdentificadorExterno(dados.identificadorExterno)
-        if (existente != null && existente.statusAtivacao != StatusAtivacao.PENDENTE) {
-            throw conflito("Este equipamento já está registrado")
-        }
-        val serie = dados.numeroSerie.trim()
-        if (repository.existsByNumeroSerie(serie)) throw conflito("Número de série já registrado")
-        val dispositivo = existente ?: Dispositivo(identificadorExterno = dados.identificadorExterno)
-        dados.nome?.trim()?.ifBlank { null }?.let { dispositivo.nome = it }
-        dispositivo.numeroSerie = serie
-        dispositivo.produto = produtos.lumenAccess()
-        dispositivo.codigoAtivacaoHash = senhas.encode(dados.codigoAtivacao)
-        dispositivo.statusAtivacao = StatusAtivacao.DISPONIVEL
-        return repository.save(dispositivo)
-    }
-
-    /** Devolve o equipamento ao estoque, com código novo. Só assim ele muda de condomínio. */
-    @Transactional
-    fun liberar(id: Long, dados: LiberacaoDTORequest): Dispositivo {
-        autorizacao.exigirAdminPlataforma()
-        val dispositivo = repository.findById(id).orElseThrow { naoEncontrado() }
-        if (dispositivo.statusAtivacao == StatusAtivacao.PENDENTE) throw conflito("Registre o equipamento primeiro")
-        encerrarAtivacao(dispositivo)
-        dispositivo.condominio = null
-        dispositivo.areaComum = null
-        dispositivo.localizacao = null
-        dispositivo.nome = dispositivo.identificadorExterno
-        dispositivo.ativadoEm = null
-        dispositivo.codigoAtivacaoHash = senhas.encode(dados.codigoAtivacao)
-        dispositivo.statusAtivacao = StatusAtivacao.DISPONIVEL
-        return repository.save(dispositivo)
-    }
-
     fun exigirConsulta(condominioId: Long) {
         autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
     }
+
+    /** Condomínios cujos eventos a sessão pode consultar. */
+    fun condominiosComConsulta(): Set<Long> = autorizacao.escopo(CONSULTAR_DISPOSITIVOS).condominios
 
     fun listar(condominioId: Long): List<Dispositivo> {
         exigirConsulta(condominioId)
@@ -79,27 +42,32 @@ class DispositivoService(
     }
 
     fun buscar(condominioId: Long, id: Long): Dispositivo {
-        autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
+        exigirConsulta(condominioId)
         return doCondominio(condominioId, id)
     }
 
+    /**
+     * O síndico associa o equipamento pelo identificador gravado no programa do Arduino. O que está em
+     * outro condomínio só muda depois que o síndico de lá o desvincular.
+     */
     @Transactional
-    fun ativar(condominioId: Long, dados: AtivacaoDTORequest): Dispositivo {
+    fun associar(condominioId: Long, dados: AssociacaoDispositivoDTORequest): Dispositivo {
         val vinculo = autorizacao.exigir(condominioId, CONFIGURAR_DISPOSITIVOS).vinculoObrigatorio()
         val dispositivo = repository.findByIdentificadorExterno(dados.identificadorExterno)
-        val resumo = dispositivo?.codigoAtivacaoHash
-        // Mesma resposta para código errado e equipamento inexistente: não revela o que há no estoque.
-        if (dispositivo == null || resumo == null || !senhas.matches(dados.codigoAtivacao, resumo)) {
-            throw requisicaoInvalida("Equipamento ou código de ativação inválido")
+            ?: Dispositivo(identificadorExterno = dados.identificadorExterno)
+        val dono = dispositivo.condominio
+        if (dono != null && dono.id != condominioId) {
+            throw conflito("Este equipamento já está vinculado a outro condomínio.")
         }
-        if (dispositivo.statusAtivacao == StatusAtivacao.ATIVADO) throw conflito("Este equipamento já está ativado")
-        val anterior = dispositivo.condominio
-        if (anterior != null && anterior.id != condominioId) {
-            throw conflito("Equipamento vinculado a outro condomínio: peça a liberação à plataforma")
+        if (dono != null && dispositivo.statusAtivacao == StatusAtivacao.ATIVADO) {
+            throw conflito("Este equipamento já está associado a este condomínio.")
         }
         dispositivo.condominio = vinculo.condominio
         dispositivo.statusAtivacao = StatusAtivacao.ATIVADO
         dispositivo.ativadoEm = Instant.now()
+        dispositivo.produto = dispositivo.produto ?: produtos.lumenAccess()
+        dispositivo.codigoAtivacaoHash = null
+        dispositivo.active = true
         dados.nome?.trim()?.ifBlank { null }?.let { dispositivo.nome = it }
         dados.localizacao?.trim()?.ifBlank { null }?.let { dispositivo.localizacao = it }
         val salvo = repository.saveAndFlush(dispositivo)
@@ -128,6 +96,21 @@ class DispositivoService(
         encerrarAtivacao(dispositivo)
         dispositivo.statusAtivacao = StatusAtivacao.DESATIVADO
         return repository.save(dispositivo)
+    }
+
+    /** Solta o equipamento, que pode ser associado de novo. Os eventos já recebidos continuam onde estão. */
+    @Transactional
+    fun desvincular(condominioId: Long, id: Long) {
+        autorizacao.exigir(condominioId, CONFIGURAR_DISPOSITIVOS)
+        val dispositivo = doCondominio(condominioId, id)
+        encerrarAtivacao(dispositivo)
+        dispositivo.condominio = null
+        dispositivo.areaComum = null
+        dispositivo.localizacao = null
+        dispositivo.nome = dispositivo.identificadorExterno
+        dispositivo.ativadoEm = null
+        dispositivo.statusAtivacao = StatusAtivacao.DISPONIVEL
+        repository.save(dispositivo)
     }
 
     /**

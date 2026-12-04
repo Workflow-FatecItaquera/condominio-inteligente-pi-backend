@@ -15,8 +15,4 @@ class PainelController(private val service: PainelService) {
     @GetMapping("/api/indicadores")
     fun indicadores(@RequestParam(name = "condominioId", required = false) condominioId: Long?): Map<String, Any> =
         service.indicadores(condominioId)
-
-    /** Ainda não há geração de notificações: a lista é sempre vazia. */
-    @GetMapping("/api/notificacoes")
-    fun notificacoes(): List<Any> = emptyList()
 }

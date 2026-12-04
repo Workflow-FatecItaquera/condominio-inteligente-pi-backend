@@ -26,11 +26,9 @@ class UsuarioMapper {
             cpf = usuario.cpf,
             email = usuario.email,
             telefone = usuario.telefone,
-            papeis = usuario.papeis,
             foto = usuario.foto,
             active = usuario.active,
             dataRegistro = usuario.dataRegistro,
-            papelGlobal = if (usuario.ehAdminPlataforma()) "ADMIN" else "USUARIO",
             temFoto = fotoVersao != null,
             fotoUrl = fotoVersao?.let { caminhoFotoUsuario(usuario.id ?: 0) },
             fotoVersao = fotoVersao

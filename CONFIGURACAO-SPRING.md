@@ -19,7 +19,7 @@ Nenhum perfil, script ou variável de ambiente é necessário. A precedência pa
 
 Use o host exato do painel, porta 3306 e o nome do banco MariaDB já homologado. Mantenha `sslMode=VERIFY_IDENTITY`, o driver `com.mysql.cj.jdbc.Driver`, o pool de até cinco conexões, o dialeto `com.example.condominio.config.MariaDbComConectorMySql` e `spring.jpa.hibernate.ddl-auto=validate`: a aplicação confere o esquema existente e não o altera. Usuário e senha ficam nos campos próprios, fora da URL. Ao iniciar contra o MariaDB, o aviso `HHH100045` (coluna `RESERVED`) é conhecido e não impede a validação.
 
-`app.jwt.secret` precisa de uma chave aleatória privativa (por exemplo, 32 bytes em Base64 gerados por um gerenciador de senhas). `app.jwt.expiration` está em milissegundos (86.400.000 = 24 h). Trocar a chave invalida os logins abertos. `app.admin.senha` vazia não cria administrador; preenchida com 8 ou mais caracteres, provisiona `admin@condominio.com` (ajustável por `app.admin.email`, `app.admin.nome`, `app.admin.cpf` e `app.admin.telefone`). Remova a senha depois de provisionar.
+`app.jwt.secret` precisa de uma chave aleatória privativa (por exemplo, 32 bytes em Base64 gerados por um gerenciador de senhas). `app.jwt.expiration` está em milissegundos (86.400.000 = 24 h). Trocar a chave invalida os logins abertos. Não há conta de administrador: quem cadastra um condomínio passa a ser o síndico dele, e as chaves `app.admin.*` de arquivos antigos são ignoradas.
 
 O CORS está em `SecurityConfiguration.origensDoFrontend()` (localhost e 127.0.0.1 em qualquer porta) e não tem chave no arquivo.
 
@@ -35,7 +35,7 @@ O modelo já vem pronto para o firmware original do Arduino: HiveMQ público, se
 
 O equipamento `condominio-esp32-01` publica em `condominio/condominio-esp32-01/eventos` e recebe `{"command":"OPEN"}` em `condominio/condominio-esp32-01/comandos`. Os eventos só aparecem no condomínio onde o equipamento está ativado. Para ouvir um só equipamento, troque o `+` pelo identificador. Duas instâncias do backend ligadas ao mesmo banco gravam o mesmo evento duas vezes.
 
-O broker é público e o firmware obedece a qualquer mensagem que contenha `OPEN`: use somente dados fictícios e deixe a abertura restrita ao LED do protótipo, sem fechadura, portão ou outro atuador real. Pela API, apenas a portaria do condomínio envia o comando. A situação da conexão aparece em `GET /admin/dispositivos/diagnostico`. O listener e o envio ficam em `service/LogMovimentoService.kt`; o backend conecta sem usuário e senha.
+O broker é público e o firmware obedece a qualquer mensagem que contenha `OPEN`: use somente dados fictícios e deixe a abertura restrita ao LED do protótipo, sem fechadura, portão ou outro atuador real. Pela API, apenas a portaria do condomínio envia o comando. A situação da conexão aparece em `GET /api/condominios/{cid}/dispositivos/integracao` e na tela Equipamentos. O listener e o envio ficam em `service/LogMovimentoService.kt`; o backend conecta sem usuário e senha.
 
 Ajuste opcional de IoT: `app.iot.limite-pendentes` (50). O horário do equipamento é lido em UTC−3 e o envio do comando espera até 8 segundos. Fotografias: até 1.048.576 bytes e 4096 pixels por lado.
 
@@ -52,9 +52,9 @@ A demonstração (`bootTestRun`) sobe H2 em memória com dados fictícios, escut
 
 Sem o script, `.\gradlew.bat bootTestRun` equivale à contingência. Sem nenhum parâmetro, o script executa a aplicação normal (`bootRun`).
 
-**Contas fictícias:** `admin@condominio.com`, `sindico@lumen.test`, `porteiro@lumen.test`, `morador@lumen.test` e as demais listadas no console. A senha de todas é `lumen.dev.senha` (8 ou mais caracteres). Se estiver vazia, o script pede uma no terminal sem exibi-la; pelo `gradlew` direto, uma senha é sorteada e mostrada no console.
+**Contas fictícias:** `sindico@lumen.test`, `porteiro@lumen.test`, `morador@lumen.test` e as demais listadas no console. A senha de todas é `lumen.dev.senha` (8 ou mais caracteres). Se estiver vazia, o script pede uma no terminal sem exibi-la; pelo `gradlew` direto, uma senha é sorteada e mostrada no console.
 
-**Wokwi:** o console da demonstração mostra o código de ativação de `condominio-esp32-wk` daquela execução; o síndico usa o código em Equipamentos → Ativar equipamento.
+**Wokwi:** `condominio-esp32-wk` começa livre; o síndico o associa em Equipamentos pelo identificador.
 
 `-Banco mysql` é a demonstração **gravando a massa fictícia** no banco do arquivo, e só aceita nomes com `homolog` ou `ensaio`.
 

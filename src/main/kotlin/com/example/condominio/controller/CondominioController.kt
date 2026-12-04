@@ -1,21 +1,23 @@
 package com.example.condominio.controller
 
-import org.springframework.web.server.ResponseStatusException
+import com.example.condominio.dto.CondominioDTORequest
+import com.example.condominio.dto.CondominioDTOResponse
+import com.example.condominio.dto.PessoaDoCondominioDTORequest
+import com.example.condominio.mapper.CondominioMapper
+import com.example.condominio.model.Condominio
+import com.example.condominio.model.TipoDonoImagem
+import com.example.condominio.service.CondominioService
+import com.example.condominio.service.FotoCadastroService
+import com.example.condominio.service.MembroService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
-import com.example.condominio.dto.CondominioDTORequest
-import com.example.condominio.dto.CondominioDTOResponse
-import com.example.condominio.mapper.CondominioMapper
-import com.example.condominio.model.Condominio
-import com.example.condominio.model.TipoDonoImagem
-import com.example.condominio.service.FotoCadastroService
-import com.example.condominio.service.CondominioService
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import org.springframework.web.server.ResponseStatusException
 
 @RestController
 @Tag(name = "Condomínios", description = "Cadastro dos condomínios")
@@ -27,7 +29,8 @@ import org.springframework.web.bind.annotation.*
 class CondominioController(
     private val service: CondominioService,
     private val mapper: CondominioMapper,
-    private val fotos: FotoCadastroService
+    private val fotos: FotoCadastroService,
+    private val membros: MembroService
 ) {
 
     private fun respostas(itens: List<Condominio>): List<CondominioDTOResponse> {
@@ -87,6 +90,13 @@ class CondominioController(
             ResponseEntity.status(500).body("Erro ao salvar o condomínio")
         }
     }
+
+    @Operation(summary = "Cadastra um morador ou porteiro já com acesso ao condomínio (síndico)")
+    @PostMapping("/{cid}/usuarios")
+    fun cadastrarPessoa(
+        @PathVariable("cid") cid: Long, @Valid @RequestBody dados: PessoaDoCondominioDTORequest
+    ): ResponseEntity<Map<String, Long>> =
+        ResponseEntity.status(201).body(mapOf("id" to membros.cadastrarPessoa(cid, dados)))
 
     @Operation(summary = "Atualiza condomínio", description = "Atualiza os dados do condomínio com o id informado.")
     @ApiResponses(

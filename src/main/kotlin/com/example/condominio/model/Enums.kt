@@ -1,6 +1,6 @@
 package com.example.condominio.model
 
-/** Papel da conta na plataforma. Não concede acesso local a nenhum condomínio. */
+/** LEGADO: do antigo administrador da plataforma. ADMIN existe só para ler registros antigos e não concede nada. */
 enum class PapelGlobal { USUARIO, ADMIN }
 
 enum class PapelCondominio { MORADOR, PORTARIA, SINDICO }

@@ -17,7 +17,7 @@ import org.springframework.web.multipart.MultipartFile
  * Fotografias de perfil, de condomínio e de área comum, na mesma tabela das fotos de visitantes, cada
  * uma com a permissão do próprio cadastro:
  * - perfil: somente a própria pessoa envia e remove; vê quem pode consultar a conta;
- * - condomínio: membros veem; síndico ou plataforma alteram;
+ * - condomínio: membros veem; o síndico altera;
  * - área comum: membros veem; quem gerencia as áreas altera.
  */
 @Service

@@ -24,5 +24,12 @@ interface PagamentoRegistradoRepository :
         @Param("formaPagamento") formaPagamento: String
     ): List<PagamentoRegistrado>
 
-    fun findAllByCobrancaApartamentoCondominioIdInAndActiveTrue(condominioIds: Collection<Long>): List<PagamentoRegistrado>
+    @Query(
+        "SELECT p FROM PagamentoRegistrado p WHERE p.active = true " +
+            "AND (p.cobranca.apartamento.condominio.id IN :condominios OR p.cobranca.apartamento.id IN :unidades)"
+    )
+    fun buscarVisiveis(
+        @Param("condominios") condominios: Collection<Long>,
+        @Param("unidades") unidades: Collection<Long>
+    ): List<PagamentoRegistrado>
 }

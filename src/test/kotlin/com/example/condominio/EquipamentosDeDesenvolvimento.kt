@@ -26,7 +26,7 @@ class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: Str
                     ModoMqttDeDesenvolvimento(
                         argumentos(url, variavel("LUMEN_MQTT_TOPICO")),
                         "MQTT em broker externo configurado para a demonstração. " +
-                            "Confira GET /admin/dispositivos/diagnostico.", null
+                            "A situação da conexão aparece na central de portaria.", null
                     )
                 }
                 else -> error("LUMEN_DEV_MQTT deve ser 'local' ou 'externo', não '$modo'")

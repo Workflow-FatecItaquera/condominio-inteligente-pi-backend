@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import java.util.UUID
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:cadastro-dispositivos;MODE=MySQL;DB_CLOSE_DELAY=-1"
@@ -20,19 +19,13 @@ class DispositivosMultiTenantTests : ApoioDeTeste() {
     @Autowired private lateinit var dispositivos: DispositivoRepository
     @Autowired private lateinit var ativacoes: AtivacaoDispositivoRepository
 
-    private fun estoque(admin: Pessoa, deviceId: String, codigo: String) = criado(
-        "/admin/dispositivos", admin,
-        """{"identificadorExterno":"$deviceId","numeroSerie":"SN-$deviceId","codigoAtivacao":"$codigo"}"""
-    )
-
-    private fun ativacao(deviceId: String, codigo: String) =
-        """{"identificadorExterno":"$deviceId","codigoAtivacao":"$codigo","localizacao":"Portaria"}"""
+    private fun associacao(deviceId: String) = """{"identificadorExterno":"$deviceId","localizacao":"Portaria"}"""
 
     @Test
-    fun cadastroAtivacaoConfiguracaoEIsolamento() {
+    fun associacaoConfiguracaoEIsolamento() {
         val a = condominio("IoT A", "70000000000101")
         val b = condominio("IoT B", "70000000000102")
-        val admin = administrador()
+        val antigoAdmin = contaDeAntigoAdministrador()
         val sindicoA = membro("sindico-iot-a", a, SINDICO)
         val porteiroA = membro("porteiro-iot-a", a, PORTARIA)
         val moradorA = membro("morador-iot-a", a, MORADOR, unidade(a, 101))
@@ -40,37 +33,27 @@ class DispositivosMultiTenantTests : ApoioDeTeste() {
         val porteiroB = membro("porteiro-iot-b", b, PORTARIA)
         val baseA = "/api/condominios/${a.id}/dispositivos"
         val baseB = "/api/condominios/${b.id}/dispositivos"
-        val codigo = UUID.randomUUID().toString()
-
-        assertEquals(403, status("POST", "/admin/dispositivos", sindicoA,
-            """{"identificadorExterno":"esp-x","numeroSerie":"X","codigoAtivacao":"$codigo"}"""))
-        assertEquals(400, status("POST", "/admin/dispositivos", admin,
-            """{"identificadorExterno":"a/b","numeroSerie":"Y","codigoAtivacao":"curto"}"""))
-        val id = estoque(admin, "esp-a-01", codigo)
-        assertFalse(dispositivos.findById(id).orElseThrow().codigoAtivacaoHash!!.contains(codigo))
-        assertEquals(409, status("POST", "/admin/dispositivos", admin,
-            """{"identificadorExterno":"esp-a-01","numeroSerie":"outra","codigoAtivacao":"$codigo"}"""))
 
         assertTrue(ids(baseA, sindicoA).isEmpty())
-        assertEquals(403, status("POST", "$baseA/ativar", porteiroA, ativacao("esp-a-01", codigo)))
-        assertEquals(403, status("POST", "$baseA/ativar", moradorA, ativacao("esp-a-01", codigo)))
-        assertEquals(403, status("POST", "$baseA/ativar", admin, ativacao("esp-a-01", codigo)))
-        assertEquals(403, status("POST", "$baseA/ativar", sindicoB, ativacao("esp-a-01", codigo)))
-        assertEquals(400, status("POST", "$baseA/ativar", sindicoA, ativacao("esp-a-01", "codigo-errado")))
-        assertEquals(400, status("POST", "$baseA/ativar", sindicoA, ativacao("nao-existe", codigo)))
+        for (quem in listOf(porteiroA, moradorA, antigoAdmin, sindicoB)) {
+            assertEquals(403, status("POST", baseA, quem, associacao("esp-a-01")), quem.email)
+        }
+        assertEquals(400, status("POST", baseA, sindicoA, associacao("a/b")))
 
-        val ativado = chamar("POST", "$baseA/ativar", sindicoA, ativacao("esp-a-01", codigo))
-        assertEquals(200, ativado.status, ativado.corpo)
-        assertEquals("esp-a-01", ativado.json["nome"].asText(), "nome inicial é o deviceId")
-        assertEquals("ATIVADO", ativado.json["statusAtivacao"].asText())
-        assertEquals("DESCONHECIDA", ativado.json["conectividade"].asText())
-        assertEquals("LUMEN_ACCESS", ativado.json["produto"]["codigo"].asText())
-        assertFalse(ativado.corpo.contains(codigo))
-        assertEquals(409, status("POST", "$baseB/ativar", sindicoB, ativacao("esp-a-01", codigo)))
+        val associado = chamar("POST", baseA, sindicoA, associacao("esp-a-01"))
+        assertEquals(201, associado.status, associado.corpo)
+        val id = associado.json["id"].asLong()
+        assertEquals("esp-a-01", associado.json["nome"].asText(), "nome inicial é o deviceId")
+        assertEquals("ATIVADO", associado.json["statusAtivacao"].asText())
+        assertEquals("DESCONHECIDA", associado.json["conectividade"].asText())
+        assertEquals("LUMEN_ACCESS", associado.json["produto"]["codigo"].asText())
+        assertNull(dispositivos.findById(id).orElseThrow().codigoAtivacaoHash)
+        assertEquals(409, status("POST", baseB, sindicoB, associacao("esp-a-01")))
+        assertEquals(409, status("POST", baseA, sindicoA, associacao("esp-a-01")))
 
         assertEquals(setOf(id), ids(baseA, porteiroA))
         assertEquals(403, status("GET", baseA, moradorA))
-        assertEquals(403, status("GET", baseA, admin))
+        assertEquals(403, status("GET", baseA, antigoAdmin))
         assertEquals(403, status("GET", baseA, porteiroB))
         assertEquals(404, status("GET", "$baseB/$id", porteiroB))
         val novoNome = """{"nome":"Portão social","localizacao":"Entrada"}"""
@@ -83,22 +66,26 @@ class DispositivosMultiTenantTests : ApoioDeTeste() {
 
         assertEquals(200, status("POST", "$baseA/$id/desativar", sindicoA))
         assertEquals(409, status("POST", "$baseA/$id/desativar", sindicoA))
-        assertEquals(409, status("POST", "$baseB/ativar", sindicoB, ativacao("esp-a-01", codigo)))
-        val outro = UUID.randomUUID().toString()
-        assertEquals(200, status("POST", "/admin/dispositivos/$id/liberar", admin, """{"codigoAtivacao":"$outro"}"""))
-        assertEquals(400, status("POST", "$baseB/ativar", sindicoB, ativacao("esp-a-01", codigo)))
-        assertEquals(200, status("POST", "$baseB/ativar", sindicoB, ativacao("esp-a-01", outro)))
+        assertEquals(409, status("POST", baseB, sindicoB, associacao("esp-a-01")), "desativado continua no condomínio")
+        assertEquals(403, status("DELETE", "$baseA/$id", porteiroA))
+        assertEquals(404, status("DELETE", "$baseB/$id", sindicoB))
+        assertEquals(204, status("DELETE", "$baseA/$id", sindicoA))
+        assertEquals(201, status("POST", baseB, sindicoB, associacao("esp-a-01")))
         assertTrue(ids(baseA, sindicoA).isEmpty())
         assertEquals(2, ativacoes.findAllByDispositivoIdOrderByAtivadoEm(id).size)
     }
 
     @Test
-    fun condominioSemEquipamentoOuNaoVerificado() {
-        val pendente = condominio("IoT pendente", "70000000000103", StatusVerificacao.PENDENTE)
-        val sindico = membro("sindico-iot-p", pendente, SINDICO)
-        assertEquals(403, status("GET", "/api/condominios/${pendente.id}/dispositivos", sindico))
-        assertEquals(201, status("POST", "/api/condominios/${pendente.id}/visitantes", sindico,
+    fun condominioAntigoSemVerificacaoFuncionaEOSuspensoNao() {
+        val antigo = condominio("IoT antigo", "70000000000103", StatusVerificacao.PENDENTE)
+        val sindico = membro("sindico-iot-p", antigo, SINDICO)
+        assertEquals(200, status("GET", "/api/condominios/${antigo.id}/dispositivos", sindico))
+        assertEquals(201, status("POST", "/api/condominios/${antigo.id}/visitantes", sindico,
             """{"nome":"Visita manual","documento":"D-123456"}"""))
         assertEquals(200, status("GET", "/api/produtos-iot", sindico))
+
+        val suspenso = condominio("IoT suspenso", "70000000000104", StatusVerificacao.SUSPENSO)
+        val outro = membro("sindico-iot-s", suspenso, SINDICO)
+        assertEquals(403, status("GET", "/api/condominios/${suspenso.id}/dispositivos", outro))
     }
 }

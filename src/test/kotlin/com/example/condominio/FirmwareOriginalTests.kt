@@ -50,16 +50,12 @@ class FirmwareOriginalTests : ApoioDeTeste() {
 
     @Test
     fun movimentoChegaAoCondominioEAberturaChegaAoEquipamento() {
-        val admin = administrador()
         val condominio = condominio("Firmware Original", "74000000000101")
         val sindico = membro("sindico-firmware", condominio, SINDICO)
         val porteiro = membro("porteiro-firmware", condominio, PORTARIA)
-        criado("/admin/dispositivos", admin,
-            """{"identificadorExterno":"$DISPOSITIVO","numeroSerie":"SN-01","codigoAtivacao":"codigo-ficticio-97"}""")
-        val ativado = chamar("POST", "/api/condominios/${condominio.id}/dispositivos/ativar", sindico,
-            """{"identificadorExterno":"$DISPOSITIVO","codigoAtivacao":"codigo-ficticio-97"}""")
-        assertEquals(200, ativado.status, ativado.corpo)
-        val rota = "/api/condominios/${condominio.id}/dispositivos/${ativado.json["id"].asLong()}"
+        val equipamentoId = criado("/api/condominios/${condominio.id}/dispositivos", sindico,
+            """{"identificadorExterno":"$DISPOSITIVO"}""")
+        val rota = "/api/condominios/${condominio.id}/dispositivos/$equipamentoId"
 
         val recebidos = LinkedBlockingQueue<String>()
         val equipamento = MqttClient(broker.url, "${DISPOSITIVO}-AABBCCDDEEFF", MemoryPersistence())

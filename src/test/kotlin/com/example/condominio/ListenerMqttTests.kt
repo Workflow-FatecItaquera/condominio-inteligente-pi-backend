@@ -2,8 +2,10 @@ package com.example.condominio
 
 import com.example.condominio.model.PapelCondominio.PORTARIA
 import com.example.condominio.model.PapelCondominio.SINDICO
-import com.example.condominio.service.LogMovimentoService
 import com.example.condominio.repository.LogMovimentoRepository
+import com.example.condominio.service.LogMovimentoService
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttMessage
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
@@ -15,9 +17,6 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
-import java.util.UUID
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
 
 /**
  * O listener real (cliente Paho) contra um broker mínimo em 127.0.0.1. Prova a integração do
@@ -83,32 +82,28 @@ class ListenerMqttTests : ApoioDeTeste() {
         publicar("condominio/esp-virtual/eventos", evento("esp-virtual"))
         esperar("evento após reconexão") { logs.count() == 3L }
 
-        val admin = administrador()
         val a = condominio("Listener A", "73000000000101")
         val sindico = membro("sindico-mqtt", a, SINDICO)
         val porteiro = membro("porteiro-mqtt", a, PORTARIA)
-        val codigo = UUID.randomUUID().toString()
-        criado("/admin/dispositivos", admin,
-            """{"identificadorExterno":"esp-virtual","numeroSerie":"SN-V","codigoAtivacao":"$codigo"}""")
-        val ativado = chamar("POST", "/api/condominios/${a.id}/dispositivos/ativar", sindico,
-            """{"identificadorExterno":"esp-virtual","codigoAtivacao":"$codigo"}""")
-        assertEquals(200, ativado.status, ativado.corpo)
+        val equipamentoId = criado("/api/condominios/${a.id}/dispositivos", sindico,
+            """{"identificadorExterno":"esp-virtual"}""")
 
         val recebido = LinkedBlockingQueue<String>()
         val equipamento = MqttClient(broker.url, "esp-virtual-assinante", MemoryPersistence())
         equipamento.connect()
         equipamento.subscribe("condominio/esp-virtual/comandos") { _, m -> recebido.add(m.payload.decodeToString()) }
         val comando = chamar("POST",
-            "/api/condominios/${a.id}/dispositivos/${ativado.json["id"].asLong()}/comandos", porteiro)
+            "/api/condominios/${a.id}/dispositivos/$equipamentoId/comandos", porteiro)
         assertEquals(201, comando.status, comando.corpo)
         assertEquals("""{"command":"OPEN"}""", recebido.poll(10, TimeUnit.SECONDS))
         equipamento.disconnect()
         equipamento.close()
 
-        val diagnostico = ler("/admin/dispositivos/diagnostico", admin)["recebimento"]
+        val integracao = "/api/condominios/${a.id}/dispositivos/integracao"
+        val diagnostico = ler(integracao, porteiro)["recebimento"]
         assertTrue(diagnostico["conectado"].asBoolean())
         assertEquals(broker.url, diagnostico["broker"].asText())
-        assertTrue(ler("/admin/dispositivos/diagnostico", admin)["envio"]["disponivel"].asBoolean())
-        assertEquals(403, status("GET", "/admin/dispositivos/diagnostico", pessoa("curioso")))
+        assertTrue(ler(integracao, sindico)["envio"]["disponivel"].asBoolean())
+        assertEquals(403, status("GET", integracao, pessoa("curioso")))
     }
 }

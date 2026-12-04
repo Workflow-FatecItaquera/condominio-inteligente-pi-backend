@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param
 
 interface UsuarioRepository : JpaRepository<Usuario, Long> {
     fun findByEmail(email: String): Usuario?
+    fun findFirstByEmailIgnoreCaseOrderById(email: String): Usuario?
     fun findByCpf(cpf: String): Usuario?
     fun findAllByActiveTrue(): List<Usuario>
     fun findByIdAndActiveTrue(id: Long): Usuario?
