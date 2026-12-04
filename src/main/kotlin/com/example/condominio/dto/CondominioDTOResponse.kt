@@ -19,7 +19,6 @@ data class CondominioDTOResponse(
     val emailContato: String? = null,
     val statusVerificacao: String = "PENDENTE",
 
-    /** Fotografia armazenada: baixar em [fotoUrl] com Authorization; [fotoVersao] muda a cada troca. */
     val temFoto: Boolean = false,
     val fotoUrl: String? = null,
     val fotoVersao: String? = null

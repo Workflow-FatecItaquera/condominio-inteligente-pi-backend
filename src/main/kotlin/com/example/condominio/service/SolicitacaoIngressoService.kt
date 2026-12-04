@@ -26,7 +26,6 @@ class SolicitacaoIngressoService(
 
     private val limitePendentes = 10
 
-    /** Condomínios que aceitam pedidos: verificados, ativos e visíveis na busca. */
     fun aceitaPedidos(condominio: Condominio) = condominio.active &&
         condominio.statusVerificacao == StatusVerificacao.VERIFICADO && condominio.visivelNaBusca
 
@@ -37,7 +36,6 @@ class SolicitacaoIngressoService(
             .sortedWith(compareBy({ it.bloco }, { it.numero }))
     }
 
-    /** Pedidos da própria conta e os dos condomínios que ela administra. */
     fun visiveis(): List<SolicitacaoIngresso> {
         val eu = requireNotNull(autorizacao.usuarioAtual().id)
         val escopo = autorizacao.escopo(GERENCIAR_MEMBROS)
@@ -120,7 +118,6 @@ class SolicitacaoIngressoService(
         )
     }
 
-    /** Somente quem pediu pode desistir, e apenas enquanto aguarda análise. */
     fun cancelar(id: Long) {
         val solicitacao = buscarVisivel(id) ?: throw naoEncontrado()
         if (solicitacao.usuario.id != autorizacao.usuarioAtual().id) throw acessoNegado("Somente quem pediu pode cancelar")

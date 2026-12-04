@@ -31,7 +31,6 @@ import java.io.ByteArrayOutputStream
 import java.util.UUID
 import javax.imageio.ImageIO
 
-/** Fotografia do visitante: upload, recuperação, validação, limite e isolamento entre condomínios. */
 @SpringBootTest(properties = [
     "spring.datasource.url=jdbc:h2:mem:fotosvisitante;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "app.mqtt.enabled=false"
@@ -366,13 +365,11 @@ class FotoVisitanteTests {
     @Test
     fun `condominio B nao alcanca a foto de visitante de A`() {
         val p = comFoto()
-        // Rota de A: 403 (sem vínculo em A).
         for (token in listOf(moradorB, portariaB)) {
             assertEquals(403, executar("GET", foto(p), token).status)
             assertEquals(403, enviar(HttpMethod.PUT, foto(p), token, imagem()).status)
             assertEquals(403, executar("DELETE", foto(p), token).status)
         }
-        // Rota de B com id de A: 404.
         assertEquals(404, executar("GET", foto(p, baseB), moradorB).status)
         assertEquals(404, executar("GET", foto(p, baseB), portariaB).status)
         assertEquals(404, enviar(HttpMethod.PUT, foto(p, baseB), moradorB, imagem()).status)

@@ -15,7 +15,6 @@ data class UsuarioDTOResponse(
 
     val papelGlobal: String = "USUARIO",
 
-    /** Fotografia armazenada: baixar em [fotoUrl] com Authorization; [fotoVersao] muda a cada troca. */
     val temFoto: Boolean = false,
     val fotoUrl: String? = null,
     val fotoVersao: String? = null

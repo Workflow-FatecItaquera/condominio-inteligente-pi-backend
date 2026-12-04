@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 
-/** Registro feito pela plataforma: é o que torna um equipamento autorizado a ser ativado. */
 data class DispositivoEstoqueDTORequest(
     @field:NotBlank @field:Pattern(regexp = Dispositivo.FORMATO_DEVICE_ID, message = Dispositivo.DEVICE_ID_INVALIDO)
     val identificadorExterno: String,

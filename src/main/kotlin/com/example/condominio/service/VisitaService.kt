@@ -61,7 +61,6 @@ class VisitaService(
         if (visitantes.isEmpty()) emptyMap()
         else fotos.versoes(cid, TipoDonoImagem.VISITANTE, visitantes.distinct()).associate { it.donoId to it.sha256 }
 
-    /** Acrescenta apenas os metadados da fotografia; os bytes saem pela rota própria. */
     private fun comFotos(cid: Long, lista: List<VisitaDTOResponse>): List<VisitaDTOResponse> {
         val versoes = versoesDasFotos(cid, lista.map { it.visitante.id })
         return lista.map {

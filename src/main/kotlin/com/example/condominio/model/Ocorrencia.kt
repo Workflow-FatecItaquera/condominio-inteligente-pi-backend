@@ -4,16 +4,7 @@ import jakarta.persistence.*
 import java.time.LocalDateTime
 
 /** Quem, além do autor e da administração (síndico), enxerga a ocorrência. */
-enum class VisibilidadeOcorrencia {
-    /** Somente o autor e o síndico. */
-    RESTRITA,
-
-    /** Autor, síndico e a portaria do condomínio. */
-    PORTARIA,
-
-    /** Todos os membros ativos do condomínio. */
-    CONDOMINIO
-}
+enum class VisibilidadeOcorrencia { RESTRITA, PORTARIA, CONDOMINIO }
 
 @Entity
 @Table(name = "ocorrencias")

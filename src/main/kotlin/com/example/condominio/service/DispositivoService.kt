@@ -34,7 +34,6 @@ class DispositivoService(
             ?: repository.findAllByOrderByIdentificadorExterno()
     }
 
-    /** Autoriza um equipamento novo, ou um que até então só tinha aparecido no MQTT. */
     @Transactional
     fun registrarNoEstoque(dados: DispositivoEstoqueDTORequest): Dispositivo {
         autorizacao.exigirAdminPlataforma()

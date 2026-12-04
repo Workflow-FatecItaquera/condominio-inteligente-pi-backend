@@ -11,7 +11,6 @@ import org.springframework.boot.test.context.SpringBootTest
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-/** Cadastros operados pelas telas de CRUD: ciclo completo, condomínio em uso, agenda e menu. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:cadastros;MODE=MySQL;DB_CLOSE_DELAY=-1"
 ])
@@ -57,7 +56,6 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
         return resposta.json.map { it.get("id").asLong() }.toSet()
     }
 
-    /** POST, GET da listagem, GET por id, PUT e DELETE, conferindo que a listagem acompanha. */
     private fun ciclo(
         caminho: String, quemGrava: Pessoa, novo: String, alterado: String,
         quemExclui: Pessoa = quemGrava, confere: Pair<String, String>
@@ -142,7 +140,6 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
             assertEquals(tudo, noNorte + noSul, recurso)
         }
         assertEquals(setOf(areaSul.id!!), listar("/api/areascomuns", duplo, sul))
-        // Informar um condomínio alheio não abre nada.
         listOf("condominios", "apartamentos", "areascomuns", "reservas", "encomendas", "ocorrencias", "usuarios").forEach {
             val alheio = listar("/api/$it", sindico, sul)
             assertTrue(alheio.isEmpty() || alheio == setOf(sindico.id), "$it: $alheio")
@@ -184,7 +181,6 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
 
         val doMorador = menu(morador, "?condominioId=${norte.id}")
         assertEquals("----" + "--", doMorador["cobrancas"])
-        // O autor edita e apaga o próprio relato enquanto aberto; cada registro diz se pode.
         assertEquals("credex", doMorador["ocorrencias"])
         assertEquals("credex", doMorador["reservas"])
         listOf("pagamentos", "despesas", "usuarios").forEach { assertFalse(it in doMorador, it) }

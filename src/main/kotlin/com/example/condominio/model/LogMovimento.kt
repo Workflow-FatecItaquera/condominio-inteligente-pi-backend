@@ -4,7 +4,6 @@ import jakarta.persistence.*
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
-/** Evento publicado pelo equipamento (tabela `log_movimento`, evoluída para multi-tenant). */
 @Entity
 @Table(name = "log_movimento", indexes = [
     Index(name = "idx_log_movimento_dispositivo", columnList = "dispositivo_id, receivedAt"),
@@ -30,7 +29,7 @@ data class LogMovimento(
     @Column(length = 50, nullable = false)
     val ipAddress: String = "",
 
-    /** Hora local do equipamento (UTC−3). Nulo quando ele não tinha relógio: nunca é inventado. */
+    /** Nulo quando o equipamento não tinha relógio: o horário nunca é inventado. */
     @Column(nullable = true)
     val timestamp: LocalDateTime? = null,
 

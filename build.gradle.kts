@@ -55,7 +55,7 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-// bootRun e IntelliJ usam os recursos locais. JARs compartilhados recebem a configuracao por fora.
+// O JAR não leva o application.properties local, que contém credenciais.
 tasks.withType<Jar>().configureEach {
     exclude("application.properties", "**/application.properties")
 }

@@ -43,7 +43,6 @@ class FotoVisitanteController(private val service: FotoVisitanteService) {
     fun remover(@PathVariable cid: Long, @PathVariable id: Long) = service.remover(cid, id)
 }
 
-/** Resposta privada: o navegador revalida a cada uso e nenhum cache compartilhado a guarda. */
 fun respostaDeImagem(imagem: ImagemArmazenada): ResponseEntity<ByteArray> = ResponseEntity.ok()
     .contentType(MediaType.parseMediaType(imagem.contentType))
     .contentLength(imagem.tamanho.toLong())

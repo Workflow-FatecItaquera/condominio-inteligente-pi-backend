@@ -5,7 +5,6 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import java.time.Instant
 
-/** Participação de uma conta em um condomínio. Há no máximo um vínculo por par usuário–condomínio. */
 @Entity
 @Table(
     name = "vinculos_condominio",

@@ -199,7 +199,6 @@ class LogMovimentoService(
 
     fun modoDeEnvio() = if (mqttHabilitado) ModoTransporte.MQTT else ModoTransporte.DESATIVADO
 
-    /** Motivo pelo qual nenhum comando pode sair agora; nulo quando o envio está disponível. */
     fun envioIndisponivel(): String? = if (mqttHabilitado) null else "O MQTT está desligado neste servidor"
 
     /**

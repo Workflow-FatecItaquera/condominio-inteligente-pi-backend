@@ -28,7 +28,6 @@ interface OcorrenciaRepository : JpaRepository<Ocorrencia, Long> {
 
     fun findAllByCondominioIdAndActiveTrue(condominioId: Long): List<Ocorrencia>
 
-    /** Ocorrências do condomínio escritas pelo vínculo ou com a visibilidade informada. */
     @Query(
         """
         SELECT o

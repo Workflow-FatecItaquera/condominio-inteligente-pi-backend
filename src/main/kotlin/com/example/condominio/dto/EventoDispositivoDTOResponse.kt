@@ -11,14 +11,10 @@ data class EventoDispositivoDTOResponse(
     val sensor: String,
     val macAddress: String,
     val ipAddress: String,
-    /** Texto como o equipamento enviou (hora local, sem fuso); nulo se ele não tinha relógio. */
     val timestamp: String?,
-    /** [timestamp] convertido para instante com o fuso configurado do equipamento. */
     val ocorridoEm: Instant?,
     val horarioDisponivel: Boolean,
-    /** Quando o servidor recebeu. Não é a hora da movimentação. */
     val receivedAt: Instant,
-    /** Indica que o LED da câmera foi acionado, não que exista uma fotografia. */
     val cameraTriggered: Boolean,
     /** Sempre falso: qualquer imagem exibida junto do evento é demonstrativa. */
     val imagemReal: Boolean = false

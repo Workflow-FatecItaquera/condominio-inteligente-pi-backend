@@ -40,7 +40,6 @@ class OcorrenciaService(
     private class Alcance(val vinculo: VinculoCondominio, val papeis: Set<PapelCondominio>) {
         val gerencia = papeis.any { it in GERENCIAR_OCORRENCIAS.papeis }
 
-        /** Níveis de visibilidade que este vínculo enxerga mesmo sem ser o autor. */
         val visibilidades: Set<VisibilidadeOcorrencia> =
             if (PORTARIA in papeis) setOf(CONDOMINIO, VisibilidadeOcorrencia.PORTARIA) else setOf(CONDOMINIO)
 
@@ -67,7 +66,6 @@ class OcorrenciaService(
         return AcessoOcorrencia(alcance?.podeAlterar(ocorrencia) == true, alcance?.gerencia == true)
     }
 
-    /** A permissão não dispensa vínculo: o administrador global só entra onde tem papel local. */
     fun lerTodos(): List<Ocorrencia> =
         autorizacao.escopo(REGISTRAR_OCORRENCIAS).condominios.flatMap { cid ->
             val alcance = alcanceEm(cid) ?: return@flatMap emptyList<Ocorrencia>()

@@ -15,7 +15,6 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-/** Mensagens no formato do firmware entregues direto ao service, sem broker. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:eventos-dispositivos;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "app.iot.limite-pendentes=2"
@@ -58,7 +57,6 @@ class EventosDispositivoTests : ApoioDeTeste() {
         val sindicoB = membro("sindico-ev-b", b, SINDICO)
         val porteiroB = membro("porteiro-ev-b", b, PORTARIA)
 
-        // Desconhecido: guardado e pendente, sem condomínio, mesmo que a mensagem diga qual quer.
         val desconhecido = receber("esp-novo", payload("esp-novo", extra = ""","condominioId":${a.id}"""))!!
         assertNull(desconhecido.condominio)
         val pendente = dispositivos.findByIdentificadorExterno("esp-novo")!!
@@ -80,7 +78,6 @@ class EventosDispositivoTests : ApoioDeTeste() {
         assertEquals(b.id, deB.condominio?.id)
         assertNull(semRelogio.timestamp, "horário indisponível não é inventado")
 
-        // O mais recente é o último recebido, ainda que sem horário do equipamento.
         val ultimo = ler("$baseA/ultimo-movimento", porteiroA)
         assertEquals(semRelogio.id, ultimo["id"].asLong())
         assertTrue(ultimo["timestamp"].isNull)
@@ -101,7 +98,6 @@ class EventosDispositivoTests : ApoioDeTeste() {
         assertEquals(setOf(deB.id), ids("$baseB/eventos", porteiroB))
         assertNotNull(dispositivos.findById(idA).orElseThrow().ultimoContatoEm)
 
-        // Isolamento e papéis.
         for (rota in listOf("$baseA/eventos", "$baseA/ultimo-movimento", "/api/condominios/${a.id}/eventos-dispositivos")) {
             assertEquals(403, status("GET", rota, porteiroB), rota)
             assertEquals(403, status("GET", rota, moradorA), rota)
@@ -111,12 +107,10 @@ class EventosDispositivoTests : ApoioDeTeste() {
         assertEquals(404, status("GET", "/api/condominios/${b.id}/dispositivos/$idA/eventos", porteiroB))
         assertEquals(404, status("GET", "/api/condominios/${b.id}/dispositivos/$idA/ultimo-movimento", porteiroB))
 
-        // Desativado: o evento continua guardado, mas já não entra no condomínio.
         assertEquals(200, status("POST", "$baseA/desativar", sindicoA))
         assertNull(receber("esp-novo")!!.condominio)
         assertEquals(2, ler("$baseA/eventos", sindicoA)["total"].asInt())
 
-        // As consultas antigas continuam restritas à plataforma.
         assertEquals(403, status("GET", "/api/dispositivos/esp-novo", sindicoA))
         assertEquals(200, status("GET", "/api/dispositivos/esp-novo", admin))
     }

@@ -2,7 +2,6 @@ package com.example.condominio.dto
 
 import java.time.Instant
 
-/** Metadados de uma fotografia de cadastro. Os bytes só saem pela rota informada em [url]. */
 data class FotoDTOResponse(
     val donoId: Long, val contentType: String, val tamanho: Int,
     val sha256: String, val atualizadaEm: Instant, val url: String

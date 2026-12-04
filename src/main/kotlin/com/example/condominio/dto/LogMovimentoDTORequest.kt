@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.LocalDateTime
 
-/** Campos enviados pelo equipamento. `id` e `receivedAt` são sempre produzidos pelo servidor. */
 data class LogMovimentoDTORequest(
     @field:NotBlank(message = "O campo deviceId precisa ser preenchido")
     @field:Pattern(regexp = Dispositivo.FORMATO_DEVICE_ID, message = "deviceId em formato inválido")

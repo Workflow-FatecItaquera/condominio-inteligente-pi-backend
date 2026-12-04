@@ -19,12 +19,10 @@ data class ContextoAcesso(
     fun vinculoObrigatorio(): VinculoCondominio = vinculo ?: throw acessoNegado("Ação exige vínculo com o condomínio")
 }
 
-/** Condomínios alcançados por uma permissão. [total] indica acesso global. */
 data class Escopo(val total: Boolean, val condominios: Set<Long>) {
     fun inclui(condominioId: Long?) = total || condominioId in condominios
 }
 
-/** Alcance por unidade: condomínios inteiros mais as unidades próprias do morador. */
 data class EscopoUnidades(val total: Boolean, val condominios: Set<Long>, val unidades: Set<Long>) {
     fun inclui(apartamento: Apartamento) =
         total || apartamento.condominio.id in condominios || apartamento.id in unidades

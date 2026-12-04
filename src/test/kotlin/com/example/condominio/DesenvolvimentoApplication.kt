@@ -143,7 +143,6 @@ class DadosDeDesenvolvimento {
             jardim102.id!!, TipoOcupacao.PROPRIETARIO, true
         )
 
-        // Pendências prontas para demonstrar a aprovação pelo síndico e a verificação pela plataforma.
         pedidos.save(
             SolicitacaoIngresso(usuario = contas.findById(candidato).orElseThrow(), condominio = aurora, apartamento = aurora102)
         )

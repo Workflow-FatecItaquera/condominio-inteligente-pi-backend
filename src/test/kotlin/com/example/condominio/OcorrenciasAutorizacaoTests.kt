@@ -19,7 +19,6 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.UUID
 
-/** Ocorrências: autoria, papéis locais, visibilidade e isolamento entre dois condomínios. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:ocorrencias;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "app.mqtt.enabled=false"
@@ -157,7 +156,6 @@ class OcorrenciasAutorizacaoTests {
         assertEquals(404, status("GET", "/api/ocorrencias/${portariaB.id}", moradorA))
         assertEquals(200, status("GET", "/api/ocorrencias/${legada.id}", sindicoNorte))
         assertEquals(404, status("GET", "/api/ocorrencias/${legada.id}", moradorA))
-        // Outro condomínio: 404, mesmo para o síndico de lá.
         assertEquals(404, status("GET", "/api/ocorrencias/${restritaA.id}", sindicoSul))
         assertEquals(404, status("GET", "/api/ocorrencias/${restritaSul.id}", sindicoNorte))
         assertEquals(404, status("GET", "/api/ocorrencias/${condominioB.id}", moradorSul))
@@ -181,9 +179,7 @@ class OcorrenciasAutorizacaoTests {
         assertEquals("Aberta", criada.status)
         assertNull(criada.resposta)
         assertEquals(VisibilidadeOcorrencia.CONDOMINIO, criada.visibilidade)
-        // Condomínio alheio e sem vínculo continuam barrados.
         assertEquals(403, status("POST", "/api/ocorrencias", moradorSul, json(norte, "Condomínio que não é dele")))
-        // O síndico escolhe o status; o autor continua sendo ele.
         assertEquals(201, status("POST", "/api/ocorrencias", sindicoNorte, json(norte, "Criada pelo síndico", "Em andamento")))
         val doSindico = ocorrencias.findAll().first { it.descricao == "Criada pelo síndico" }
         assertEquals("Em andamento", doSindico.status)
@@ -200,14 +196,12 @@ class OcorrenciasAutorizacaoTests {
         assertEquals(vinculoA.id, editada.autor?.id)
         assertEquals("Aberta", editada.status)
 
-        // Quem enxerga mas não é o autor não altera nem apaga; quem não enxerga recebe 404.
         assertEquals(403, status("PUT", "/api/portal/ocorrencias/${condominioB.id}", moradorA, corpo))
         assertEquals(403, status("DELETE", "/api/portal/ocorrencias/${condominioB.id}", moradorA))
         assertEquals(403, status("DELETE", "/api/portal/ocorrencias/${portariaB.id}", porteiroNorte))
         assertEquals(404, status("PUT", "/api/portal/ocorrencias/${restritaB.id}", moradorA, corpo))
         assertEquals(404, status("DELETE", "/api/portal/ocorrencias/${propria.id}", sindicoSul))
 
-        // Depois que a administração atende, o autor não apaga mais.
         val atendida = ocorrencia(norte, vinculoA, VisibilidadeOcorrencia.RESTRITA, "Ocorrência já atendida", "Em andamento")
         assertEquals(403, status("DELETE", "/api/portal/ocorrencias/${atendida.id}", moradorA))
         assertEquals(403, status("PUT", "/api/portal/ocorrencias/${atendida.id}", moradorA, corpo))
@@ -252,7 +246,6 @@ class OcorrenciasAutorizacaoTests {
             assertEquals(204, status("PUT", "/api/portal/ocorrencias/${alvo.id}", sindicoNorte, portalJson(norte, "Editada pelo portal", extra)))
             assertEquals(VisibilidadeOcorrencia.CONDOMINIO, gravada(alvo).visibilidade)
         }
-        // O atendimento pela administração também não mexe em quem enxerga.
         assertEquals(204, status("POST", "/api/portal/ocorrencias/${alvo.id}/acoes/atender", sindicoNorte, """{"resposta":""}"""))
         assertEquals(VisibilidadeOcorrencia.CONDOMINIO, gravada(alvo).visibilidade)
     }
@@ -276,7 +269,6 @@ class OcorrenciasAutorizacaoTests {
             portalJson(norte, "A administração restringe", ",\"visibilidade\":\"RESTRITA\"")))
         assertEquals(404, status("GET", "/api/ocorrencias/${alvo.id}", porteiroNorte))
 
-        // Valor desconhecido é recusado sem alterar o registro.
         val invalido = ",\"visibilidade\":\"PUBLICA\""
         assertEquals(400, status("PUT", "/api/ocorrencias/${alvo.id}", moradorB, json(norte, "Valor desconhecido", extra = invalido)))
         assertEquals(400, status("PUT", "/api/portal/ocorrencias/${alvo.id}", moradorB, portalJson(norte, "Valor desconhecido", invalido)))
@@ -310,7 +302,6 @@ class OcorrenciasAutorizacaoTests {
         assertEquals(0, acoes.size())
         assertTrue(lido("/api/ocorrencias/${condominioB.id}", sindicoNorte).get("podeGerenciar").asBoolean())
         assertFalse(lido("/api/ocorrencias/${condominioB.id}", moradorB).get("podeGerenciar").asBoolean())
-        // Depois do atendimento o autor perde os botões.
         val atendida = ocorrencia(norte, vinculoA, VisibilidadeOcorrencia.RESTRITA, "Atendida, sem botões", "Em andamento")
         assertEquals(nao, marcas(lido("/api/ocorrencias/${atendida.id}", moradorA)))
     }
@@ -341,7 +332,6 @@ class OcorrenciasAutorizacaoTests {
         assertEquals(404, status("DELETE", "/api/ocorrencias/${condominioB.id}", admin))
         assertEquals(404, status("POST", "/api/portal/ocorrencias/${condominioB.id}/acoes/atender", admin, """{"resposta":""}"""))
 
-        // Administrador que também mora no condomínio: vale o que vale para um morador.
         val morador = pessoa("administradormorador")
         usuarios.save(usuarios.findById(morador.id).get().copy(papelGlobal = PapelGlobal.ADMIN))
         vinculoService.vincular(morador.id, norte.id!!, setOf(PapelCondominio.MORADOR))
@@ -357,7 +347,6 @@ class OcorrenciasAutorizacaoTests {
         fun abertas(quem: Pessoa) = lido("/api/indicadores?condominioId=${sul.id}", quem).get("Ocorrências abertas").asInt()
         val antes = abertas(sindicoSul)
         assertEquals(antes, abertas(moradorSul))
-        // Quem não tem acesso às ocorrências do condomínio não recebe o contador.
         listOf(moradorA, admin).forEach {
             assertFalse(lido("/api/indicadores?condominioId=${sul.id}", it).has("Ocorrências abertas"))
         }

@@ -59,7 +59,6 @@ class CondominioService(
         return salvo
     }
 
-    /** Dados mínimos para quem procura um condomínio: somente verificados, ativos e visíveis. */
     fun buscarDisponiveis(termo: String): List<Condominio> {
         val busca = termo.trim()
         return repository.findAllByStatusVerificacaoAndActiveTrue(StatusVerificacao.VERIFICADO)

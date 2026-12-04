@@ -5,7 +5,6 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import java.time.Instant
 
-/** Registro de auditoria de cada pedido de abertura, inclusive os que não saíram do servidor. */
 @Entity
 @Table(name = "comandos_dispositivo", indexes = [
     Index(name = "idx_comando_dispositivo", columnList = "condominio_id, dispositivo_id")
@@ -42,7 +41,6 @@ data class ComandoDispositivo(
     @Column(nullable = false, updatable = false)
     val solicitadoEm: Instant = Instant.now(),
 
-    /** Um pedido que continue sem resultado depois deste instante é dado como expirado. */
     @Column(nullable = false, updatable = false)
     val expiraEm: Instant = solicitadoEm.plusSeconds(30),
 

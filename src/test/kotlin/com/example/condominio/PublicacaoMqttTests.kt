@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 
-/** Publicação real do Paho contra o broker mínimo em 127.0.0.1. */
 class PublicacaoMqttTests {
 
     private fun servico(url: String, habilitado: Boolean = true) = LogMovimentoService(

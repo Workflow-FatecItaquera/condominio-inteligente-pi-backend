@@ -14,7 +14,6 @@ import java.net.http.HttpResponse
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Confere o contrato OpenAPI e chama os controllers num servidor real, com H2. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class SwaggerOpenApiTests {
@@ -118,7 +117,6 @@ class SwaggerOpenApiTests {
             val rota = rotas.path(caminho)
             assertTrue(!rota.isMissingNode, "caminho ausente no OpenAPI: $caminho")
             assertTrue("bearerAuth" in rota.path("get").path("security").toString(), "sem token declarado: $caminho")
-            // A rota de outra conta só tem leitura.
             if (caminho != "/api/usuarios/{id}/foto")
                 assertTrue("multipart/form-data" in rota.path("post").path("requestBody").toString(), "sem multipart: $caminho")
         }

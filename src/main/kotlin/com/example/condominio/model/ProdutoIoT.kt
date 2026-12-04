@@ -2,7 +2,6 @@ package com.example.condominio.model
 
 import jakarta.persistence.*
 
-/** Catálogo mínimo: o suficiente para dizer a que produto o equipamento corresponde. */
 @Entity
 @Table(name = "produtos_iot")
 data class ProdutoIoT(

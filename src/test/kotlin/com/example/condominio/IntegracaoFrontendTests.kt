@@ -43,7 +43,6 @@ class IntegracaoFrontendTests {
             assertEquals(200, aceito.statusCode())
             assertEquals(local, aceito.headers().firstValue("Access-Control-Allow-Origin").orElse(""))
             assertEquals(403, preflight(caminho, "https://outro.example").statusCode())
-            // Liberar a origem não libera o acesso: sem sessão continua 401.
             assertEquals(401, enviar(requisicao(caminho).header("Origin", local)).statusCode())
         }
     }
@@ -80,7 +79,6 @@ class IntegracaoFrontendTests {
             .header("Authorization", "Bearer ${login.body()}")
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString("{}")))
-        // O cadastro é aberto a qualquer conta; um corpo incompleto é apenas inválido.
         assertEquals(400, tentativaMorador.statusCode())
 
         val usuario = requireNotNull(usuarios.findByEmail(email))

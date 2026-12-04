@@ -19,6 +19,5 @@ data class DispositivoDTOResponse(
     val ultimoContatoEm: Instant?,
     /** Sempre DESCONHECIDA: o firmware não envia sinal periódico, silêncio não significa desligado. */
     val conectividade: String = "DESCONHECIDA",
-    /** Último MOTION_DETECTED recebido enquanto o equipamento pertencia ao condomínio. */
     val ultimoMovimento: EventoDispositivoDTOResponse? = null
 )

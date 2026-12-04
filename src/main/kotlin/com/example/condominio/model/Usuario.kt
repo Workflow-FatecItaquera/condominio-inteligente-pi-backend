@@ -8,7 +8,6 @@ import org.hibernate.type.SqlTypes
 import java.time.Instant
 import java.time.LocalDateTime
 
-/** Conta pessoal da plataforma. Papéis em condomínios pertencem a [VinculoCondominio]. */
 @Entity
 @Table(name = "usuarios")
 data class Usuario(

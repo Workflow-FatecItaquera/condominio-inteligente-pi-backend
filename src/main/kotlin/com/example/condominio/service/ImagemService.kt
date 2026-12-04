@@ -34,7 +34,6 @@ class ImagemService(
     fun buscarPessoal(tipo: TipoDonoImagem, donoId: Long): ImagemArmazenada? =
         imagens.findByTipoDonoAndDonoId(tipo, donoId)?.takeIf { it.condominio == null }
 
-    /** @return `true` se havia imagem. */
     @Transactional
     fun removerPessoal(tipo: TipoDonoImagem, donoId: Long): Boolean {
         val atual = buscarPessoal(tipo, donoId) ?: return false
@@ -43,16 +42,11 @@ class ImagemService(
         return true
     }
 
-    /** Valida o tamanho informado pelo cliente antes de ler o arquivo para a memória. */
     fun exigirTamanho(tamanho: Long) {
         if (tamanho <= 0) throw requisicaoInvalida("Arquivo vazio")
         if (tamanho > tamanhoMaximo) throw grande()
     }
 
-    /**
-     * Confere tamanho, formato, dimensões e se o arquivo pode ser decodificado por inteiro.
-     * @return o tipo deduzido do conteúdo.
-     */
     fun validar(dados: ByteArray): String {
         exigirTamanho(dados.size.toLong())
         val formato = detectarFormato(dados)
@@ -60,7 +54,6 @@ class ImagemService(
         return formato
     }
 
-    /** Deduz o formato pelos primeiros bytes. Falha com 415 se não for JPEG nem PNG. */
     private fun detectarFormato(dados: ByteArray): String {
         return when {
             dados.size >= 3 && dados[0] == 0xFF.toByte() && dados[1] == 0xD8.toByte() && dados[2] == 0xFF.toByte() ->
@@ -117,7 +110,6 @@ class ImagemService(
         return Salva(imagens.saveAndFlush(atual), false)
     }
 
-    /** @return `true` se havia imagem. */
     @Transactional
     fun remover(cid: Long, tipo: TipoDonoImagem, donoId: Long): Boolean {
         val atual = imagens.findByCondominioIdAndTipoDonoAndDonoId(cid, tipo, donoId) ?: return false

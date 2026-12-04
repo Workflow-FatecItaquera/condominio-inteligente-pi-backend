@@ -23,7 +23,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 
-/** Autorização, auditoria e resultado dos pedidos de abertura entre dois condomínios. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:comandos-dispositivos;MODE=MySQL;DB_CLOSE_DELAY=-1"
 ])
@@ -163,11 +162,9 @@ class ComandosDispositivoTests : ApoioDeTeste() {
             assertEquals(403, status("POST", rota(a, idA), quem), quem.email)
         }
         assertEquals(401, chamar("POST", rota(a, idA)).status)
-        // Equipamento e visita de outro condomínio não são alcançados nem pelo próprio porteiro.
         assertEquals(404, status("POST", rota(b, idA), porteiroB))
         assertEquals(404, status("POST", rota(a, idB), porteiroA))
         assertEquals(404, status("POST", rota(a, idA), porteiroA, """{"visitaId":${visita(b, b101, sindicoB)}}"""))
-        // As rotas antigas continuam fechadas para todos.
         for (quem in listOf(porteiroA, admin)) assertEquals(403, status("POST", "/api/dispositivos/esp-cmd-a/abrir", quem))
         assertTrue(publicados.isEmpty())
         assertEquals(antes, comandos.count())

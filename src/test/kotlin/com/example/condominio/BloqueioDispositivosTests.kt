@@ -12,7 +12,6 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.UUID
 
-/** As rotas antigas de abertura continuam fechadas para qualquer perfil. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:dispositivos;MODE=MySQL;DB_CLOSE_DELAY=-1"
 ])

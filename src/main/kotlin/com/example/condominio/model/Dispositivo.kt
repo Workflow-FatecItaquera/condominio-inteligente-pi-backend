@@ -5,7 +5,6 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import java.time.Instant
 
-/** Equipamento físico (ou virtual, no Wokwi), identificado pelo deviceId que publica no MQTT. */
 @Entity
 @Table(name = "dispositivos")
 data class Dispositivo(

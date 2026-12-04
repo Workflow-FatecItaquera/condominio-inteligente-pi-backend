@@ -70,8 +70,8 @@ class AuthController(
                     .body("Usuário desativado")
             }
 
-            // O frontend exige ao menos um perfil no token. MORADOR aqui é só indicação de tela
-            // para contas sem vínculo: as autoridades reais são relidas do banco a cada requisição.
+            // O frontend exige um perfil no token. Para contas sem vínculo, MORADOR é só indicação de tela:
+            // as autoridades são relidas do banco a cada requisição.
             val roles = userDetails.authorities.map { it.authority }
                 .ifEmpty { listOf("ROLE_${Papeis.MORADOR}") }
             val claims = mapOf(
@@ -93,7 +93,6 @@ class AuthController(
         }
     }
 
-    /** O frontend oferece recuperação de senha, que ainda depende de envio de e-mail. */
     @Operation(summary = "Recuperação de senha (ainda indisponível)")
     @PostMapping("/recuperar", "/redefinir")
     fun recuperar(): ResponseEntity<Map<String, String>> =

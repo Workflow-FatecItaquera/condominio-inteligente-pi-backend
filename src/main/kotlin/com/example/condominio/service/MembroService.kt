@@ -74,7 +74,6 @@ class MembroService(
     fun buscarOcupacao(id: Long): VinculoApartamento? =
         ocupacoes.findById(id).orElse(null)?.takeIf { autorizacao.pode(it.vinculo.condominio.id, GERENCIAR_MEMBROS) }
 
-    /** Associa um membro a uma unidade do mesmo condomínio, concedendo o papel de morador se faltar. */
     fun associar(vinculoId: Long, apartamentoId: Long, tipo: TipoOcupacao, responsavelFinanceiro: Boolean): VinculoApartamento {
         val vinculo = buscar(vinculoId) ?: throw naoEncontrado("Membro não encontrado")
         val contexto = autorizacao.exigir(vinculo.condominio.id, GERENCIAR_MEMBROS)

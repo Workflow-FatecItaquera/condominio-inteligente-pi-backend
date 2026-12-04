@@ -83,13 +83,11 @@ class ListenerMqttTests : ApoioDeTeste() {
         publicar("condominio/esp-virtual/eventos", evento("esp-virtual"))
         esperar("evento após reconexão") { logs.count() == 3L }
 
-        // Ida e volta: a portaria comanda e o equipamento simulado recebe no próprio tópico.
         val admin = administrador()
         val a = condominio("Listener A", "73000000000101")
         val sindico = membro("sindico-mqtt", a, SINDICO)
         val porteiro = membro("porteiro-mqtt", a, PORTARIA)
         val codigo = UUID.randomUUID().toString()
-        // O equipamento já era conhecido como pendente: o registro aproveita o mesmo cadastro.
         criado("/admin/dispositivos", admin,
             """{"identificadorExterno":"esp-virtual","numeroSerie":"SN-V","codigoAtivacao":"$codigo"}""")
         val ativado = chamar("POST", "/api/condominios/${a.id}/dispositivos/ativar", sindico,

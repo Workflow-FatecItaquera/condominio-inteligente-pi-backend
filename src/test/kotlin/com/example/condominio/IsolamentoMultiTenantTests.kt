@@ -30,7 +30,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 
-/** Dois condomínios no mesmo banco: nada de um pode ser lido ou alterado a partir do outro. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:isolamento;MODE=MySQL;DB_CLOSE_DELAY=-1"
 ])
@@ -242,7 +241,6 @@ class IsolamentoMultiTenantTests {
 
     @Test
     fun papelEmUmCondominioNaoValeNoOutro() {
-        // "duplo" é morador no Norte e síndico no Sul: a autoridade genérica não basta.
         assertEquals(403, status("PUT", "/api/condominios/${norte.id}", duplo, condominioJson("Norte", "11111111000111")))
         assertEquals(200, status("PUT", "/api/condominios/${sul.id}", duplo, condominioJson("Sul", "22222222000122")))
         assertEquals(403, status("POST", "/api/apartamentos", duplo, unidadeJson(norte, 903)))
@@ -285,7 +283,6 @@ class IsolamentoMultiTenantTests {
         assertEquals(403, status("GET", "/api/condominios/${sul.id}/sonda/livre", sindicoNorte))
         assertEquals(200, status("GET", "/api/condominios/${norte.id}/sonda/livre", moradorNorte))
         assertEquals(401, chamar("GET", portao).statusCode())
-        // A coleção do módulo (sem nada depois dela) também segue o vínculo, não a regra de ADMIN.
         assertEquals(200, status("POST", "/api/condominios/${norte.id}/sonda", moradorNorte))
         assertEquals(403, status("POST", "/api/condominios/${sul.id}/sonda", moradorNorte))
     }

@@ -11,7 +11,6 @@ import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 
-/** Cadastro, verificação, pesquisa, aprovação de ingresso e gestão de membros em dois condomínios. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:participacao;MODE=MySQL;DB_CLOSE_DELAY=-1"
 ])
@@ -64,7 +63,6 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
         assertEquals(listOf("SINDICO"), eu.get("papeis").map { it.asText() })
         assertEquals("PENDENTE", eu.get("statusVerificacao").asText())
 
-        // Enquanto pendente: invisível na busca, sem pedidos e sem autoverificação.
         val candidato = pessoa("cedo")
         assertTrue(nomesNaBusca("Solar", candidato).isEmpty())
         assertEquals(404, status("GET", "/api/primeiro-acesso/condominios/$id/apartamentos", candidato))
@@ -78,7 +76,6 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
 
         assertTrue(ler("/api/aprovacoes", admin).any { it.get("recurso").asText() == "condominios" && it.get("id").asLong() == id })
         assertTrue(ler("/admin/verificacoes", admin).any { it.get("id").asLong() == id })
-        // O contador da tela inicial conta o mesmo que a lista, verificações incluídas.
         assertEquals(ler("/api/aprovacoes", admin).size(), ler("/api/indicadores", admin).get("Aprovações pendentes").asInt())
         assertEquals(204, status("POST", "/api/portal/condominios/$id/acoes/aprovar", admin, "{}"))
         assertEquals(409, status("POST", "/admin/verificacoes/$id/recusar", admin))
@@ -88,7 +85,6 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
         assertFalse(achado.has("cnpj"))
         assertFalse(achado.has("rua"))
         criado("/api/vinculos", candidato, """{"condominioId":"$id","papel":"PORTARIA"}""")
-        // Verificado, o CNPJ não muda pelas mãos do síndico.
         assertEquals(403, status("PUT", "/api/portal/condominios/$id", fundador, dadosDeCondominio("Solar Fundado", "12000000000299")))
     }
 
@@ -131,13 +127,11 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
         val vinculo = vinculoDe(candidato, leste)
         val ocupacao = ocupacoes.findAllByVinculoIdAndFimEmIsNull(vinculo.id!!).single()
         assertEquals(TipoOcupacao.LOCATARIO, ocupacao.tipo)
-        // A unidade já tinha responsável financeiro.
         assertFalse(ocupacao.responsavelFinanceiro)
         val decidido = solicitacoes.findById(pedido).orElseThrow()
         assertEquals(StatusSolicitacao.APROVADA, decidido.status)
         assertEquals(vinculoDe(sindicoLeste, leste).id, decidido.decididaPor?.id)
         assertEquals("Aprovado", ler("/api/vinculos/$pedido", candidato).get("status").asText())
-        // Passa a ver as unidades do próprio condomínio, e nenhuma do outro.
         val visiveis = ids("/api/portal/apartamentos?pagina=0&tamanho=100", candidato)
         assertTrue(l101.id in visiveis)
         assertFalse(o101.id in visiveis)
@@ -161,11 +155,9 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
 
         criado("/api/portal/encomendas", porteiro, """{"apartamentoId":"${o101.id}","descricao":"Caixa","codigo":"ENC-1"}""")
         assertEquals(403, status("POST", "/api/portal/encomendas", porteiro, """{"apartamentoId":"${l101.id}","descricao":"Caixa","codigo":"ENC-1"}"""))
-        // Portaria não decide pedidos nem gerencia unidades.
         assertEquals(0, ler("/api/aprovacoes", porteiro).size())
         assertEquals(403, status("POST", "/api/portal/ocupacoes", porteiro,
             """{"vinculoId":"${vinculoDe(porteiro, oeste).id}","apartamentoId":"${o101.id}","tipo":"LOCATARIO"}"""))
-        // Pode tentar de novo depois da recusa.
         criado("/api/vinculos", porteiro, """{"condominioId":"${leste.id}","papel":"PORTARIA"}""")
     }
 
@@ -186,12 +178,10 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
         assertEquals(403, status("POST", "/api/portal/membros/$doSindico/acoes/encerrar", sindicoLeste, "{}"))
         assertEquals(409, status("POST", "/api/portal/membros/$doSindico/acoes/encerrar", admin, "{}"))
 
-        // Associação exige membro e unidade do mesmo condomínio.
         fun corpo(apartamento: Apartamento) =
             """{"vinculoId":"$vinculo","apartamentoId":"${apartamento.id}","tipo":"PROPRIETARIO","responsavelFinanceiro":"true"}"""
         assertEquals(404, status("POST", "/api/portal/ocupacoes", sindicoOeste, corpo(o101)))
         assertEquals(400, status("POST", "/api/portal/ocupacoes", sindicoLeste, corpo(o101)))
-        // A falha não deixa o papel de morador para trás.
         assertEquals(1, ler("/api/usuarios/me", pessoa).get("condominios").single().get("papeis").size())
         val ocupacao = criado("/api/portal/ocupacoes", sindicoLeste, corpo(l201))
         assertEquals(409, status("POST", "/api/portal/ocupacoes", sindicoLeste, corpo(l201)))

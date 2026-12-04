@@ -3,7 +3,6 @@ package com.example.condominio.model
 import jakarta.persistence.*
 import java.time.Instant
 
-/** Histórico de quem ativou o equipamento, em qual condomínio e até quando. */
 @Entity
 @Table(name = "ativacoes_dispositivo")
 data class AtivacaoDispositivo(

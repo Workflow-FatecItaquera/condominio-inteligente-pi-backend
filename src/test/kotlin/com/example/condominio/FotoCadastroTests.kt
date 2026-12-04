@@ -19,7 +19,6 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import javax.imageio.ImageIO
 
-/** Fotos de perfil, de condomínio e de área comum: permissão de cada cadastro e isolamento entre dois condomínios. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:fotocadastro;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "app.mqtt.enabled=false"
@@ -94,7 +93,6 @@ class FotoCadastroTests : ApoioDeTeste() {
         assertEquals(200, baixar("/api/usuarios/me/foto", morador).statusCode())
         assertEquals(401, baixar("/api/usuarios/me/foto", null).statusCode())
 
-        // Não há rota para enviar foto em nome de outra conta, nem para a plataforma.
         assertNotEquals(201, enviar("/api/usuarios/${morador.id}/foto", admin, png(3)))
         assertNotEquals(201, enviar("/api/usuarios/${morador.id}/foto", sindico, png(3)))
         assertEquals(404, baixar("/api/usuarios/me/foto", sindico).statusCode())
@@ -133,7 +131,6 @@ class FotoCadastroTests : ApoioDeTeste() {
         val rota = "/api/condominios/$norte/areascomuns/$area/foto"
         assertEquals(403, enviar(rota, morador, png(6)))
         assertEquals(403, enviar(rota, sindicoSul, png(6)))
-        // A área é do Norte: pela rota do Sul ela não existe.
         assertEquals(404, enviar("/api/condominios/$sul/areascomuns/$area/foto", sindicoSul, png(6)))
         assertEquals(415, enviar(rota, sindico, "texto".toByteArray()))
         assertEquals(201, enviar(rota, sindico, png(6)))

@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
-/** Todos os eventos, só para o administrador. A abertura existe apenas nas rotas do condomínio. */
 @RestController
 @Tag(name = "Logs de movimento (plataforma)", description = "Eventos recebidos por MQTT, somente administrador")
 @SecurityRequirement(name = "bearerAuth")

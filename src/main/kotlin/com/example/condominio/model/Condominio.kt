@@ -80,11 +80,9 @@ data class Condominio(
     @Column(nullable = false, length = 50)
     val fusoHorario: String = "America/Sao_Paulo"
 ) {
-    /** Condomínios rejeitados, suspensos ou arquivados não dão acesso aos membros. */
     fun habilitado(): Boolean =
         active && (statusVerificacao == StatusVerificacao.PENDENTE || statusVerificacao == StatusVerificacao.VERIFICADO)
 
-    /** Data e hora no fuso do condomínio, como o portal as exibe. */
     fun horarioLocal(instante: Instant): String =
         instante.atZone(runCatching { ZoneId.of(fusoHorario) }.getOrDefault(ZoneId.of("America/Sao_Paulo")))
             .toLocalDateTime().truncatedTo(ChronoUnit.SECONDS).toString()

@@ -170,7 +170,6 @@ class UsuarioController(
         }
     }
 
-    /** ADMIN e USUARIO mudam o papel global; os demais definem o papel dentro de um condomínio. */
     private fun aplicarPapel(id: Long, dados: UsuarioPapelDTO): Boolean {
         val condominioId = dados.condominioId
         if (dados.papel == PapelGlobal.ADMIN.name || dados.papel == PapelGlobal.USUARIO.name) {

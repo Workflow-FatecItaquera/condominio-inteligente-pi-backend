@@ -62,7 +62,6 @@ abstract class ApoioDeTeste {
         return resposta.json
     }
 
-    /** Ids de uma listagem do portal (`content`) ou de uma lista simples. */
     protected fun ids(caminho: String, quem: Pessoa): Set<Long> {
         val raiz = ler(caminho, quem)
         val itens = if (raiz.isArray) raiz else raiz.get("content")

@@ -6,7 +6,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Salvaguardas do backend de desenvolvimento quando apontado para um MySQL. */
 class BancoDeDesenvolvimentoTests {
 
     private fun configurar(vararg variaveis: Pair<String, String>) =

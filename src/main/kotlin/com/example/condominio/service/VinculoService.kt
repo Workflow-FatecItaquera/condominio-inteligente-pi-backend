@@ -66,7 +66,6 @@ class VinculoService(
         papeis.delete(linha)
     }
 
-    /** Deixa o usuário somente com [papel] naquele condomínio. */
     fun definirPapel(usuarioId: Long, condominioId: Long, papel: PapelCondominio): VinculoCondominio {
         val vinculo = vincular(usuarioId, condominioId, setOf(papel))
         val id = requireNotNull(vinculo.id)

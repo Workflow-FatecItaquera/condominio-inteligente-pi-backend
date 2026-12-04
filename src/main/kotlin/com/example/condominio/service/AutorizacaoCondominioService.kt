@@ -43,7 +43,6 @@ class AutorizacaoCondominioService(
         if (!ehAdminPlataforma()) throw acessoNegado()
     }
 
-    /** Vínculo ativo do usuário atual em um condomínio habilitado. */
     fun vinculoAtivo(condominioId: Long): VinculoCondominio? =
         vinculos.findByUsuarioIdAndCondominioId(usuarioId(), condominioId)
             ?.takeIf { it.status == StatusVinculo.ATIVO && it.condominio.habilitado() }

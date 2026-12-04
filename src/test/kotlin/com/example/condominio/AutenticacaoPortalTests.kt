@@ -14,7 +14,6 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
-/** Conta autenticada, menu, pedidos de ingresso e recursos do portal, sempre com dois condomínios. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:portal;MODE=MySQL;DB_CLOSE_DELAY=-1"
 ])
@@ -80,7 +79,6 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         assertEquals(setOf("condominios", "vinculos"), menu(nova).keys)
         assertEquals(emptySet<Long>(), ids("/api/portal/apartamentos?pagina=0", nova))
         assertEquals(emptySet<Long>(), ids("/api/portal/condominios?pagina=0", nova))
-        // Informar um condomínio no menu não abre nada para quem não é membro.
         assertEquals(setOf("condominios", "vinculos"), menu(nova, "?condominioId=${norte.id}&perfil=SINDICO").keys)
         assertEquals(403, status("GET", "/admin/verificacoes", nova))
         assertEquals(401, chamar("GET", "/api/usuarios/me").status)
@@ -217,7 +215,6 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         val admin = administrador()
         assertEquals(403, status("POST", "/api/visitantes", admin, """{"nome":"Visita","documento":"123456"}"""))
         assertEquals(403, status("POST", "/api/dispositivos/qualquer/abrir", admin))
-        // Visitantes e visitas aparecem para quem tem vínculo no condomínio em uso, nunca para o administrador.
         listOf(sindicoNorte, porteiroNorte, moradorNorte).forEach { quem ->
             val modulos = menu(quem, "?condominioId=${norte.id}")
             assertEquals(true, modulos["visitantes"])
