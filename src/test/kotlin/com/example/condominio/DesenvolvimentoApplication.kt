@@ -1,7 +1,6 @@
 package com.example.condominio
 
 import com.example.condominio.model.*
-import com.example.condominio.mqtt.BrokerMqttDeTeste
 import com.example.condominio.repository.ApartamentoRepository
 import com.example.condominio.repository.AreaComumRepository
 import com.example.condominio.repository.AtivacaoDispositivoRepository

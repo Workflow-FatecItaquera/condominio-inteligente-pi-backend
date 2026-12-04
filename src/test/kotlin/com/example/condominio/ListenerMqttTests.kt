@@ -2,8 +2,7 @@ package com.example.condominio
 
 import com.example.condominio.model.PapelCondominio.PORTARIA
 import com.example.condominio.model.PapelCondominio.SINDICO
-import com.example.condominio.mqtt.BrokerMqttDeTeste
-import com.example.condominio.mqtt.ListenerMqtt
+import com.example.condominio.service.LogMovimentoService
 import com.example.condominio.repository.LogMovimentoRepository
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttMessage
@@ -26,13 +25,12 @@ import java.util.concurrent.TimeUnit
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:listener-mqtt;MODE=MySQL;DB_CLOSE_DELAY=-1",
-    "app.mqtt.enabled=true",
-    "app.iot.comandos.transporte=MQTT"
+    "app.mqtt.enabled=true"
 ])
 @DirtiesContext
 class ListenerMqttTests : ApoioDeTeste() {
 
-    @Autowired private lateinit var listener: ListenerMqtt
+    @Autowired private lateinit var listener: LogMovimentoService
     @Autowired private lateinit var logs: LogMovimentoRepository
 
     companion object {
@@ -70,18 +68,18 @@ class ListenerMqttTests : ApoioDeTeste() {
     @Test
     fun recebeDoisEquipamentosRecusaLixoEReassinaAposQueda() {
         val topicoQualquer = "condominio/qualquer/eventos"
-        esperar("assinatura inicial") { broker.assinantes(topicoQualquer) == 1 && listener.situacao().inscrito }
+        esperar("assinatura inicial") { broker.assinantes(topicoQualquer) == 1 && listener.situacaoMqtt().inscrito }
 
         publicar("condominio/esp-fisico/eventos", evento("esp-fisico"))
         publicar("condominio/esp-virtual/eventos", evento("esp-virtual"))
         publicar("condominio/esp-fisico/eventos", "isto não é JSON")
-        esperar("três mensagens") { listener.situacao().mensagensRecebidas == 3L }
+        esperar("três mensagens") { listener.situacaoMqtt().mensagensRecebidas == 3L }
         esperar("gravação") { logs.count() == 2L }
-        assertEquals(1, listener.situacao().mensagensRecusadas)
+        assertEquals(1, listener.situacaoMqtt().mensagensRecusadas)
         assertEquals(setOf("esp-fisico", "esp-virtual"), logs.findAll().map { it.deviceId }.toSet())
 
         broker.derrubarConexoes()
-        esperar("nova assinatura") { broker.assinantes(topicoQualquer) == 1 && listener.situacao().inscrito }
+        esperar("nova assinatura") { broker.assinantes(topicoQualquer) == 1 && listener.situacaoMqtt().inscrito }
         publicar("condominio/esp-virtual/eventos", evento("esp-virtual"))
         esperar("evento após reconexão") { logs.count() == 3L }
 

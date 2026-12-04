@@ -5,17 +5,15 @@ import com.example.condominio.model.Dispositivo
 import com.example.condominio.model.ModoTransporte
 import com.example.condominio.model.StatusAtivacao
 import com.example.condominio.model.StatusComando
-import com.example.condominio.mqtt.FalhaNoTransporte
-import com.example.condominio.mqtt.TransporteDeComandos
 import com.example.condominio.repository.ComandoDispositivoRepository
 import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.security.*
 import com.example.condominio.security.Permissao.CONSULTAR_DISPOSITIVOS
 import com.example.condominio.security.Permissao.OPERAR_PORTAO
+import java.time.Instant
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
-import java.time.Instant
 
 data class DisponibilidadeDeAbertura(val modo: ModoTransporte, val motivo: String?)
 
@@ -30,7 +28,7 @@ class ComandoDispositivoService(
     private val dispositivos: DispositivoRepository,
     private val visitas: VisitaService,
     private val autorizacao: AutorizacaoCondominioService,
-    private val transporte: TransporteDeComandos
+    private val mqtt: LogMovimentoService
 ) {
 
     /**
@@ -49,13 +47,13 @@ class ComandoDispositivoService(
         var comando = repository.save(
             ComandoDispositivo(
                 dispositivo = dispositivo, condominio = vinculo.condominio, solicitadoPor = vinculo,
-                transporte = transporte.modo, visitaId = visitaId
+                transporte = mqtt.modoDeEnvio(), visitaId = visitaId
             )
         )
-        transporte.indisponibilidade()?.let { return falhar(comando, it, DesfechoDoPedido.BLOQUEADO) }
+        mqtt.envioIndisponivel()?.let { return falhar(comando, it, DesfechoDoPedido.BLOQUEADO) }
         try {
-            transporte.publicar("condominio/${dispositivo.identificadorExterno}/comandos", CORPO_DE_ABERTURA)
-        } catch (e: FalhaNoTransporte) {
+            mqtt.publicarComandoAbertura(dispositivo.identificadorExterno)
+        } catch (e: FalhaNoEnvioMqtt) {
             return falhar(comando, e.message ?: "Falha de comunicação", DesfechoDoPedido.FALHA_DE_COMUNICACAO)
         } catch (e: RuntimeException) {
             falhar(comando, "Erro inesperado no envio", DesfechoDoPedido.FALHA_DE_COMUNICACAO)
@@ -72,9 +70,9 @@ class ComandoDispositivoService(
         val motivo = when {
             !autorizacao.pode(condominioId, OPERAR_PORTAO) -> "Somente a portaria deste condomínio solicita aberturas"
             dispositivo.statusAtivacao != StatusAtivacao.ATIVADO -> "O equipamento não está ativado"
-            else -> transporte.indisponibilidade()
+            else -> mqtt.envioIndisponivel()
         }
-        return DisponibilidadeDeAbertura(transporte.modo, motivo)
+        return DisponibilidadeDeAbertura(mqtt.modoDeEnvio(), motivo)
     }
 
     fun buscar(condominioId: Long, id: Long): ComandoDispositivo {
@@ -101,10 +99,5 @@ class ComandoDispositivoService(
         if (comando.status != StatusComando.SOLICITADO || comando.expiraEm.isAfter(Instant.now())) return comando
         comando.status = StatusComando.EXPIRADO
         return repository.save(comando)
-    }
-
-    companion object {
-        /** O firmware abre ao encontrar OPEN no corpo recebido no tópico de comandos. */
-        const val CORPO_DE_ABERTURA = """{"command":"OPEN"}"""
     }
 }

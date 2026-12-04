@@ -4,7 +4,6 @@ import com.example.condominio.model.PapelCondominio.MORADOR
 import com.example.condominio.model.PapelCondominio.PORTARIA
 import com.example.condominio.model.PapelCondominio.SINDICO
 import com.example.condominio.model.StatusAtivacao
-import com.example.condominio.mqtt.MensagemInvalida
 import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.repository.LogMovimentoRepository
 import com.example.condominio.service.LogMovimentoService
@@ -126,7 +125,7 @@ class EventosDispositivoTests : ApoioDeTeste() {
     fun mensagensForaDoProtocoloNaoSaoGravadas() {
         val antes = logs.count()
         fun recusa(topico: String, corpo: String) {
-            assertThrows(MensagemInvalida::class.java, { service.processarMensagem(topico, corpo.toByteArray(), false) }, corpo)
+            assertThrows(IllegalArgumentException::class.java, { service.processarMensagem(topico, corpo.toByteArray(), false) }, corpo)
         }
         val topico = "condominio/esp-x/eventos"
         recusa(topico, "OPEN")

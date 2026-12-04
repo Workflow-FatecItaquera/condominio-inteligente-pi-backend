@@ -1,4 +1,4 @@
-package com.example.condominio.mqtt
+package com.example.condominio
 
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream

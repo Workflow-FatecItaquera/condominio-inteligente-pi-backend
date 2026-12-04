@@ -4,56 +4,39 @@ import com.example.condominio.model.*
 import com.example.condominio.model.PapelCondominio.MORADOR
 import com.example.condominio.model.PapelCondominio.PORTARIA
 import com.example.condominio.model.PapelCondominio.SINDICO
-import com.example.condominio.mqtt.FalhaNoTransporte
-import com.example.condominio.mqtt.TransporteDeComandos
 import com.example.condominio.repository.ComandoDispositivoRepository
 import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.repository.VinculoCondominioRepository
+import com.example.condominio.service.FalhaNoEnvioMqtt
 import com.example.condominio.service.LogMovimentoService
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.Mockito.doAnswer
+import org.mockito.Mockito.doReturn
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.context.TestConfiguration
-import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Import
-import org.springframework.context.annotation.Primary
-import java.time.Instant
-import java.util.UUID
-
-/** Transporte falso: registra o que sairia e permite provocar bloqueio e falha. Nada vai à rede. */
-class TransporteFalso : TransporteDeComandos {
-    override val modo = ModoTransporte.MQTT
-    val publicados = mutableListOf<Pair<String, String>>()
-    @Volatile var bloqueio: String? = null
-    @Volatile var falha: String? = null
-
-    override fun indisponibilidade() = bloqueio
-
-    override fun publicar(topico: String, corpo: String) {
-        falha?.let { throw FalhaNoTransporte(it) }
-        publicados.add(topico to corpo)
-    }
-}
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 
 /** Autorização, auditoria e resultado dos pedidos de abertura entre dois condomínios. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:comandos-dispositivos;MODE=MySQL;DB_CLOSE_DELAY=-1"
 ])
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@Import(ComandosDispositivoTests.Configuracao::class)
 class ComandosDispositivoTests : ApoioDeTeste() {
 
-    @TestConfiguration(proxyBeanMethods = false)
-    class Configuracao {
-        @Bean @Primary fun transporteFalso() = TransporteFalso()
-    }
+    /** O service real, com o envio substituído: registra o que sairia e permite bloquear ou falhar. */
+    @MockitoSpyBean private lateinit var eventos: LogMovimentoService
 
-    @Autowired private lateinit var transporte: TransporteFalso
-    @Autowired private lateinit var eventos: LogMovimentoService
+    private val publicados = mutableListOf<String>()
+    @Volatile private var bloqueio: String? = null
+    @Volatile private var falha: String? = null
+
     @Autowired private lateinit var comandos: ComandoDispositivoRepository
     @Autowired private lateinit var dispositivos: DispositivoRepository
     @Autowired private lateinit var vinculos: VinculoCondominioRepository
@@ -89,9 +72,15 @@ class ComandosDispositivoTests : ApoioDeTeste() {
 
     @BeforeEach
     fun limpar() {
-        transporte.publicados.clear()
-        transporte.bloqueio = null
-        transporte.falha = null
+        publicados.clear()
+        bloqueio = null
+        falha = null
+        doReturn(ModoTransporte.MQTT).`when`(eventos).modoDeEnvio()
+        doAnswer { bloqueio }.`when`(eventos).envioIndisponivel()
+        doAnswer { chamada ->
+            falha?.let { throw FalhaNoEnvioMqtt(it) }
+            publicados.add(chamada.getArgument(0))
+        }.`when`(eventos).publicarComandoAbertura(anyString())
     }
 
     private fun ativar(onde: Condominio, sindico: Pessoa, deviceId: String): Long {
@@ -132,8 +121,8 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         val paraSindico = ler(status, sindicoA)
         assertFalse(paraSindico["podeSolicitarAbertura"].asBoolean())
         assertFalse(paraSindico["motivoIndisponibilidade"].isNull)
-        transporte.bloqueio = "O MQTT está desligado neste servidor"
-        assertEquals(transporte.bloqueio, ler(status, porteiroA)["motivoIndisponibilidade"].asText())
+        bloqueio = "O MQTT está desligado neste servidor"
+        assertEquals(bloqueio, ler(status, porteiroA)["motivoIndisponibilidade"].asText())
         assertEquals(403, status("GET", status, porteiroB))
         assertEquals(403, status("GET", status, moradorA))
         assertEquals(404, status("GET", "/api/condominios/${b.id}/dispositivos/$idA/status", porteiroB))
@@ -145,7 +134,7 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         val visitaA = visita(a, a101, sindicoA)
         val resposta = chamar("POST", rota(a, idA), porteiroA, """{"visitaId":$visitaA,"condominioId":${b.id}}""")
         assertEquals(201, resposta.status, resposta.corpo)
-        assertEquals(listOf("condominio/esp-cmd-a/comandos" to """{"command":"OPEN"}"""), transporte.publicados)
+        assertEquals(listOf("esp-cmd-a"), publicados)
         val corpo = resposta.json
         assertEquals("ENVIADO", corpo["status"].asText())
         assertEquals(a.id, corpo["condominioId"].asLong())
@@ -180,7 +169,7 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         assertEquals(404, status("POST", rota(a, idA), porteiroA, """{"visitaId":${visita(b, b101, sindicoB)}}"""))
         // As rotas antigas continuam fechadas para todos.
         for (quem in listOf(porteiroA, admin)) assertEquals(403, status("POST", "/api/dispositivos/esp-cmd-a/abrir", quem))
-        assertTrue(transporte.publicados.isEmpty())
+        assertTrue(publicados.isEmpty())
         assertEquals(antes, comandos.count())
     }
 
@@ -190,7 +179,7 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         val vinculo = vinculos.findAll().single { it.usuario.id == temporario.id }
         vinculos.save(vinculo.copy(status = StatusVinculo.SUSPENSO))
         assertEquals(403, status("POST", rota(a, idA), temporario))
-        assertTrue(transporte.publicados.isEmpty())
+        assertTrue(publicados.isEmpty())
     }
 
     @Test
@@ -198,26 +187,26 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         val id = ativar(a, sindicoA, "esp-cmd-desligado")
         assertEquals(200, status("POST", "/api/condominios/${a.id}/dispositivos/$id/desativar", sindicoA))
         assertEquals(409, status("POST", rota(a, id), porteiroA))
-        assertTrue(transporte.publicados.isEmpty())
+        assertTrue(publicados.isEmpty())
     }
 
     @Test
     fun falhaEBloqueioSaoRegistradosESinalizados() {
-        transporte.falha = "Não foi possível conectar ao broker MQTT"
-        val falha = chamar("POST", rota(a, idA), porteiroA)
-        assertEquals(502, falha.status, falha.corpo)
-        assertEquals("FALHOU", falha.json["status"].asText())
-        assertEquals(transporte.falha, falha.json["motivoFalha"].asText())
-        assertTrue(falha.json["enviadoEm"].isNull)
-        assertEquals(StatusComando.FALHOU, comandos.findById(falha.json["id"].asLong()).orElseThrow().status)
+        falha = "Não foi possível conectar ao broker MQTT"
+        val recusado = chamar("POST", rota(a, idA), porteiroA)
+        assertEquals(502, recusado.status, recusado.corpo)
+        assertEquals("FALHOU", recusado.json["status"].asText())
+        assertEquals(falha, recusado.json["motivoFalha"].asText())
+        assertTrue(recusado.json["enviadoEm"].isNull)
+        assertEquals(StatusComando.FALHOU, comandos.findById(recusado.json["id"].asLong()).orElseThrow().status)
 
-        transporte.falha = null
-        transporte.bloqueio = "O MQTT está desligado neste servidor"
+        falha = null
+        bloqueio = "O MQTT está desligado neste servidor"
         val bloqueado = chamar("POST", rota(a, idA), porteiroA)
         assertEquals(503, bloqueado.status, bloqueado.corpo)
         assertEquals("FALHOU", bloqueado.json["status"].asText())
-        assertEquals(transporte.bloqueio, bloqueado.json["mensagem"].asText())
-        assertTrue(transporte.publicados.isEmpty())
+        assertEquals(bloqueio, bloqueado.json["mensagem"].asText())
+        assertTrue(publicados.isEmpty())
     }
 
     @Test

@@ -12,8 +12,8 @@ class LeitorDeDesenvolvimento(
 
     fun ler(nome: String): String? {
         ambiente(nome)?.let { return it }
-        // Quem informa outro broker informa também as credenciais dele: as do arquivo nunca vão junto.
-        if (nome in DO_BROKER && ambiente("LUMEN_MQTT_URL") != null) return null
+        // O tópico do arquivo pertence ao broker do arquivo: não acompanha outro informado por fora.
+        if (nome == "LUMEN_MQTT_TOPICO" && ambiente("LUMEN_MQTT_URL") != null) return null
         return CAMPOS[nome]?.let(arquivo::getProperty)
     }
 
@@ -24,12 +24,9 @@ class LeitorDeDesenvolvimento(
             "LUMEN_DB_SENHA" to "spring.datasource.password",
             "LUMEN_DB_DIALETO" to "spring.jpa.properties.hibernate.dialect",
             "LUMEN_MQTT_URL" to "app.mqtt.broker-url",
-            "LUMEN_MQTT_USUARIO" to "app.mqtt.username",
-            "LUMEN_MQTT_SENHA" to "app.mqtt.password",
             "LUMEN_MQTT_TOPICO" to "app.mqtt.topic-events",
             "LUMEN_DEV_SENHA" to "lumen.dev.senha"
         )
-        private val DO_BROKER = setOf("LUMEN_MQTT_USUARIO", "LUMEN_MQTT_SENHA", "LUMEN_MQTT_TOPICO")
 
         fun doArquivoLocal(caminho: Path = Path.of("src/main/resources/application.properties")): LeitorDeDesenvolvimento {
             val arquivo = Properties()

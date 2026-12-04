@@ -2,8 +2,7 @@ package com.example.condominio
 
 import com.example.condominio.model.PapelCondominio.PORTARIA
 import com.example.condominio.model.PapelCondominio.SINDICO
-import com.example.condominio.mqtt.BrokerMqttDeTeste
-import com.example.condominio.mqtt.ListenerMqtt
+import com.example.condominio.service.LogMovimentoService
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttMessage
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
@@ -21,13 +20,12 @@ import java.util.concurrent.TimeUnit
 /** Mensagens e comando exatamente como no firmware original, com um broker local sem autenticação. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:firmware-original;MODE=MySQL;DB_CLOSE_DELAY=-1",
-    "app.mqtt.enabled=true",
-    "app.iot.comandos.transporte=MQTT"
+    "app.mqtt.enabled=true"
 ])
 @DirtiesContext
 class FirmwareOriginalTests : ApoioDeTeste() {
 
-    @Autowired private lateinit var listener: ListenerMqtt
+    @Autowired private lateinit var listener: LogMovimentoService
 
     companion object {
         private val broker = BrokerMqttDeTeste()
@@ -67,13 +65,13 @@ class FirmwareOriginalTests : ApoioDeTeste() {
         val equipamento = MqttClient(broker.url, "${DISPOSITIVO}-AABBCCDDEEFF", MemoryPersistence())
         equipamento.connect()
         equipamento.subscribe("condominio/$DISPOSITIVO/comandos") { _, m -> recebidos.add(m.payload.decodeToString()) }
-        esperar("assinatura do backend") { listener.situacao().inscrito }
+        esperar("assinatura do backend") { listener.situacaoMqtt().inscrito }
 
         val mensagem = "{\"deviceId\":\"$DISPOSITIVO\",\"eventType\":\"MOTION_DETECTED\",\"sensor\":\"PIR\"," +
             "\"macAddress\":\"AA:BB:CC:DD:EE:FF\",\"ipAddress\":\"192.168.0.10\"," +
             "\"timestamp\":\"2026-12-03T20:15:30\",\"cameraTriggered\":true}"
         equipamento.publish("condominio/$DISPOSITIVO/eventos", MqttMessage(mensagem.toByteArray()).apply { qos = 0 })
-        esperar("gravação do evento") { listener.situacao().mensagensRecebidas == 1L }
+        esperar("gravação do evento") { listener.situacaoMqtt().mensagensRecebidas == 1L }
         esperar("evento no condomínio") { status("GET", "$rota/ultimo-movimento", porteiro) == 200 }
         val ultimo = ler("$rota/ultimo-movimento", porteiro)
         assertEquals("AA:BB:CC:DD:EE:FF", ultimo["macAddress"].asText())

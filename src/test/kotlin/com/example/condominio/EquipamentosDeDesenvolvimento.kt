@@ -1,6 +1,5 @@
 package com.example.condominio
 
-import com.example.condominio.mqtt.BrokerMqttDeTeste
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttMessage
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
@@ -19,24 +18,13 @@ class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: Str
         fun doAmbiente(ler: (String) -> String? = System::getenv): ModoMqttDeDesenvolvimento {
             fun variavel(nome: String) = ler(nome)?.trim().orEmpty()
             return when (val modo = variavel("LUMEN_DEV_MQTT").lowercase()) {
-                "" -> ModoMqttDeDesenvolvimento(
-                    listOf("--app.mqtt.enabled=false", "--app.iot.comandos.transporte=SIMULADO"),
-                    "MQTT desligado. Abertura em modo SIMULADO: nada é enviado a equipamentos.", null
-                )
-                "local" -> {
-                    val broker = BrokerMqttDeTeste()
-                    ModoMqttDeDesenvolvimento(
-                        argumentos(broker.url, "", "", topico = ""),
-                        "MQTT local em ${broker.url}, com equipamentos SIMULADOS neste processo.", broker
-                    )
-                }
+                "" -> local("Abertura aceita pelo broker local; nenhum equipamento está ligado a ele.", simular = false)
+                "local" -> local("Equipamentos SIMULADOS neste processo.", simular = true)
                 "externo" -> {
                     val url = variavel("LUMEN_MQTT_URL")
-                    require(url.isNotEmpty()) { "Preencha app.mqtt.broker-url (por exemplo ssl://seu-broker:8883)" }
-                    val usuario = variavel("LUMEN_MQTT_USUARIO")
-                    val senha = ler("LUMEN_MQTT_SENHA").orEmpty()
+                    require(url.isNotEmpty()) { "Preencha app.mqtt.broker-url (por exemplo tcp://broker.hivemq.com:1883)" }
                     ModoMqttDeDesenvolvimento(
-                        argumentos(url, usuario, senha, variavel("LUMEN_MQTT_TOPICO")),
+                        argumentos(url, variavel("LUMEN_MQTT_TOPICO")),
                         "MQTT em broker externo configurado para a demonstração. " +
                             "Confira GET /admin/dispositivos/diagnostico.", null
                     )
@@ -45,12 +33,17 @@ class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: Str
             }
         }
 
-        private fun argumentos(url: String, usuario: String, senha: String, topico: String) = listOf(
-            "--app.mqtt.enabled=true", "--app.mqtt.broker-url=$url", "--app.mqtt.username=$usuario",
-            "--app.mqtt.password=$senha",
+        private fun local(descricao: String, simular: Boolean): ModoMqttDeDesenvolvimento {
+            val broker = BrokerMqttDeTeste()
+            return ModoMqttDeDesenvolvimento(
+                argumentos(broker.url, topico = ""), "MQTT local em ${broker.url}. $descricao", broker.takeIf { simular }
+            )
+        }
+
+        private fun argumentos(url: String, topico: String) = listOf(
+            "--app.mqtt.enabled=true", "--app.mqtt.broker-url=$url",
             // Em broker público, o tópico restringe a escuta ao equipamento do grupo.
-            "--app.mqtt.topic-events=" + topico.ifEmpty { "condominio/+/eventos" },
-            "--app.iot.comandos.transporte=MQTT"
+            "--app.mqtt.topic-events=" + topico.ifEmpty { "condominio/+/eventos" }
         )
     }
 }

@@ -7,14 +7,13 @@ import com.example.condominio.dto.PaginaDTOResponse
 import com.example.condominio.model.Condominio
 import com.example.condominio.model.Dispositivo
 import com.example.condominio.model.LogMovimento
-import com.example.condominio.mqtt.RelogioDosDispositivos
-import org.springframework.data.domain.Page
-import org.springframework.stereotype.Component
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import org.springframework.data.domain.Page
+import org.springframework.stereotype.Component
 
 @Component
-class LogMovimentoMapper(private val relogio: RelogioDosDispositivos) {
+class LogMovimentoMapper {
 
     private val horaLocal = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
 
@@ -55,9 +54,9 @@ class LogMovimentoMapper(private val relogio: RelogioDosDispositivos) {
         macAddress = entity.macAddress,
         ipAddress = entity.ipAddress,
         timestamp = entity.timestamp?.format(horaLocal),
-        ocorridoEm = entity.timestamp?.let(relogio::instante),
+        ocorridoEm = entity.timestamp?.toInstant(LogMovimento.FUSO_DO_DISPOSITIVO),
         horarioDisponivel = entity.timestamp != null,
-        receivedAt = relogio.instante(entity.receivedAt),
+        receivedAt = entity.receivedAt.toInstant(LogMovimento.FUSO_DO_DISPOSITIVO),
         cameraTriggered = entity.cameraTriggered
     )
 

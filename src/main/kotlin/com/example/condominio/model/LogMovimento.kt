@@ -2,6 +2,7 @@ package com.example.condominio.model
 
 import jakarta.persistence.*
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 
 /** Evento publicado pelo equipamento (tabela `log_movimento`, evoluída para multi-tenant). */
 @Entity
@@ -51,4 +52,9 @@ data class LogMovimento(
     /** Condomínio no momento do recebimento; só equipamentos ativados atribuem eventos. */
     @ManyToOne @JoinColumn(name = "condominio_id")
     val condominio: Condominio? = null
-)
+) {
+    companion object {
+        /** O firmware envia hora local sem fuso, em UTC−3. */
+        val FUSO_DO_DISPOSITIVO: ZoneOffset = ZoneOffset.of("-03:00")
+    }
+}
