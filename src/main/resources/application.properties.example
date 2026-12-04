@@ -26,10 +26,10 @@ app.mqtt.broker-url=tcp://broker.hivemq.com:1883
 app.mqtt.topic-events=condominio/+/eventos
 
 # Fotografias
-app.imagens.tamanho-maximo-bytes=1048576
-app.imagens.lado-maximo-pixels=4096
-spring.servlet.multipart.max-file-size=1MB
-spring.servlet.multipart.max-request-size=2MB
+app.imagens.tamanho-maximo-bytes=10485760
+app.imagens.lado-maximo-pixels=10000
+spring.servlet.multipart.max-file-size=10MB
+spring.servlet.multipart.max-request-size=11MB
 
 # Swagger
 springdoc.swagger-ui.path=/swagger-ui.html

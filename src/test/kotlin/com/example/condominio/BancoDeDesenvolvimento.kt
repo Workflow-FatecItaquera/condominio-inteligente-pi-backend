@@ -68,8 +68,8 @@ class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String
                     "--spring.jpa.hibernate.ddl-auto=validate",
                     "--spring.jpa.show-sql=false",
                     "--spring.jpa.properties.hibernate.dialect=$dialeto",
-                    "--spring.servlet.multipart.max-file-size=1MB",
-                    "--spring.servlet.multipart.max-request-size=2MB"
+                    "--spring.servlet.multipart.max-file-size=10MB",
+                    "--spring.servlet.multipart.max-request-size=11MB"
                 ),
                 "Banco: $banco (MySQL/MariaDB de homologação); os dados permanecem entre execuções."
             )

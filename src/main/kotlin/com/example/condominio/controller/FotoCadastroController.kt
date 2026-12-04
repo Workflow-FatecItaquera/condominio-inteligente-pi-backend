@@ -12,7 +12,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
 
-private const val ENVIO = "Envia ou substitui (multipart/form-data, campo 'arquivo', JPEG ou PNG, até 1 MB)"
+private const val ENVIO = "Envia ou substitui (multipart/form-data, campo 'arquivo', JPEG ou PNG, até 10 MB)"
 
 @RestController
 @Tag(name = "Fotografias", description = "Fotos de perfil, de condomínio e de áreas comuns; sempre com Authorization")

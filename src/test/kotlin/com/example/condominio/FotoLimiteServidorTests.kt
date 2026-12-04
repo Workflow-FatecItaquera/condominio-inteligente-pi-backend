@@ -38,7 +38,7 @@ class FotoLimiteServidorTests : ApoioDeTeste() {
     }
 
     @Test
-    fun `servidor real aceita ate 1 MB e responde 413 com mensagem acima disso`() {
+    fun `servidor real aceita ate 10 MB e responde 413 com mensagem acima disso`() {
         val onde = condominio("Foto Servidor", "43000000000103")
         val porteiro = membro("porteiro-f", onde, PapelCondominio.PORTARIA)
         val id = criado("/api/condominios/${onde.id}/visitantes", porteiro,
@@ -46,9 +46,9 @@ class FotoLimiteServidorTests : ApoioDeTeste() {
         val rota = "/api/condominios/${onde.id}/visitantes/$id/foto"
         val saida = ByteArrayOutputStream()
         ImageIO.write(BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB), "jpeg", saida)
-        val limite = saida.toByteArray().copyOf(1_048_576)
+        val limite = saida.toByteArray().copyOf(10_485_760)
 
-        for (tamanho in listOf(1_048_577, 1_500_000)) {
+        for (tamanho in listOf(10_485_761, 10_900_000)) {
             val recusado = enviar(rota, porteiro, limite.copyOf(tamanho))
             assertEquals(413, recusado.statusCode(), recusado.body())
             assert(recusado.body().contains("mensagem")) { recusado.body() }

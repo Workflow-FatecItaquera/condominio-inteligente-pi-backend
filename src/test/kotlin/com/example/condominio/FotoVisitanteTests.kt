@@ -27,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.awt.image.BufferedImage
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import javax.imageio.ImageIO
@@ -241,13 +242,13 @@ class FotoVisitanteTests {
     }
 
     @Test
-    fun `limite de 1 MB - exatamente 1 MB passa e 1 MB mais um byte recebe 413`() {
+    fun `limite de 10 MB - exatamente 10 MB passa e 10 MB mais um byte recebe 413`() {
         val p = visitante()
-        val grande = enviar(HttpMethod.POST, foto(p), morador, jpegDeTamanho(1_048_577))
+        val grande = enviar(HttpMethod.POST, foto(p), morador, jpegDeTamanho(10_485_761))
         assertEquals(413, grande.status)
         assertNotNull(corpo(grande)["mensagem"])
         assertEquals(404, executar("GET", foto(p), morador).status)
-        assertEquals(201, enviar(HttpMethod.POST, foto(p), morador, jpegDeTamanho(1_048_576)).status)
+        assertEquals(201, enviar(HttpMethod.POST, foto(p), morador, jpegDeTamanho(10_485_760)).status)
     }
 
     @Test
@@ -278,10 +279,31 @@ class FotoVisitanteTests {
     }
 
     @Test
+    fun `foto grande e reduzida a 4096 pixels e foto girada pela camera e endireitada`() {
+        val p = visitante()
+        val larga = ByteArrayOutputStream()
+        ImageIO.write(BufferedImage(6000, 3000, BufferedImage.TYPE_INT_RGB), "jpeg", larga)
+        assertEquals(201, enviar(HttpMethod.POST, foto(p), morador, larga.toByteArray()).status)
+        val reduzida = ImageIO.read(ByteArrayInputStream(executar("GET", foto(p), morador).contentAsByteArray))
+        assertEquals(4096 to 2048, reduzida.width to reduzida.height)
+
+        val pequena = ByteArrayOutputStream()
+        ImageIO.write(BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB), "jpeg", pequena)
+        val original = pequena.toByteArray()
+        val exif = byteArrayOf(0xFF.toByte(), 0xE1.toByte(), 0x00, 0x22) +
+            "Exif".toByteArray() + byteArrayOf(0, 0) +
+            "MM".toByteArray() + byteArrayOf(0, 0x2A, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0)
+        val girada = original.copyOfRange(0, 2) + exif + original.copyOfRange(2, original.size)
+        assertEquals(200, enviar(HttpMethod.POST, foto(p), morador, girada).status)
+        val gravada = ImageIO.read(ByteArrayInputStream(executar("GET", foto(p), morador).contentAsByteArray))
+        assertEquals(20 to 40, gravada.width to gravada.height)
+    }
+
+    @Test
     fun `dimensoes excessivas sao recusadas`() {
         val p = visitante()
         val saida = ByteArrayOutputStream()
-        assertTrue(ImageIO.write(BufferedImage(4097, 2, BufferedImage.TYPE_BYTE_GRAY), "png", saida))
+        assertTrue(ImageIO.write(BufferedImage(10001, 2, BufferedImage.TYPE_BYTE_GRAY), "png", saida))
         val r = enviar(HttpMethod.POST, foto(p), morador, saida.toByteArray())
         assertEquals(413, r.status)
         assertEquals(404, executar("GET", foto(p), morador).status)

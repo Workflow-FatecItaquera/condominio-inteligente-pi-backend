@@ -22,7 +22,7 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 @RequestMapping("/api/condominios/{cid}/visitantes/{id}/foto")
 class FotoVisitanteController(private val service: FotoVisitanteService) {
 
-    @Operation(summary = "Envia ou substitui a fotografia (multipart/form-data, campo 'arquivo', JPEG ou PNG, até 1 MB)")
+    @Operation(summary = "Envia ou substitui a fotografia (multipart/form-data, campo 'arquivo', JPEG ou PNG, até 10 MB)")
     @RequestMapping(method = [RequestMethod.POST, RequestMethod.PUT], consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun enviar(
         @PathVariable cid: Long, @PathVariable id: Long, @RequestPart("arquivo") arquivo: MultipartFile
