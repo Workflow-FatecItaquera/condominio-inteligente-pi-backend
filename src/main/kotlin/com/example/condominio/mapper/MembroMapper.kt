@@ -15,9 +15,11 @@ class MembroMapper {
         mostraEmail: Boolean, acoes: List<String>
     ): RegistroDTOResponse {
         val condominioId = vinculo.condominio.id ?: 0
+        val nomesDasUnidades = unidades.joinToString(", ") { it.apartamento.nomeDaUnidade() }
         return RegistroDTOResponse(
             id = vinculo.id ?: 0,
-            titulo = "${vinculo.usuario.nome} · ${vinculo.condominio.nome}",
+            titulo = listOf(vinculo.usuario.nome, papeis.joinToString(", ") { nomeDoPapel(it) }, nomesDasUnidades)
+                .filter { it.isNotBlank() }.joinToString(" · "),
             status = situacao(vinculo.status),
             campos = linkedMapOf(
                 "condominioId" to condominioId,
@@ -25,7 +27,7 @@ class MembroMapper {
                 "telefone" to vinculo.usuario.telefone,
                 "email" to vinculo.usuario.email.takeIf { mostraEmail },
                 "papeis" to papeis.joinToString(",") { it.name },
-                "unidades" to unidades.joinToString(", ") { it.apartamento.nomeDaUnidade() }
+                "unidades" to nomesDasUnidades
             ),
             referencias = mapOf("condominioId" to vinculo.condominio.nome),
             acoes = acoes,
@@ -52,6 +54,12 @@ class MembroMapper {
             acoes = if (ocupacao.fimEm == null) listOf("encerrar") else emptyList(),
             condominioId = condominio.id
         )
+    }
+
+    private fun nomeDoPapel(papel: PapelCondominio) = when (papel) {
+        PapelCondominio.MORADOR -> "Morador"
+        PapelCondominio.PORTARIA -> "Porteiro"
+        PapelCondominio.SINDICO -> "Síndico"
     }
 
     private fun situacao(status: StatusVinculo) = when (status) {
