@@ -76,7 +76,7 @@ git clone https://github.com/Workflow-FatecItaquera/condominio-inteligente-pi-ba
 Além disso:
 
 - Ter o **JDK 17** instalado (conferir com `java -version` em CMD). Outras versões fazem o Gradle falhar na hora de achar o Java.
-- Ter um banco **MariaDB/MySQL na Alwaysdata** com o esquema do projeto já criado. Não é preciso instalar MySQL no computador.
+- Ter um banco **MariaDB/MySQL na Alwaysdata** com o esquema do projeto já criado. Não é preciso instalar MySQL no computador. Os dados de acesso ao banco do grupo são enviados à parte, por canal privado.
 - Ter acesso à internet (banco e broker MQTT).
 
 > Recomendável: usar o **Swagger** da própria API ou o **Postman** para testar as rotas.
@@ -113,11 +113,15 @@ ALTER TABLE usuarios MODIFY cpf varchar(11) NULL;
 .\gradlew.bat bootRun
 ```
 
-2. Aguarde a linha `Listener MQTT inscrito em condominio/+/eventos`.
+2. Aguarde as linhas `Started CondominioApplicationKt` (o servidor subiu e o esquema do banco foi conferido) e `Listener MQTT inscrito em condominio/+/eventos`.
 
 3. A API fica em `http://localhost:8080` e o Swagger em `http://localhost:8080/swagger-ui.html`.
 
-Para executar os testes automatizados (banco H2 em memória e broker local, sem tocar na Alwaysdata nem no broker público):
+4. Para conferir a conexão com o banco, crie uma conta e faça o login pelo Swagger (veja **Como Testar**). Se aparecer `Communications link failure` ou `Access denied` no console, revise os dados do banco.
+
+A aplicação sempre usa o banco informado no `application.properties`; não há banco alternativo para executá-la.
+
+Para executar os testes automatizados (usam H2 em memória e broker local apenas durante o teste, sem tocar na Alwaysdata nem no broker público):
 
 ```sh
 .\gradlew.bat test
@@ -186,7 +190,7 @@ git push origin SUA/branch
 
 4. Quando seu trabalho estiver completamente finalizado e você for trabalhar em outra feature, solicite o pull request da sua branch.
 
-> Após a avaliação e aprovação da sua branch, o conteúdo dela será incluido na branch "develop" e a branch será excluída.
+> Após a avaliação e aprovação da sua branch, o conteúdo dela será incluído na branch `main` e a branch será excluída.
 
 <br>
 

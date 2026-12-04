@@ -43,30 +43,29 @@ O equipamento `condominio-esp32-01` publica em `condominio/condominio-esp32-01/e
 
 O broker é público e o firmware obedece a qualquer mensagem que contenha `OPEN`: use somente dados fictícios e deixe a abertura restrita ao LED do protótipo, sem fechadura, portão ou outro atuador real. Pela API, apenas a portaria do condomínio envia o comando. A situação da conexão aparece em `GET /api/condominios/{cid}/dispositivos/integracao` e na tela Equipamentos. O listener e o envio ficam em `service/LogMovimentoService.kt`; o backend conecta sem usuário e senha.
 
-Ajuste opcional de IoT: `app.iot.limite-pendentes` (50). O horário do equipamento é lido em UTC−3 e o envio do comando espera até 8 segundos. Fotografias: até 1.048.576 bytes e 4096 pixels por lado.
+Ajuste opcional de IoT: `app.iot.limite-pendentes` (50). O horário do equipamento é lido em UTC−3 e o envio do comando espera até 8 segundos. Fotografias: até 10 MB (`app.imagens.tamanho-maximo-bytes`) e 10.000 pixels por lado; acima de 4.096 pixels o servidor reduz a imagem.
 
-## Demonstração e contingência H2
+## Banco de execução e testes
 
-A demonstração (`bootTestRun`) sobe H2 em memória com dados fictícios, escuta só em `127.0.0.1`, usa uma chave JWT própria a cada execução e perde tudo ao encerrar. O script opcional escolhe o modo:
+A aplicação é executada somente com `bootRun` (ou pelo `main` de `CondominioApplication.kt`) e usa o banco informado no `application.properties`: o MariaDB do projeto na Alwaysdata. Não há modo de demonstração com outro banco.
 
-| Objetivo | Comando na raiz do backend |
-| --- | --- |
-| Contingência: H2 e broker interno, sem equipamento | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado` |
-| Broker e equipamentos simulados no próprio computador | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt local` |
-| Eventos reais do firmware original, somente recebimento | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt publico -Equipamento condominio-esp32-01` |
-| Broker do arquivo (sem usuário e senha) | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt externo` |
+`.\gradlew.bat test` usa H2 em memória apenas durante os testes automatizados. O `bootTestRun` atende aos testes de integração do aplicativo: sobe um servidor temporário em `127.0.0.1` e se recusa a iniciar sem `LUMEN_E2E_SENHA` (8 ou mais caracteres). No terminal do backend:
 
-Sem o script, `.\gradlew.bat bootTestRun` equivale à contingência. Sem nenhum parâmetro, o script executa a aplicação normal (`bootRun`).
+```powershell
+$env:LUMEN_E2E_SENHA = "uma-senha-so-para-o-teste"; $env:LUMEN_DEV_MQTT = "local"; .\gradlew.bat bootTestRun
+```
 
-**Contas fictícias:** `sindico@lumen.test`, `porteiro@lumen.test`, `morador@lumen.test` e as demais listadas no console. A senha de todas é `lumen.dev.senha` (8 ou mais caracteres). Se estiver vazia, o script pede uma no terminal sem exibi-la; pelo `gradlew` direto, uma senha é sorteada e mostrada no console.
+Em outro terminal, na raiz do frontend:
 
-**Wokwi:** `condominio-esp32-wk` começa livre; o síndico o associa em Equipamentos pelo identificador.
+```powershell
+$env:LUMEN_E2E_SENHA = "uma-senha-so-para-o-teste"; $env:LUMEN_E2E_URL = "http://127.0.0.1:8080"; .\gradlew.bat :shared:jvmTest --rerun
+```
 
-`-Banco mysql` é a demonstração **gravando a massa fictícia** no banco do arquivo, e só aceita nomes com `homolog` ou `ensaio`.
+Encerre o servidor com `Ctrl+C` e remova as variáveis antes de voltar à execução normal.
 
-## Ferramentas opcionais de ensaio
+## Ferramentas internas de ensaio
 
-`homologar-mysql.ps1` (com `-SomenteVerificar` não altera nada; sem ele grava dados de ensaio) e `verificar-broker.ps1` usam o `application.properties` e perguntam no terminal apenas o que faltar, com senhas ocultas. Para o `verificar-broker.ps1`, o usuário de um equipamento pode ficar em `lumen.homolog.mqtt-dispositivo.usuario` e `lumen.homolog.mqtt-dispositivo.senha`. Variáveis `LUMEN_*` definidas no terminal continuam valendo sobre o arquivo, mas não são necessárias. O `verificar-broker.ps1` serve apenas para conferir um broker protegido, que o backend desta versão não utiliza.
+`ferramentas/homologacao/homologar-mysql.ps1` (com `-SomenteVerificar` não altera nada; sem ele grava dados de ensaio, e só aceita bancos com `homolog` ou `ensaio` no nome) e `verificar-broker.ps1` ficam fora do pacote de entrega. O `verificar-broker.ps1` serve apenas para conferir um broker protegido, que o backend desta versão não utiliza.
 
 ## Compartilhamento
 
