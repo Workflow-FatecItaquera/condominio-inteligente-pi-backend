@@ -16,7 +16,6 @@ class JwtAuthenticationFilter(
     private val usuarioServiceProvider: ObjectProvider<UsuarioService>
 ) : OncePerRequestFilter() {
 
-    /** Cadastro e login são públicos: um token antigo não pode interferir neles. */
     override fun shouldNotFilter(request: HttpServletRequest): Boolean =
         request.requestURI.removePrefix(request.contextPath).startsWith("/auth/")
 
@@ -33,7 +32,7 @@ class JwtAuthenticationFilter(
                 val userDetails = try {
                     usuarioService.loadUserByUsername(username)
                 } catch (_: UsernameNotFoundException) {
-                    null // conta inexistente: a requisição segue sem autenticação
+                    null
                 }
                 if (userDetails != null && userDetails.isEnabled) {
                     val auth = UsernamePasswordAuthenticationToken(

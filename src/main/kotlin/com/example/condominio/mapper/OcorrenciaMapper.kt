@@ -48,7 +48,6 @@ class OcorrenciaMapper {
         dados.obrigatorio("categoria"), status, visibilidade(dados)
     )
 
-    /** Campo em branco: padrão na criação e visibilidade mantida na edição. */
     fun visibilidade(dados: FormularioDTORequest) = dados.texto("visibilidade")?.let { informada ->
         VisibilidadeOcorrencia.entries.find { it.name == informada }
             ?: throw requisicaoInvalida("Visibilidade desconhecida")

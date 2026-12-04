@@ -79,7 +79,6 @@ class VisitaService(
         val fim = dto.fimPrevisto?.truncatedTo(ChronoUnit.MICROS) ?: inicio.plus(1, ChronoUnit.DAYS)
         if (fim <= inicio || fim <= agora) throw requisicaoInvalida("Fim deve ser futuro e posterior ao início")
         val autor = ctx.vinculoObrigatorio()
-        // A coluna é obrigatória e única no banco existente; o valor é interno e não sai em nenhuma resposta.
         val codigo = buildString { repeat(20) { append(alfabeto[sorteio.nextInt(alfabeto.length)]) } }
         val v = visitas.save(
             Visita(
@@ -117,7 +116,6 @@ class VisitaService(
         if (v.statusEm(agora) !in esperados) throw conflito("Estado da visita incompatível com esta operação")
     }
 
-    /** Decisão do porteiro depois de conferir a fotografia. Não registra entrada nem aciona equipamento. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun liberar(cid: Long, id: Long): VisitaDTOResponse {
         acesso.exigir(cid, REGISTRAR_ACESSO)
@@ -153,7 +151,6 @@ class VisitaService(
         return montarResposta(cid, v)
     }
 
-    /** Sem código: quem decide é o porteiro, comparando a fotografia da visita esperada. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun entrada(cid: Long, id: Long): VisitaDTOResponse {
         val ctx = acesso.exigir(cid, REGISTRAR_ACESSO)

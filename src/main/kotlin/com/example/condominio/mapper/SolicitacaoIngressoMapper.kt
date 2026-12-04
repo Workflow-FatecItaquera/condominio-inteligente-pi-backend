@@ -30,7 +30,6 @@ class SolicitacaoIngressoMapper {
             },
             acoes = acoes,
             podeExcluir = minha && situacao == "Aguardando",
-            // Os próprios pedidos aparecem mesmo com outro condomínio selecionado.
             condominioId = if (minha) null else condominio.id
         )
     }

@@ -17,7 +17,6 @@ class ApartamentoService(
     private val ocupacoes: VinculoApartamentoRepository
 ) {
 
-    /** Portaria e síndico veem o condomínio inteiro; o morador, as próprias unidades. */
     private fun consulta() = autorizacao.escopoUnidades(VER_CONDOMINIO)
 
     fun lerTodos(): List<Apartamento> {
@@ -42,7 +41,6 @@ class ApartamentoService(
         return when {
             mesmaUnidade == null -> repository.save(apartamento)
             mesmaUnidade.active -> throw conflito("Unidade já cadastrada neste condomínio")
-            // A unidade arquivada é reativada, preservando o histórico ligado a ela.
             else -> repository.save(
                 apartamento.copy(id = mesmaUnidade.id, dataCriacao = mesmaUnidade.dataCriacao, active = true)
             )

@@ -1,5 +1,3 @@
--- Esquema original (branch main, commit 96f6875) como o Hibernate o gera no dialeto MySQL.
--- Usado somente para ensaiar a migração num banco de homologação VAZIO.
 create table apartamentos (active bit not null, numero integer not null, condominio_id bigint not null, id bigint not null auto_increment, andar varchar(10) not null, bloco varchar(10) not null, interfone varchar(10) not null, primary key (id)) engine=InnoDB;
 create table areascomuns (active bit not null, capacidade integer not null, condominio_id bigint not null, id bigint not null auto_increment, tipo varchar(50) not null, nome varchar(100) not null, foto varchar(255), primary key (id)) engine=InnoDB;
 create table cobrancas (active bit not null, valor decimal(10,2) not null, vencimento date not null, competencia varchar(7) not null, apartamento_id bigint not null, id bigint not null auto_increment, descricao varchar(255) not null, primary key (id)) engine=InnoDB;

@@ -10,7 +10,6 @@ import com.example.condominio.model.TipoOcupacao
 import com.example.condominio.model.VisibilidadeOcorrencia
 import org.springframework.stereotype.Service
 
-/** Menu do portal. É só apresentação: cada operação é autorizada de novo no serviço correspondente. */
 @Service
 class MenuService(private val autorizacao: AutorizacaoCondominioService) {
 
@@ -52,7 +51,6 @@ class MenuService(private val autorizacao: AutorizacaoCondominioService) {
 
     fun montar(condominioId: Long?, perfil: String?): List<ItemMenuDTOResponse> {
         val papeisDaConta = condominioId?.let(autorizacao::papeis).orEmpty()
-        // O perfil escolhido na tela só pode reduzir o que a conta já tem.
         val escolhido = PapelCondominio.entries.find { it.name == perfil }?.takeIf { it in papeisDaConta }
         val papeis = if (escolhido != null) setOf(escolhido) else papeisDaConta
 
@@ -64,13 +62,11 @@ class MenuService(private val autorizacao: AutorizacaoCondominioService) {
             ItemMenuDTOResponse(id, titulo, icone, criar = grava, editar = grava, excluir = grava)
 
         return listOfNotNull(
-            // Qualquer conta pode cadastrar um condomínio e passa a ser o síndico dele.
             ItemMenuDTOResponse("condominios", "Condomínios", "building", true, camposDoCondominio, sindico, sindico),
             ItemMenuDTOResponse(
                 "apartamentos", if (eh(PORTARIA, SINDICO)) "Unidades" else "Minha unidade", "home",
                 sindico, camposDaUnidade, sindico, sindico
             ).takeIf { participa },
-            // A conta é pessoal: o síndico cadastra pessoas, e cada uma altera ou desativa a própria.
             cadastro("usuarios", "Usuários", "person", true).takeIf { sindico },
             ItemMenuDTOResponse("membros", "Membros", "person").takeIf { eh(SINDICO, PORTARIA) },
             ItemMenuDTOResponse("ocupacoes", "Moradores por unidade", "home", true, camposDaOcupacao).takeIf { sindico },

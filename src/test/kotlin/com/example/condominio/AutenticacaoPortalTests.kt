@@ -104,7 +104,6 @@ class AutenticacaoPortalTests : ApoioDeTeste() {
         assertEquals(s101.id, noSul.get("apartamentoId").asLong())
         assertEquals("Aprovado", noSul.get("status").asText())
 
-        // Síndico no Norte, apenas morador no Sul.
         assertEquals(true, menu(duplo, "?condominioId=${norte.id}")["areascomuns"])
         assertEquals(false, menu(duplo, "?condominioId=${sul.id}")["areascomuns"])
         assertEquals(false, menu(duplo, "?condominioId=${sul.id}&perfil=SINDICO")["areascomuns"])

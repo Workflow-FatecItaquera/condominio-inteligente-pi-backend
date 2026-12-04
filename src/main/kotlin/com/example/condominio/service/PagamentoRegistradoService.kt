@@ -21,7 +21,6 @@ class PagamentoRegistradoService(
 
     private fun condominioDe(pagamento: PagamentoRegistrado) = pagamento.cobranca.apartamento.condominio.id
 
-    /** O síndico vê os do condomínio; o morador, os das cobranças sob sua responsabilidade. */
     private fun consulta() = autorizacao.escopoUnidades(CONSULTAR_COBRANCAS, somenteFinanceiras = true)
 
     fun lerTodos(): List<PagamentoRegistrado> {
@@ -37,7 +36,6 @@ class PagamentoRegistradoService(
     private fun cobranca(pagamento: PagamentoRegistrado): CobrancaCondominial =
         pagamento.cobranca.id?.let(cobrancas::findByIdAndActiveTrue) ?: throw naoEncontrado("Cobrança não encontrada")
 
-    /** Quem confere é a própria sessão; numa alteração, também pode permanecer quem já tinha conferido. */
     private fun conferente(informado: Long?, jaRegistrado: Usuario? = null): Usuario {
         val atual = autorizacao.usuarioAtual()
         if (informado == atual.id) return atual

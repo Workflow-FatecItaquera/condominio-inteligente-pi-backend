@@ -75,7 +75,6 @@ class VisitanteService(
             if (outro != null && outro.id != p.id) throw conflito("Documento já cadastrado")
             pessoas.saveAndFlush(p)
         } catch (e: DataIntegrityViolationException) {
-            // A restrição única também protege cadastros simultâneos.
             if (generateSequence<Throwable>(e) { it.cause }.any { it.message.orEmpty().contains("uk_visitante_documento", true) })
                 throw conflito("Documento já cadastrado")
             throw e
@@ -109,7 +108,6 @@ class VisitanteService(
                 it.statusEm(agora) in StatusVisita.ANTES_DA_ENTRADA + StatusVisita.ENTRADA_REGISTRADA
             }) throw conflito("Visitante possui visita em aberto")
         p.active = false
-        // A fotografia ficaria inacessível: é apagada junto com o arquivamento.
         fotos.findByCondominioIdAndTipoDonoAndDonoId(cid, TipoDonoImagem.VISITANTE, id)?.let(fotos::delete)
     }
 }

@@ -12,14 +12,6 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 
-/**
- * Verificação e migração de um banco MySQL/MariaDB de homologação. Executado pelo Java, sem compilar:
- * java -cp mysql-connector-j.jar Homologacao.java <modo> [arquivos]
- * Conexão por LUMEN_DB_URL, LUMEN_DB_USUARIO e LUMEN_DB_SENHA; nada disso é impresso.
- * Modos: verificar e dialeto (somente leitura), preparar-base (esquema original; com um segundo arquivo, também
- * registros legados fictícios), migrar, conferir (somente leitura), senha-legado.
- * Os modos que gravam exigem "homolog" ou "ensaio" no nome do banco. Nenhum modo apaga nada.
- */
 public class Homologacao {
 
     private static final List<String> TABELAS_ORIGINAIS = List.of("apartamentos", "areascomuns", "cobrancas",
@@ -33,7 +25,7 @@ public class Homologacao {
             "uk_solicitacao_aberta", "ix_ocupacao_apartamento", "uk_ocupacao_vigente", "ix_vinculo_condominio",
             "uk_vinculo_usuario_condominio", "uk_vinculo_papel", "uk_visitante_documento", "ix_visitas_agenda",
             "uk_visita_codigo");
-    private static final int CHAVES_ESTRANGEIRAS_ESPERADAS = 43; // 10 do esquema original + 33 da migração
+    private static final int CHAVES_ESTRANGEIRAS_ESPERADAS = 43;
 
     private static String usuario = "";
 
@@ -70,7 +62,6 @@ public class Homologacao {
         return v;
     }
 
-    /** Remove o nome de usuário e endereços IP das mensagens do servidor. */
     private static String limpar(String texto) {
         String t = usuario.isEmpty() ? texto : texto.replace(usuario, "<usuario>");
         return t.replaceAll("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b", "<ip>");
@@ -172,14 +163,12 @@ public class Homologacao {
         contagens(c);
     }
 
-    /** Dialeto do Hibernate que funciona com o conector do MySQL em cada servidor. */
     private static String dialeto(String versao) {
         return versao.toLowerCase().contains("mariadb")
                 ? "com.example.condominio.config.MariaDbComConectorMySql"
                 : "org.hibernate.dialect.MySQLDialect";
     }
 
-    /** Tempo mediano de uma consulta vazia: é o custo fixo de rede de cada comando enviado ao banco. */
     private static void medirIdaEVolta(Connection c) throws SQLException {
         long[] tempos = new long[9];
         for (int i = 0; i < tempos.length; i++) {
@@ -191,7 +180,6 @@ public class Homologacao {
         System.out.println("IDA_E_VOLTA_MS=" + tempos[tempos.length / 2] + " (mediana de " + tempos.length + " consultas vazias)");
     }
 
-    /** Tenta uma segunda conexão exigindo certificado válido e nome do servidor conferido. */
     private static void conferirCertificado(String url, Properties p) {
         String estrita = url.replaceAll("([?&])sslMode=[A-Z_]+&?", "$1").replaceAll("[?&]$", "");
         estrita += (estrita.contains("?") ? "&" : "?") + "sslMode=VERIFY_IDENTITY";
@@ -215,7 +203,6 @@ public class Homologacao {
         return saida;
     }
 
-    /** Executa um comando por vez e para no primeiro erro (o DDL do MySQL não tem ROLLBACK). */
     private static void executar(Connection c, String arquivo) throws Exception {
         List<String> lista = comandos(arquivo);
         try (Statement s = c.createStatement()) {
@@ -287,7 +274,6 @@ public class Homologacao {
         if (falhas > 0) System.exit(2);
     }
 
-    /** Dá às contas legadas fictícias a mesma senha de demonstração do administrador, para testar o acesso. */
     private static void senhaLegado(Connection c) throws SQLException {
         try (Statement s = c.createStatement()) {
             int n = s.executeUpdate("UPDATE usuarios u JOIN (SELECT senha FROM usuarios WHERE email = 'admin@condominio.com') a "

@@ -23,7 +23,6 @@ class ConsultasDeMembrosTests : ApoioDeTeste() {
         return estatisticas.prepareStatementCount
     }
 
-    /** Contra um banco remoto cada consulta custa uma ida e volta: a lista não pode consultar por membro. */
     @Test
     fun listaDeMembrosNaoConsultaOBancoParaCadaPessoa() {
         val local = condominio("Vila Consulta", "12000000000301")

@@ -158,7 +158,6 @@ class VisitasMultiTenantTests {
         }
         for (quem in listOf(portaria, sindico)) {
             for ((metodo, rota, corpo) in rotas.filter { it.second.contains("/$id") || it.second == "/visitantes/$p" }) {
-                // Registrar acesso é só do porteiro: o síndico é barrado pela permissão, antes de qualquer busca.
                 val operacional = listOf("/autorizar", "/entrada", "/saida", "/recusar").any(rota::endsWith)
                 http(if (operacional && quem == sindico) 403 else 404, metodo, base + rota, quem, corpo)
             }
@@ -219,7 +218,6 @@ class VisitasMultiTenantTests {
         val alvo = "$base/visitas/$id"
         http(409, "POST", "$alvo/saida", portaria)
         http(409, "DELETE", "$base/visitantes/$p", morador)
-        // A autorização prévia do morador não basta: a entrada depende da decisão do porteiro.
         http(409, "POST", "$alvo/entrada", portaria)
         for (acao in listOf("autorizar", "entrada", "saida")) http(403, "POST", "$alvo/$acao", sindico)
         val liberada = http(200, "POST", "$alvo/autorizar", portaria)

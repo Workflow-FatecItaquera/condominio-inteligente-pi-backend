@@ -15,7 +15,6 @@ interface DispositivoRepository : JpaRepository<Dispositivo, Long> {
     fun findAllByStatusAtivacaoOrderByIdentificadorExterno(statusAtivacao: StatusAtivacao): List<Dispositivo>
     fun countByStatusAtivacao(statusAtivacao: StatusAtivacao): Long
 
-    /** Atualiza só o que veio do equipamento, sem disputar a versão com quem edita o cadastro. */
     @Modifying(flushAutomatically = true)
     @Query("update Dispositivo d set d.ultimoContatoEm = :quando, d.macAddress = :mac, d.ipAddress = :ip " +
         "where d.id = :id and (d.ultimoContatoEm is null or d.ultimoContatoEm <= :quando)")

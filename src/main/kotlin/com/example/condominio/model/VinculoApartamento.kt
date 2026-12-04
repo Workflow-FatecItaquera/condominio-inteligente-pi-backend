@@ -36,7 +36,6 @@ data class VinculoApartamento(
 
     val fimEm: Instant? = null
 ) {
-    // true enquanto vigente e NULL depois: NULLs não colidem na restrição única, permitindo histórico.
     @Column(name = "vigente")
     var vigente: Boolean? = true
         protected set

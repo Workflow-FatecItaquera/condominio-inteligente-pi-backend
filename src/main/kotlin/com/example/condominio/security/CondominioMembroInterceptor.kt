@@ -8,15 +8,10 @@ import org.springframework.web.method.HandlerMethod
 import org.springframework.web.servlet.HandlerInterceptor
 import org.springframework.web.servlet.HandlerMapping
 
-/** Marca a rota aninhada que contas ainda sem vínculo podem chamar (ex.: solicitar ingresso). */
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class PermiteSemVinculo
 
-/**
- * Rede de segurança de toda rota /api/condominios/{cid}/...: sem vínculo ativo, nada passa.
- * Não substitui a verificação da permissão específica em cada serviço.
- */
 @Component
 class CondominioMembroInterceptor(
     private val autorizacao: AutorizacaoCondominioService

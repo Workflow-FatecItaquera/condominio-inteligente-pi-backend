@@ -1,5 +1,3 @@
--- Registros FICTÍCIOS no esquema original, para conferir que a migração preserva dados antigos.
--- Somente para um banco de homologação vazio. A senha abaixo não é um hash válido (ver senha-legado).
 INSERT INTO condominios (active, numero, cnpj, bairro, cidade, rua, nome) VALUES (1, 10, '99000000000001', 'Bairro Legado', 'São Paulo', 'Rua Antiga', 'Condomínio Legado (fictício)');
 INSERT INTO apartamentos (active, numero, condominio_id, andar, bloco, interfone) SELECT 1, 101, id, '1', 'L', '101' FROM condominios WHERE cnpj = '99000000000001';
 INSERT INTO areascomuns (active, capacidade, condominio_id, tipo, nome) SELECT 1, 10, id, 'Lazer', 'Pátio antigo' FROM condominios WHERE cnpj = '99000000000001';

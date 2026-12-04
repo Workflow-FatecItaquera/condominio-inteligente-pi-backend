@@ -73,7 +73,6 @@ class OcorrenciasAutorizacaoTests {
 
     private fun fixtures() = setOf(restritaA, restritaB, portariaB, condominioB, legada, restritaSul).map { it.id!! }.toSet()
 
-    /** Só as ocorrências preparadas em [preparar]: os demais testes criam registros novos. */
     private fun idsFixos(quem: Pessoa) = ids(quem).intersect(fixtures())
 
     private fun ids(quem: Pessoa): Set<Long> {

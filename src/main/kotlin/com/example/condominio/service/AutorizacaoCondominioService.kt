@@ -16,13 +16,8 @@ import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import org.springframework.web.server.ResponseStatusException
 
-/** Condomínio em uso na tela do cliente. Só reduz listagens: nunca concede acesso. */
 const val CABECALHO_CONDOMINIO = "X-Condominio"
 
-/**
- * Única fonte de decisão de acesso a dados de um condomínio. Lê sempre o banco, de modo que
- * suspender um vínculo revoga o acesso mesmo com um token ainda válido.
- */
 @Service
 class AutorizacaoCondominioService(
     private val vinculos: VinculoCondominioRepository,
@@ -67,7 +62,6 @@ class AutorizacaoCondominioService(
         return contexto
     }
 
-    /** Responde 404 para não revelar registros de outro condomínio. */
     fun exigirMesmoCondominio(condominioDoRecurso: Long?, condominioId: Long) {
         if (condominioDoRecurso != condominioId) throw naoEncontrado()
     }
@@ -93,7 +87,6 @@ class AutorizacaoCondominioService(
             .filter { it.vinculo.condominio.habilitado() && (!somenteFinanceiras || it.responsavelFinanceiro) }
             .map { it.apartamento }
 
-    /** Para listagens por unidade: o papel MORADOR não abre o condomínio inteiro, só as unidades dele. */
     fun escopoUnidades(permissao: Permissao, somenteFinanceiras: Boolean = false): EscopoUnidades {
         val emUso = condominioEmUso()
         val inteiros = condominiosCom(permissao.papeis - PapelCondominio.MORADOR)

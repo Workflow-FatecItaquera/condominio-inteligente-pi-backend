@@ -6,7 +6,6 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
 
-/** Consultas ordenadas pelo recebimento: a hora do equipamento pode faltar ou estar adiantada. */
 @Repository
 interface LogMovimentoRepository : JpaRepository<LogMovimento, Long> {
 

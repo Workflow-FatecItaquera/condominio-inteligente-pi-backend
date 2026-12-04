@@ -31,7 +31,6 @@ URL_BANCO = os.environ['LUMEN_DB_URL']
 partes = urllib.parse.urlsplit(URL_BANCO[len('jdbc:'):])
 BANCO = partes.path.lstrip('/')
 
-# Textos que não podem aparecer em nenhum arquivo ou saída.
 OCULTAR = sorted([(os.environ['LUMEN_DB_SENHA'], '***'), (SENHA, '***'), (partes.hostname or '', '<servidor>'),
                   (BANCO, '<banco>'), (os.environ['LUMEN_DB_USUARIO'], '<usuario>')], key=lambda p: -len(p[0]))
 

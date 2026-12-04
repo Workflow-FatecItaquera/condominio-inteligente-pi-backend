@@ -17,7 +17,6 @@ import org.springframework.test.context.DynamicPropertySource
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-/** Mensagens e comando exatamente como no firmware original, com um broker local sem autenticação. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:firmware-original;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "app.mqtt.enabled=true"

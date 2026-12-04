@@ -28,7 +28,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ComandosDispositivoTests : ApoioDeTeste() {
 
-    /** O service real, com o envio substituído: registra o que sairia e permite bloquear ou falhar. */
     @MockitoSpyBean private lateinit var eventos: LogMovimentoService
 
     private val publicados = mutableListOf<String>()

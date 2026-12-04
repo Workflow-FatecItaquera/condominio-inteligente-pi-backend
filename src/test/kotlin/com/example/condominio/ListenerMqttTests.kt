@@ -18,10 +18,6 @@ import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 
-/**
- * O listener real (cliente Paho) contra um broker mínimo em 127.0.0.1. Prova a integração do
- * backend; não substitui o teste com o equipamento nem com o broker usado na demonstração.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:listener-mqtt;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "app.mqtt.enabled=true"

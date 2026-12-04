@@ -30,7 +30,6 @@ class ApplicationExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors)
     }
 
-    /** O frontend lê o campo "mensagem"; os motivos são escritos para o usuário final. */
     @ExceptionHandler(ResponseStatusException::class)
     fun handleStatus(ex: ResponseStatusException): ResponseEntity<Map<String, Any>> =
         ResponseEntity.status(ex.statusCode)
@@ -41,7 +40,6 @@ class ApplicationExceptionHandler {
         ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .body(ex.constraintViolations.associate { it.propertyPath.toString() to it.message })
 
-    /** Corpo que nem chegou a ser lido: informa o campo quando o conversor o identifica. */
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun handleCorpoIlegivel(ex: HttpMessageNotReadableException): ResponseEntity<Map<String, String>> {
         val campo = (ex.cause as? DatabindException)?.path?.lastOrNull { it.propertyName != null }?.propertyName

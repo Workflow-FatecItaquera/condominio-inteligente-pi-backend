@@ -13,13 +13,6 @@ import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 
-/**
- * Fotografias de perfil, de condomínio e de área comum, na mesma tabela das fotos de visitantes, cada
- * uma com a permissão do próprio cadastro:
- * - perfil: somente a própria pessoa envia e remove; vê quem pode consultar a conta;
- * - condomínio: membros veem; o síndico altera;
- * - área comum: membros veem; quem gerencia as áreas altera.
- */
 @Service
 @Transactional(readOnly = true)
 class FotoCadastroService(
@@ -32,7 +25,6 @@ class FotoCadastroService(
 ) {
     private fun eu() = requireNotNull(autorizacao.usuarioAtual().id)
 
-    /** Versão (sha256) das fotos dos donos informados. Quem chama já filtrou o que a sessão alcança. */
     fun versoes(tipo: TipoDonoImagem, donos: Collection<Long?>): Map<Long, String> {
         val ids = donos.filterNotNull()
         return if (ids.isEmpty()) emptyMap() else armazenadas.versoesDe(tipo, ids).associate { it.donoId to it.sha256 }
@@ -63,7 +55,6 @@ class FotoCadastroService(
         return imagens.buscar(cid, TipoDonoImagem.CONDOMINIO, cid) ?: throw naoEncontrado("Condomínio sem fotografia")
     }
 
-    /** Quem ainda não participa vê apenas a foto, e só dos condomínios que aceitam pedidos. */
     fun obterNaBusca(cid: Long): ImagemArmazenada {
         condominios.findByIdAndActiveTrue(cid)?.takeIf { it.habilitado() && it.visivelNaBusca } ?: throw naoEncontrado()
         return imagens.buscar(cid, TipoDonoImagem.CONDOMINIO, cid) ?: throw naoEncontrado("Condomínio sem fotografia")
@@ -99,7 +90,6 @@ class FotoCadastroService(
         if (!imagens.remover(cid, TipoDonoImagem.AREA_COMUM, id)) throw naoEncontrado("Área sem fotografia")
     }
 
-    /** O tamanho declarado é conferido antes de o arquivo ir para a memória. */
     private fun gravar(onde: Condominio?, tipo: TipoDonoImagem, donoId: Long, arquivo: MultipartFile): ImagemService.Salva {
         imagens.exigirTamanho(arquivo.size)
         return imagens.salvar(onde, tipo, donoId, arquivo.bytes)

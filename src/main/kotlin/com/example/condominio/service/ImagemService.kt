@@ -22,10 +22,6 @@ import javax.imageio.ImageWriteParam
 import javax.imageio.stream.MemoryCacheImageInputStream
 import javax.imageio.stream.MemoryCacheImageOutputStream
 
-/**
- * Armazenamento genérico de imagens no MySQL. Não decide permissão: quem chama já autorizou e
- * garantiu que o dono pertence ao condomínio informado.
- */
 @Service
 @Transactional(readOnly = true)
 class ImagemService(
@@ -71,10 +67,8 @@ class ImagemService(
         }
     }
 
-    /** As dimensões são lidas do cabeçalho antes de reservar memória para os pixels. */
     private fun decodificar(dados: ByteArray, formato: String): BufferedImage {
         val leitor = ImageIO.getImageReadersByMIMEType(formato).next()
-        // O leitor de JPEG não lança erro em arquivo cortado: apenas avisa.
         var truncada = false
         val pixels: BufferedImage
         try {
@@ -188,7 +182,6 @@ class ImagemService(
         1
     }.getOrDefault(1)
 
-    /** Cria ou substitui a imagem do dono. O chamador deve estar numa transação que serialize o dono. */
     @Transactional
     fun salvar(condominio: Condominio?, tipo: TipoDonoImagem, donoId: Long, recebidos: ByteArray): Salva {
         val (formato, pixels) = conferir(recebidos)

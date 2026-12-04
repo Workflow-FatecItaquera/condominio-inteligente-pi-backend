@@ -13,7 +13,6 @@ import com.example.condominio.security.requisicaoInvalida
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-/** O que as telas mostram de um vínculo, com o que o usuário atual pode fazer sobre ele. */
 class MembroDetalhado(
     val vinculo: VinculoCondominio,
     val papeis: List<PapelCondominio>,
@@ -22,7 +21,6 @@ class MembroDetalhado(
     val alteravel: Boolean
 )
 
-/** Gestão de membros e unidades com autorização. As regras de integridade ficam no [VinculoService]. */
 @Service
 @Transactional
 class MembroService(
@@ -45,7 +43,6 @@ class MembroService(
 
     fun papeisDe(vinculoId: Long): List<PapelCondominio> = papeis.findAllByVinculoId(vinculoId).map { it.papel }.sorted()
 
-    /** Papéis e unidades vêm em lote e a permissão é conferida uma vez por condomínio: sem consultas por pessoa. */
     fun detalhar(lista: List<VinculoCondominio>): List<MembroDetalhado> {
         val ids = lista.map { requireNotNull(it.id) }
         val papeisPorVinculo = papeis.findAllByVinculoIdIn(ids).groupBy({ it.vinculo.id }, { it.papel })
@@ -62,7 +59,6 @@ class MembroService(
         }
     }
 
-    /** Ninguém altera o próprio vínculo; o de um síndico, só quem criou o condomínio. */
     private fun impedimento(
         vinculo: VinculoCondominio,
         papeisDoVinculo: () -> List<PapelCondominio> = { papeisDe(requireNotNull(vinculo.id)) }
@@ -87,7 +83,6 @@ class MembroService(
         return vinculo
     }
 
-    /** Troca o papel de quem já é membro. Quem não tem acesso ao condomínio precisa pedir. */
     fun definirPapel(usuarioId: Long, condominioId: Long, papel: PapelCondominio) {
         autorizacao.exigir(condominioId, GERENCIAR_MEMBROS)
         val vinculo = vinculos.findByUsuarioIdAndCondominioId(usuarioId, condominioId)
@@ -97,7 +92,6 @@ class MembroService(
         regras.definirPapel(usuarioId, condominioId, papel)
     }
 
-    /** O síndico cadastra a conta já com acesso ao próprio condomínio. */
     fun cadastrarPessoa(condominioId: Long, dados: PessoaDoCondominioDTORequest): Long {
         val contexto = autorizacao.exigir(condominioId, GERENCIAR_MEMBROS)
         val papel = requireNotNull(dados.papel)
@@ -151,7 +145,6 @@ class MembroService(
         return ocupacao
     }
 
-    /** Sem nenhuma unidade, o papel de morador deixa de valer; sem papel algum, o vínculo termina. */
     fun desocupar(ocupacaoId: Long) {
         val ocupacao = buscarOcupacao(ocupacaoId) ?: throw naoEncontrado("Ocupação não encontrada")
         autorizacao.exigir(ocupacao.vinculo.condominio.id, GERENCIAR_MEMBROS)

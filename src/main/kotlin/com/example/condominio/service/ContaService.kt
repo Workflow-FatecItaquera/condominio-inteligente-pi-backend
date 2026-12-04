@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
-/** Operações da própria conta. Nenhuma delas altera papéis, vínculos ou situação da conta. */
 @Service
 @Transactional
 class ContaService(
@@ -66,7 +65,6 @@ class ContaService(
         val atual = conta()
         val novoNome = nome?.trim() ?: atual.nome
         if (novoNome.length !in 3..100) throw requisicaoInvalida("O nome precisa ter entre 3 e 100 caracteres")
-        // Campo ausente mantém o valor; campo em branco apaga.
         val novoTelefone = if (telefone == null) atual.telefone else telefone.trim().ifEmpty { null }
         if (novoTelefone != null && novoTelefone.length !in 8..20) throw requisicaoInvalida("O telefone precisa ter entre 8 e 20 caracteres")
         val novaFoto = if (foto == null) atual.foto else foto.trim().ifEmpty { null }

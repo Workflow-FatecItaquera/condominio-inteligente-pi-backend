@@ -127,10 +127,8 @@ class FotoVisitanteTests {
         return saida.toByteArray()
     }
 
-    /** JPEG válido completado até o tamanho pedido; o que vem depois do fim da imagem é ignorado. */
     private fun jpegDeTamanho(n: Int) = imagem("jpeg").also { assertTrue(it.size <= n) }.copyOf(n)
 
-    /** Imagem com ruído, para que o arquivo cortado perca dados de pixels. */
     private fun ruido(formato: String): ByteArray {
         val sorteio = java.util.Random(7)
         val desenho = BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB)

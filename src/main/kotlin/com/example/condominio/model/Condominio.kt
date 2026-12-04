@@ -56,13 +56,10 @@ data class Condominio(
     @Column(length = 200)
     val emailContato: String? = null,
 
-    /** Quem cadastrou. Não concede papel: a administração vem dos vínculos ativos. */
     @ManyToOne
     @JoinColumn(name = "criado_por_id", updatable = false)
     val criadoPor: Usuario? = null,
 
-    // LEGADO da antiga verificação: novos condomínios nascem VERIFICADO e PENDENTE vale o mesmo.
-    // REJEITADO e SUSPENSO em registros antigos continuam bloqueados.
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @ColumnDefault("'VERIFICADO'")

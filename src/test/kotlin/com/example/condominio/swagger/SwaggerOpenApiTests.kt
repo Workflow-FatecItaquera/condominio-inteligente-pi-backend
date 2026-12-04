@@ -44,7 +44,6 @@ class SwaggerOpenApiTests {
         return Resposta(resp.statusCode(), resp.body())
     }
 
-    /** Conta fictícia que cadastra o próprio condomínio e, com isso, é o síndico dele. */
     private fun tokenSindico(): String {
         chamar(
             "Conta do síndico", "POST", "/auth/signup",
@@ -212,7 +211,6 @@ class SwaggerOpenApiTests {
     fun `CRUD de condominio e apartamento pelos controllers`() {
         val token = tokenSindico()
 
-        // validação: corpo vazio -> 400 com mapa campo/mensagem (ApplicationExceptionHandler)
         assertEquals(400, chamar("Cadastro de condomínio inválido", "POST", "/api/condominios", "{}", token).status)
 
         val condominio = """

@@ -1,13 +1,10 @@
-﻿# Ferramentas opcionais: usam o application.properties local e pedem no terminal só o que faltar.
-# Os valores valem apenas para o processo e são removidos ao final.
-$script:Definidas = @()
+﻿$script:Definidas = @()
 
 function Set-VariavelLumen([string]$Nome, [string]$Valor) {
     Set-Item -Path "Env:$Nome" -Value $Valor
     $script:Definidas += $Nome
 }
 
-# Lê src\main\resources\application.properties com as regras de escape do Java (ISO-8859-1).
 function Read-PropriedadesLocais {
     $valores = @{}
     $caminho = Join-Path $PSScriptRoot '..\..\src\main\resources\application.properties'
@@ -30,7 +27,6 @@ function Read-PropriedadesLocais {
     return $valores
 }
 
-# Copia para o processo o que já está preenchido no arquivo; os textos de exemplo do modelo não contam.
 function Import-PropriedadesLocais([hashtable]$Campos) {
     $valores = Read-PropriedadesLocais
     foreach ($nome in $Campos.Keys) {

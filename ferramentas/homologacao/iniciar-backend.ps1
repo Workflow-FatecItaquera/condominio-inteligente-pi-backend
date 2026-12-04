@@ -1,12 +1,4 @@
-﻿# Sem parâmetros: a aplicação normal (bootRun) com src\main\resources\application.properties.
-# Com qualquer parâmetro: demonstração com dados fictícios em http://127.0.0.1:8080.
-#   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado    broker interno, sem equipamento
-#   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt local        tudo local e simulado
-#   .\ferramentas\homologacao\iniciar-backend.ps1 -Mqtt publico                HiveMQ público (firmware original)
-#       -Equipamento condominio-esp32-wk (Wokwi, padrão) ou condominio-esp32-01 (placa física)
-#   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco mysql -Mqtt externo   banco de ensaio e broker do arquivo
-# O que não foi informado vale: -Banco h2 -Mqtt desligado.
-param(
+﻿param(
     [ValidateSet('mysql', 'h2')][string]$Banco = 'h2',
     [ValidateSet('externo', 'publico', 'local', 'desligado')][string]$Mqtt = 'desligado',
     [ValidatePattern('^[A-Za-z0-9_-]{3,50}$')][string]$Equipamento = 'condominio-esp32-wk'
@@ -24,7 +16,6 @@ try {
     } elseif ($Banco -eq 'mysql') {
         Request-Banco
         Set-VariavelLumen 'LUMEN_DEV_BANCO' 'mysql'
-        # O dialeto vem do servidor (somente leitura), para não depender do que estiver no arquivo local.
         $saida = Invoke-Homologacao 'dialeto'
         if ($LASTEXITCODE -ne 0) { throw "Não foi possível conectar ao banco. $saida" }
         $dialeto = @($saida) -like 'DIALETO=*' -replace '^DIALETO=', ''
@@ -36,13 +27,11 @@ try {
         Request-Variavel 'LUMEN_DEV_SENHA' 'Senha para as contas fictícias do Lumen (8 ou mais)' -Segredo -Minimo 8
     }
     if (-not $demonstracao) {
-        # O MQTT da aplicação normal é o do arquivo.
     } elseif ($Mqtt -eq 'externo') {
         Import-Broker
         Request-Variavel 'LUMEN_MQTT_URL' 'Endereço do broker (tcp://servidor:1883)'
         Set-VariavelLumen 'LUMEN_DEV_MQTT' 'externo'
     } elseif ($Mqtt -eq 'publico') {
-        # Broker do firmware original, sem autenticação: use somente dados fictícios e o LED do protótipo.
         foreach ($par in @{
                 LUMEN_DEV_MQTT = 'externo'; LUMEN_MQTT_URL = 'tcp://broker.hivemq.com:1883'
                 LUMEN_MQTT_TOPICO = "condominio/$Equipamento/eventos"

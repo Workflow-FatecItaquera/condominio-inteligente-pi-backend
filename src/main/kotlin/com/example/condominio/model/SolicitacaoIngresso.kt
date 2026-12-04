@@ -5,10 +5,6 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import java.time.Instant
 
-/**
- * Pedido de uma conta para participar de um condomínio. Não concede acesso algum até ser aprovado,
- * quando então se transforma em vínculo, papel e, para moradores, ocupação de unidade.
- */
 @Entity
 @Table(
     name = "solicitacoes_ingresso",
@@ -29,7 +25,6 @@ data class SolicitacaoIngresso(
     @JoinColumn(name = "condominio_id", nullable = false, updatable = false)
     val condominio: Condominio = Condominio(),
 
-    /** Obrigatória para morador; ausente para portaria. */
     @ManyToOne
     @JoinColumn(name = "apartamento_id", updatable = false)
     val apartamento: Apartamento? = null,
@@ -56,11 +51,9 @@ data class SolicitacaoIngresso(
     @Column(length = 255)
     val motivo: String? = null,
 
-    /** Duas decisões simultâneas sobre o mesmo pedido: a segunda falha. */
     @Version
     val versao: Long? = null
 ) {
-    // Colunas internas da restrição única: só há um pedido aberto por conta, condomínio, papel e unidade.
     @Column(name = "alvo", nullable = false)
     var alvo: Long = 0
         protected set

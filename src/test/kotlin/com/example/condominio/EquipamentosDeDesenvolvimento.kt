@@ -11,7 +11,6 @@ import kotlin.concurrent.thread
 const val DEVICE_FISICO = "condominio-esp32-01"
 const val DEVICE_WOKWI = "condominio-esp32-wk"
 
-/** Como o backend de desenvolvimento trata o MQTT. Broker público só quando informado. */
 class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: String, val broker: BrokerMqttDeTeste?) {
 
     companion object {
@@ -42,16 +41,11 @@ class ModoMqttDeDesenvolvimento(val argumentos: List<String>, val descricao: Str
 
         private fun argumentos(url: String, topico: String) = listOf(
             "--app.mqtt.enabled=true", "--app.mqtt.broker-url=$url",
-            // Em broker público, o tópico restringe a escuta ao equipamento do grupo.
             "--app.mqtt.topic-events=" + topico.ifEmpty { "condominio/+/eventos" }
         )
     }
 }
 
-/**
- * Imita o firmware dentro do processo, somente no modo `local`: publica uma movimentação a cada
- * 30 segundos e mostra no console os comandos recebidos. Não é o Wokwi nem o ESP32 físico.
- */
 fun iniciarEquipamentosSimulados(broker: BrokerMqttDeTeste) {
     val equipamentos = listOf(DEVICE_FISICO, DEVICE_WOKWI).map { deviceId ->
         val cliente = MqttClient(broker.url, "simulado-$deviceId", MemoryPersistence())

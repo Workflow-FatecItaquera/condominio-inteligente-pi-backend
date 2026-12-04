@@ -71,7 +71,6 @@ class ParticipacaoCondominioTests : ApoioDeTeste() {
         assertEquals(409, status("PUT", "/api/portal/condominios/$id", fundador, dadosDeCondominio("Solar Fundado", "12000000000101")))
 
         val pedido = criado("/api/vinculos", candidato, """{"condominioId":"$id","papel":"PORTARIA"}""")
-        // Não existe aprovação externa: nem a conta do antigo administrador vê ou decide pedidos.
         assertEquals(0, ler("/api/aprovacoes", antigoAdmin).size())
         assertEquals(404, status("POST", "/api/vinculos/$pedido/acoes/aprovar", antigoAdmin, "{}"))
         assertEquals(204, status("POST", "/api/vinculos/$pedido/acoes/aprovar", fundador, "{}"))

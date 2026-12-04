@@ -16,6 +16,5 @@ data class EventoDispositivoDTOResponse(
     val horarioDisponivel: Boolean,
     val receivedAt: Instant,
     val cameraTriggered: Boolean,
-    /** Sempre falso: qualquer imagem exibida junto do evento é demonstrativa. */
     val imagemReal: Boolean = false
 )

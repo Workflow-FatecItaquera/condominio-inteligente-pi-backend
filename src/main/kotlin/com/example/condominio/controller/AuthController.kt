@@ -71,15 +71,12 @@ class AuthController(
         val userDetails = autenticar(email, credenciaisDTO.senha).principal as UserDetailImplementation
         val id = requireNotNull(userDetails.usuario.id)
 
-        // O frontend exige um perfil no token. Para contas sem vínculo, MORADOR é só indicação de tela:
-        // as autoridades são relidas do banco a cada requisição.
         val roles = userDetails.authorities.map { it.authority }.ifEmpty { listOf("ROLE_${Papeis.MORADOR}") }
         val claims = mapOf(
             "roles" to roles,
             "email" to userDetails.username,
             "usuarioId" to id
         )
-        // O registro do último acesso é informativo: uma falha nele não impede a entrada.
         runCatching { service.registrarAcesso(id) }.onFailure { log.warn("Último acesso não registrado", it) }
         return ResponseEntity.ok(jwt.generateToken(userDetails.username, claims))
     }
@@ -95,7 +92,6 @@ class AuthController(
                 else "A senha está incorreta."
             )
         } catch (e: InternalAuthenticationServiceException) {
-            // Falha ao consultar a conta não é credencial errada.
             log.error("Falha interna durante o login", e)
             if (e.cause is DataAccessException || e.cause is TransactionException) {
                 throw ResponseStatusException(

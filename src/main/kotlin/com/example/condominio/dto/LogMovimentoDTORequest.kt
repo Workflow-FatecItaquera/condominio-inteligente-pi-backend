@@ -27,7 +27,6 @@ data class LogMovimentoDTORequest(
     @field:Size(max = 50, message = "ipAddress longo demais")
     val ipAddress: String = "",
 
-    /** Nulo quando o equipamento publica HORARIO_INDISPONIVEL. */
     val timestamp: LocalDateTime? = null,
 
     val cameraTriggered: Boolean = false

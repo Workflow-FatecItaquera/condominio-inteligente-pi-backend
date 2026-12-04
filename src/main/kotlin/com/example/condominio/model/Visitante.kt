@@ -11,7 +11,6 @@ data class Visitante(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null,
 
-    // A coluna aceita NULL só para preservar linhas antigas.
     @ManyToOne
     @JoinColumn(name = "condominio_id", updatable = false, nullable = true)
     val condominio: Condominio,
@@ -41,7 +40,6 @@ data class Visitante(
     @Column(nullable = false, updatable = false)
     val dataRegistro: LocalDateTime = LocalDateTime.now(),
 
-    // Mantido por compatibilidade com o armazenamento antigo.
     @Column(nullable = false)
     val visitaAutorizada: Boolean = false,
 

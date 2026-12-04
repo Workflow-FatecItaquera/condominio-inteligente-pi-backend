@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 
 data class AssociacaoDispositivoDTORequest(
-    /** O mesmo DEVICE_ID gravado no programa do Arduino. */
     @field:NotBlank(message = "Informe o identificador do equipamento.")
     @field:Pattern(regexp = Dispositivo.FORMATO_DEVICE_ID, message = Dispositivo.DEVICE_ID_INVALIDO)
     val identificadorExterno: String = "",

@@ -2,10 +2,6 @@ package com.example.condominio
 
 import com.example.condominio.config.MariaDbComConectorMySql
 
-/**
- * Banco da demonstração (`bootTestRun`): H2 em memória ou, com `LUMEN_DEV_BANCO=mysql`, um banco cujo
- * nome contenha "homolog" ou "ensaio". Nesse caso o esquema nunca é alterado.
- */
 class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String) {
 
     companion object {
@@ -20,7 +16,6 @@ class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String
                     url = ler("LUMEN_DB_URL"),
                     usuario = ler("LUMEN_DB_USUARIO"),
                     senha = variavel("LUMEN_DB_SENHA").orEmpty(),
-                    // Com o conector do MySQL, o dialeto padrão do MariaDB não consegue inserir.
                     dialeto = when (val pedido = ler("LUMEN_DB_DIALETO")) {
                         "" -> "org.hibernate.dialect.MySQLDialect"
                         DIALETO_MARIADB -> MariaDbComConectorMySql::class.java.name
@@ -37,8 +32,6 @@ class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String
                 "--spring.datasource.driver-class-name=org.h2.Driver",
                 "--spring.datasource.username=sa",
                 "--spring.datasource.password=",
-                // No H2, as restrições CHECK criadas junto com as tabelas deixam de valer quando a conexão
-                // que as criou é fechada; o pool a renovaria após 30 minutos e gravações passariam a dar 409.
                 "--spring.datasource.hikari.max-lifetime=0",
                 "--spring.jpa.hibernate.ddl-auto=create-drop",
                 "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect"
@@ -61,8 +54,6 @@ class BancoDeDesenvolvimento(val argumentos: List<String>, val descricao: String
                     "--spring.datasource.username=$usuario",
                     "--spring.datasource.password=$senha",
                     "--spring.datasource.hikari.maximum-pool-size=5",
-                    // Menos idas e voltas de controle de sessão: o conector confia no estado que ele mesmo
-                    // definiu e não envia ao servidor a marca de transação somente leitura.
                     "--spring.datasource.hikari.data-source-properties.useLocalSessionState=true",
                     "--spring.datasource.hikari.data-source-properties.readOnlyPropagatesToServer=false",
                     "--spring.jpa.hibernate.ddl-auto=validate",

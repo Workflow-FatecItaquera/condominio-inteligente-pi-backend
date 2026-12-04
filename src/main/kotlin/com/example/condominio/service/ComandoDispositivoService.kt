@@ -22,7 +22,6 @@ enum class DesfechoDoPedido { ENVIADO, BLOQUEADO, FALHA_DE_COMUNICACAO }
 
 data class PedidoDeAbertura(val comando: ComandoDispositivo, val desfecho: DesfechoDoPedido)
 
-/** Abertura eletrônica simulada (LED verde), sempre autorizada pelo condomínio e auditada. */
 @Service
 class ComandoDispositivoService(
     private val repository: ComandoDispositivoRepository,
@@ -34,10 +33,6 @@ class ComandoDispositivoService(
 
     private val registro = Any()
 
-    /**
-     * Sem transação envolvendo o método: o pedido precisa estar gravado antes de qualquer
-     * comunicação, e o resultado é gravado depois, mesmo que o envio falhe.
-     */
     fun solicitarAbertura(condominioId: Long, dispositivoId: Long, visitaId: Long?): PedidoDeAbertura {
         val vinculo = autorizacao.exigir(condominioId, OPERAR_PORTAO).vinculoObrigatorio()
         val dispositivo = dispositivos.findByIdAndCondominioIdAndActiveTrue(dispositivoId, condominioId)
@@ -54,7 +49,6 @@ class ComandoDispositivoService(
             }
         }
 
-        // Conferir e registrar juntos impede que dois cliques seguidos publiquem dois comandos.
         var comando = synchronized(registro) {
             exigirSemPedidoRecente(condominioId, dispositivoId, visitaId)
             repository.save(
@@ -115,7 +109,6 @@ class ComandoDispositivoService(
         return PedidoDeAbertura(repository.save(comando), desfecho)
     }
 
-    /** Um pedido interrompido (servidor encerrado durante o envio) não pode parecer pendente para sempre. */
     private fun atualizar(comando: ComandoDispositivo): ComandoDispositivo {
         if (comando.status != StatusComando.SOLICITADO || comando.expiraEm.isAfter(Instant.now())) return comando
         comando.status = StatusComando.EXPIRADO

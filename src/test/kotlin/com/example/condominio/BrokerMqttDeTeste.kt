@@ -10,10 +10,6 @@ import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
-/**
- * Broker MQTT 3.1.1 mínimo, somente para testes e demonstração local: escuta apenas em 127.0.0.1,
- * entrega mensagens QoS 0 e 1 e não guarda mensagens retidas nem sessões. Não é um broker de uso real.
- */
 class BrokerMqttDeTeste(porta: Int = 0) : AutoCloseable {
 
     class Publicacao(val topico: String, val corpo: String, val qos: Int, val retida: Boolean)
@@ -22,7 +18,6 @@ class BrokerMqttDeTeste(porta: Int = 0) : AutoCloseable {
     private val conexoes = CopyOnWriteArrayList<Conexao>()
     val publicacoes = CopyOnWriteArrayList<Publicacao>()
 
-    /** Quando falso, publicações QoS 1 ficam sem PUBACK, como um broker que parou de responder. */
     @Volatile var confirmarPublicacoes = true
 
     val url: String get() = "tcp://127.0.0.1:${servidor.localPort}"
@@ -99,7 +94,6 @@ class BrokerMqttDeTeste(porta: Int = 0) : AutoCloseable {
                     if (!tratar(cabecalho, corpo)) break
                 }
             } catch (e: IOException) {
-                // Conexão encerrada pelo outro lado.
             } finally {
                 fechar()
             }
@@ -108,8 +102,8 @@ class BrokerMqttDeTeste(porta: Int = 0) : AutoCloseable {
         private fun tratar(cabecalho: Int, corpo: ByteArray): Boolean {
             val dados = DataInputStream(corpo.inputStream())
             when (cabecalho shr 4) {
-                1 -> enviar(0x20, byteArrayOf(0, 0)) // CONNECT -> CONNACK aceito
-                3 -> { // PUBLISH
+                1 -> enviar(0x20, byteArrayOf(0, 0))
+                3 -> {
                     val qos = (cabecalho shr 1) and 0x03
                     if (qos > 1) return false
                     val topico = dados.lerTexto()
@@ -119,7 +113,7 @@ class BrokerMqttDeTeste(porta: Int = 0) : AutoCloseable {
                     distribuir(topico, mensagem)
                     if (qos == 1 && confirmarPublicacoes) enviar(0x40, byteArrayOf((id shr 8).toByte(), id.toByte()))
                 }
-                8 -> { // SUBSCRIBE -> SUBACK concedendo QoS 0
+                8 -> {
                     val id = dados.readUnsignedShort()
                     var quantidade = 0
                     while (dados.available() > 0) {
@@ -129,13 +123,13 @@ class BrokerMqttDeTeste(porta: Int = 0) : AutoCloseable {
                     }
                     enviar(0x90, byteArrayOf((id shr 8).toByte(), id.toByte()) + ByteArray(quantidade))
                 }
-                10 -> { // UNSUBSCRIBE
+                10 -> {
                     val id = dados.readUnsignedShort()
                     while (dados.available() > 0) filtros.remove(dados.lerTexto())
                     enviar(0xB0, byteArrayOf((id shr 8).toByte(), id.toByte()))
                 }
-                12 -> enviar(0xD0, ByteArray(0)) // PINGREQ
-                14 -> return false // DISCONNECT
+                12 -> enviar(0xD0, ByteArray(0))
+                14 -> return false
             }
             return true
         }

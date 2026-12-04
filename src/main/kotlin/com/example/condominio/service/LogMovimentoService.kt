@@ -38,10 +38,8 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
-/** Falha ao entregar o comando. A mensagem é escrita para o usuário e não contém dados de conexão. */
 class FalhaNoEnvioMqtt(motivo: String, causa: Throwable? = null) : RuntimeException(motivo, causa)
 
-/** Recebe os eventos que o Arduino publica no MQTT, grava no banco e envia o comando de abertura. */
 @Service
 class LogMovimentoService(
     private val repository: LogMovimentoRepository,
@@ -56,7 +54,6 @@ class LogMovimentoService(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    // Um identificador fixo faria duas instâncias do backend se derrubarem no broker público.
     private val clientId = "condominio-backend-listener-${sufixo()}"
     private val topicoDeEvento = Regex("^condominio/([A-Za-z0-9_-]{3,50})/eventos$")
     private val conversor = ObjectMapper().registerKotlinModule().registerModule(JavaTimeModule())
@@ -77,7 +74,6 @@ class LogMovimentoService(
         conexao = thread(isDaemon = true, name = "listener-mqtt") { conectar() }
     }
 
-    /** Insiste até a primeira conexão; depois disso a reconexão é do próprio cliente. */
     private fun conectar() {
         val novo = try {
             MqttAsyncClient(brokerUrl, clientId, MemoryPersistence())
@@ -117,9 +113,7 @@ class LogMovimentoService(
         }
     }
 
-    /** A sessão é limpa: a assinatura precisa ser refeita a cada reconexão. */
     private fun assinar(atual: MqttAsyncClient) {
-        // Sem esperar a resposta aqui: este método roda na mesma linha que a entregaria.
         atual.subscribe(topicoEventos, 1, null, object : IMqttActionListener {
             override fun onSuccess(token: IMqttToken?) {
                 inscrito = true
@@ -132,7 +126,6 @@ class LogMovimentoService(
         })
     }
 
-    /** Nenhuma exceção pode sair daqui: o cliente MQTT encerraria a conexão. */
     private fun receber(topico: String, mensagem: MqttMessage) {
         recebidas.incrementAndGet()
         try {
@@ -151,20 +144,12 @@ class LogMovimentoService(
         ultimaRecusa = motivo to Instant.now()
     }
 
-    /**
-     * Valida e grava uma mensagem do broker. Mensagens retidas são ignoradas, porque seriam
-     * regravadas como novas a cada reconexão.
-     *
-     * @throws IllegalArgumentException quando a mensagem não segue o formato do firmware
-     */
     fun processarMensagem(topico: String, corpo: ByteArray, retida: Boolean): LogMovimento? {
         if (retida) return null
         val mensagem = lerMensagem(topico, corpo)
         val agora = Instant.now()
-        // Último contato e evento entram juntos: se a gravação do evento falhar, o contato não avança.
         val salvo = transacoes.execute {
             val dispositivo = dispositivos.registrarContato(mensagem.deviceId, mensagem.macAddress, mensagem.ipAddress, agora)
-            // O que o equipamento envia nunca escolhe o condomínio: vale a ativação feita pelo síndico.
             val condominio = dispositivo?.takeIf { it.statusAtivacao == StatusAtivacao.ATIVADO && it.active }?.condominio
             val recebidoEm = LocalDateTime.ofInstant(agora, LogMovimento.FUSO_DO_DISPOSITIVO)
             repository.save(mapper.toModel(mensagem, recebidoEm, dispositivo, condominio))
@@ -173,7 +158,6 @@ class LogMovimentoService(
         return salvo
     }
 
-    /** O broker pode receber mensagens de qualquer pessoa: nada é convertido por aproximação. */
     private fun lerMensagem(topico: String, corpo: ByteArray): LogMovimentoDTORequest {
         require(corpo.size <= TAMANHO_MAXIMO) { "mensagem maior que $TAMANHO_MAXIMO bytes" }
         val doTopico = requireNotNull(topicoDeEvento.find(topico)) { "tópico fora do padrão" }.groupValues[1]
@@ -206,12 +190,6 @@ class LogMovimentoService(
 
     fun envioIndisponivel(): String? = if (mqttHabilitado) null else "O MQTT está desligado neste servidor"
 
-    /**
-     * Publica o comando que o firmware original espera e retorna somente quando o broker o aceita.
-     * No broker público o comando serve apenas ao LED do protótipo: não ligue fechadura ou portão real.
-     *
-     * @throws FalhaNoEnvioMqtt
-     */
     fun publicarComandoAbertura(deviceId: String) {
         envioIndisponivel()?.let { throw FalhaNoEnvioMqtt(it) }
         var publicador: MqttAsyncClient? = null
@@ -270,13 +248,11 @@ class LogMovimentoService(
         )
     }
 
-    /** Histórico do condomínio, inclusive de equipamentos que depois saíram dele. */
     fun eventosDoCondominio(condominioId: Long, pagina: Int, tamanho: Int): Page<LogMovimento> {
         dispositivos.exigirConsulta(condominioId)
         return repository.findByCondominioIdAndActiveTrueOrderByReceivedAtDescIdDesc(condominioId, pagina(pagina, tamanho))
     }
 
-    /** Rotas antigas de eventos: só aparecem os dos condomínios que a sessão consulta. */
     fun lerTodos(): List<LogMovimento> =
         repository.findByCondominioIdInAndActiveTrueOrderByReceivedAtDescIdDesc(dispositivos.condominiosComConsulta())
 
@@ -301,7 +277,6 @@ class LogMovimentoService(
     companion object {
         const val MOVIMENTO = "MOTION_DETECTED"
 
-        /** O firmware abre ao encontrar OPEN no corpo recebido no tópico de comandos. */
         const val COMANDO_DE_ABERTURA = """{"command":"OPEN"}"""
 
         private const val HORARIO_INDISPONIVEL = "HORARIO_INDISPONIVEL"

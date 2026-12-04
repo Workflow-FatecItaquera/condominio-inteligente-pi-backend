@@ -9,10 +9,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
-/**
- * Regras de integridade dos vínculos. Não consulta a sessão: quem expõe uma operação na API deve
- * autorizar antes com [AutorizacaoCondominioService] (permissão GERENCIAR_MEMBROS).
- */
 @Service
 @Transactional
 class VinculoService(
@@ -38,7 +34,6 @@ class VinculoService(
                 )
             )
             atual.status != StatusVinculo.ATIVO -> {
-                // Um vínculo encerrado ou suspenso não recupera papéis antigos.
                 papeis.deleteAll(papeis.findAllByVinculoId(requireNotNull(atual.id)))
                 papeis.flush()
                 vinculos.save(

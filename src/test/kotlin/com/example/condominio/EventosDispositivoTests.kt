@@ -104,7 +104,6 @@ class EventosDispositivoTests : ApoioDeTeste() {
         assertNull(receber("esp-novo")!!.condominio)
         assertEquals(2, ler("$baseA/eventos", sindicoA)["total"].asInt())
 
-        // Rotas antigas: portaria e síndico, somente com os eventos do próprio condomínio.
         assertEquals(setOf(primeiro.id, semRelogio.id), ids("/api/dispositivos/esp-novo", sindicoA))
         assertEquals(404, status("GET", "/api/dispositivos/esp-novo", sindicoB))
         assertEquals(403, status("GET", "/api/dispositivos/esp-novo", moradorA))
@@ -143,7 +142,6 @@ class EventosDispositivoTests : ApoioDeTeste() {
             for (n in 1..4) assertNotNull(receber("intruso-$n"), "o evento é guardado de qualquer forma")
             assertEquals(2, dispositivos.countByStatusAtivacao(StatusAtivacao.PENDENTE))
         } finally {
-            // O banco H2 é compartilhado pelos testes desta classe: o teto não pode ficar ocupado.
             logs.deleteAll()
             dispositivos.deleteAll(dispositivos.findAllByStatusAtivacaoOrderByIdentificadorExterno(StatusAtivacao.PENDENTE))
         }

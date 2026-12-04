@@ -17,7 +17,6 @@ data class Usuario(
     @Column(nullable = false, length = 100)
     val nome: String = "",
 
-    /** Vazio nas contas criadas pelo cadastro público, que pede só nome, e-mail e senha. */
     @Column(unique = true, length = 11)
     val cpf: String? = null,
 
@@ -30,7 +29,6 @@ data class Usuario(
     @Column(length = 20)
     val telefone: String? = null,
 
-    /** LEGADO: coluna obrigatória no banco existente. Não concede acesso; os papéis ficam nos vínculos. */
     @Column(nullable = false)
     val papeis: String = Papeis.MORADOR,
 

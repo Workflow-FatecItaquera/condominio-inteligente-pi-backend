@@ -1,7 +1,4 @@
-﻿# Homologação do banco: verifica, migra (se for o caso), testa o fluxo prioritário, reinicia e confere.
-# Uso, em backend\:  .\ferramentas\homologacao\homologar-mysql.ps1
-# Com -SomenteVerificar nada é alterado no banco.
-param([switch]$SomenteVerificar)
+﻿param([switch]$SomenteVerificar)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ambiente.ps1')

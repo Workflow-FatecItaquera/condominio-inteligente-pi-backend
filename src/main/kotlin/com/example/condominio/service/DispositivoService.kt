@@ -25,7 +25,6 @@ class DispositivoService(
     private val areas: AreaComumRepository,
     private val produtos: ProdutoIoTService,
     private val autorizacao: AutorizacaoCondominioService,
-    /** Teto de equipamentos desconhecidos guardados: o broker pode receber mensagens de qualquer um. */
     @Value("\${app.iot.limite-pendentes:50}") private val limitePendentes: Int
 ) {
 
@@ -33,7 +32,6 @@ class DispositivoService(
         autorizacao.exigir(condominioId, CONSULTAR_DISPOSITIVOS)
     }
 
-    /** Condomínios cujos eventos a sessão pode consultar. */
     fun condominiosComConsulta(): Set<Long> = autorizacao.escopo(CONSULTAR_DISPOSITIVOS).condominios
 
     fun listar(condominioId: Long): List<Dispositivo> {
@@ -46,10 +44,6 @@ class DispositivoService(
         return doCondominio(condominioId, id)
     }
 
-    /**
-     * O síndico associa o equipamento pelo identificador gravado no programa do Arduino. O que está em
-     * outro condomínio só muda depois que o síndico de lá o desvincular.
-     */
     @Transactional
     fun associar(condominioId: Long, dados: AssociacaoDispositivoDTORequest): Dispositivo {
         val vinculo = autorizacao.exigir(condominioId, CONFIGURAR_DISPOSITIVOS).vinculoObrigatorio()
@@ -98,7 +92,6 @@ class DispositivoService(
         return repository.save(dispositivo)
     }
 
-    /** Solta o equipamento, que pode ser associado de novo. Os eventos já recebidos continuam onde estão. */
     @Transactional
     fun desvincular(condominioId: Long, id: Long) {
         autorizacao.exigir(condominioId, CONFIGURAR_DISPOSITIVOS)
@@ -113,10 +106,6 @@ class DispositivoService(
         repository.save(dispositivo)
     }
 
-    /**
-     * Identifica quem publicou. Um desconhecido fica pendente, sem condomínio. Devolve nulo quando
-     * o teto de pendentes foi atingido: o evento ainda é guardado, sem equipamento.
-     */
     @Transactional
     fun registrarContato(deviceId: String, mac: String, ip: String, quando: Instant): Dispositivo? {
         val dispositivo = repository.findByIdentificadorExterno(deviceId)

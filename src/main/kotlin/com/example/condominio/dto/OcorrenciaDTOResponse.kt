@@ -12,7 +12,6 @@ data class OcorrenciaDTOResponse(
     val criadaEm: LocalDateTime = LocalDateTime.now(),
     val active: Boolean = true,
     val visibilidade: VisibilidadeOcorrencia = VisibilidadeOcorrencia.RESTRITA,
-    /** O que a sessão pode fazer com este registro. Só orienta a tela: o serviço confere de novo. */
     val podeEditar: Boolean = false,
     val podeExcluir: Boolean = false,
     val podeGerenciar: Boolean = false

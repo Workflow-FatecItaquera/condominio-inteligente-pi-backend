@@ -42,7 +42,6 @@ class SolicitacaoIngressoService(
         return (solicitacoes.findAllByUsuarioId(eu) + administradas).distinctBy { it.id }.sortedByDescending { it.id }
     }
 
-    /** Um pedido aprovado passa a "Encerrado" quando o acesso que ele gerou deixa de existir. */
     fun situacao(solicitacao: SolicitacaoIngresso): String = when (solicitacao.status) {
         StatusSolicitacao.PENDENTE -> "Aguardando"
         StatusSolicitacao.RECUSADA -> "Recusado"
@@ -66,10 +65,6 @@ class SolicitacaoIngressoService(
         return solicitacao.takeIf { minha || autorizacao.pode(it.condominio.id, GERENCIAR_MEMBROS) }
     }
 
-    /**
-     * Morador informa a unidade; portaria informa o condomínio. A conta vem sempre da sessão.
-     * A função de síndico nunca é obtida por este caminho.
-     */
     fun solicitar(papel: PapelCondominio, condominioId: Long?, apartamentoId: Long?): SolicitacaoIngresso {
         val usuario = autorizacao.usuarioAtual()
         val usuarioId = requireNotNull(usuario.id)
@@ -91,12 +86,10 @@ class SolicitacaoIngressoService(
         val condominio = apartamento?.condominio
             ?: condominios.findByIdAndActiveTrue(condominioId ?: throw requisicaoInvalida("Informe o condomínio"))
             ?: throw naoEncontrado("Condomínio não encontrado")
-        // Condomínio arquivado ou oculto responde como inexistente.
         if (!aceitaPedidos(condominio)) throw naoEncontrado("Condomínio não encontrado")
         val cid = requireNotNull(condominio.id)
 
         val vinculo = vinculos.findByUsuarioIdAndCondominioId(usuarioId, cid)
-        // Um membro suspenso não recupera o acesso abrindo um pedido novo.
         if (vinculo?.status == StatusVinculo.SUSPENSO) throw acessoNegado("Seu acesso a este condomínio está suspenso")
         if (vinculo?.status == StatusVinculo.ATIVO) {
             val vinculoId = requireNotNull(vinculo.id)
@@ -131,10 +124,6 @@ class SolicitacaoIngressoService(
             .sortedBy { it.id }
     }
 
-    /**
-     * Transforma o pedido em vínculo, papel e ocupação na mesma transação: ou tudo vale, ou nada.
-     * Sem [responsavelFinanceiro] informado, assume a cobrança quem chega primeiro à unidade.
-     */
     fun aprovar(id: Long, tipo: TipoOcupacao = TipoOcupacao.PROPRIETARIO, responsavelFinanceiro: Boolean? = null) {
         val (solicitacao, aprovador) = decisao(id)
         val condominio = solicitacao.condominio
@@ -171,7 +160,6 @@ class SolicitacaoIngressoService(
         )
     }
 
-    /** Pedido de condomínio que a sessão não administra responde como inexistente. */
     private fun decisao(id: Long): Pair<SolicitacaoIngresso, VinculoCondominio?> {
         val solicitacao = buscarVisivel(id) ?: throw naoEncontrado("Pedido não encontrado")
         val contexto = autorizacao.exigir(solicitacao.condominio.id, GERENCIAR_MEMBROS)

@@ -3,7 +3,6 @@ package com.example.condominio.dto
 import com.example.condominio.model.StatusVisita
 import java.time.Instant
 
-/** Projeção da portaria: apenas os dados necessários à conferência visual. */
 data class VisitaEsperadaDTOResponse(
     val id: Long,
     val visitanteId: Long,

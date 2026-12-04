@@ -34,7 +34,6 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import org.springframework.stereotype.Service
 
-/** Cadastros das telas genéricas do portal. Permissões e isolamento continuam no serviço de cada cadastro. */
 @Service
 class PortalService(
     private val condominios: CondominioService,
@@ -99,7 +98,6 @@ class PortalService(
                 tipoDeOcupacao(dados.obrigatorio("tipo")),
                 dados.texto("responsavelFinanceiro")?.toBooleanStrictOrNull() ?: false
             ).id
-            // Corpo do aplicativo: {apartamentoId} para morador ou {condominioId, papel: "PORTARIA"}.
             "vinculos" -> pedidos.solicitar(
                 dados.texto("papel")?.let { papel(it) } ?: PapelCondominio.MORADOR,
                 dados.numero("condominioId"), dados.numero("apartamentoId")
@@ -152,7 +150,6 @@ class PortalService(
         if (!apagado) throw naoEncontrado()
     }
 
-    /** O aplicativo envia o texto digitado no diálogo de confirmação no campo "resposta". */
     fun executar(recurso: String, id: Long, operacao: String, dados: FormularioDTORequest) {
         when (existente(recurso) to operacao) {
             "ocorrencias" to "atender" -> ocorrencias.atender(id, dados.texto("resposta"))
@@ -211,7 +208,6 @@ class PortalService(
             membro.vinculo.status == StatusVinculo.SUSPENSO -> listOf("reativar", "encerrar")
             else -> listOf("suspender", "encerrar")
         }
-        // A portaria recebe só o necessário para operar; o e-mail fica com a administração.
         return membroMapper.toRegistro(membro.vinculo, membro.papeis, membro.unidades, membro.gerenciavel, acoes)
     }
 

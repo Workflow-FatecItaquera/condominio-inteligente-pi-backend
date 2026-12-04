@@ -20,10 +20,6 @@ import org.springframework.boot.builder.SpringApplicationBuilder
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 
-/**
- * Demonstração com dados fictícios (`gradlew bootTestRun`), em H2 na memória. Fica nas fontes de teste.
- * `LUMEN_DEV_MQTT` aceita `local` (broker e equipamentos simulados no processo) ou `externo`.
- */
 fun main(args: Array<String>) {
     val leitor = LeitorDeDesenvolvimento.doArquivoLocal()
     val definida = leitor.ler("LUMEN_DEV_SENHA").orEmpty()
@@ -31,7 +27,6 @@ fun main(args: Array<String>) {
     val senha = definida.ifEmpty { "dev-" + UUID.randomUUID().toString().take(12) }
     val mqtt = ModoMqttDeDesenvolvimento.doAmbiente(leitor::ler)
     val banco = BancoDeDesenvolvimento.doAmbiente(leitor::ler)
-    // Argumentos de linha de comando têm precedência sobre qualquer application.properties local.
     SpringApplicationBuilder(CondominioApplication::class.java, DadosDeDesenvolvimento::class.java)
         .run(
             *args,
@@ -39,7 +34,6 @@ fun main(args: Array<String>) {
             *mqtt.argumentos.toTypedArray(),
             "--lumen.dev.senha=$senha",
             "--lumen.dev.senha-definida=${definida.isNotEmpty()}",
-            // Chave só desta execução: a demonstração não usa a do arquivo local.
             "--app.jwt.secret=${UUID.randomUUID()}${UUID.randomUUID()}",
             "--server.address=127.0.0.1"
         )
@@ -48,7 +42,6 @@ fun main(args: Array<String>) {
     mqtt.broker?.let(::iniciarEquipamentosSimulados)
 }
 
-/** A senha escolhida por quem iniciou nunca aparece no console; só a sorteada, que ninguém teria como saber. */
 private fun comoObterASenha(senha: String, definida: Boolean) =
     if (definida) "Senha de todas: a definida em lumen.dev.senha."
     else "Senha sorteada para todas (preencha lumen.dev.senha para não exibi-la): $senha"
@@ -75,7 +68,6 @@ class DadosDeDesenvolvimento {
         val senha = ambiente.getRequiredProperty("lumen.dev.senha")
         var sequencia = 1
 
-        // Num banco que permanece entre execuções a massa é criada uma única vez.
         if (contas.findByEmail("sindico@lumen.test") != null) {
             checkNotNull(dispositivos.findByIdentificadorExterno(DEVICE_FISICO)) {
                 "Massa fictícia incompleta neste banco; use um banco de homologação vazio"
@@ -129,7 +121,6 @@ class DadosDeDesenvolvimento {
             vinculos.vincular(vizinho, jardim.id!!, setOf(PapelCondominio.MORADOR)).id!!,
             jardim101.id!!, TipoOcupacao.LOCATARIO, true
         )
-        // O síndico do Aurora também mora no Jardim: mesma conta, papéis diferentes.
         vinculos.associarApartamento(
             vinculos.vincular(sindico, jardim.id!!, setOf(PapelCondominio.MORADOR)).id!!,
             jardim102.id!!, TipoOcupacao.PROPRIETARIO, true
@@ -153,7 +144,6 @@ class DadosDeDesenvolvimento {
         )
         ocorrencias.save(Ocorrencia(condominio = jardim, descricao = "Portão da garagem lento", categoria = "Manutenção", status = "Aberta"))
 
-        // O equipamento do grupo já vem associado ao Aurora; o do Wokwi fica livre para um síndico associar.
         val lumenAccess = produtos.lumenAccess()
         val fisico = dispositivos.save(Dispositivo(identificadorExterno = DEVICE_FISICO, statusAtivacao = StatusAtivacao.ATIVADO).apply {
             numeroSerie = "DEMO-0001"

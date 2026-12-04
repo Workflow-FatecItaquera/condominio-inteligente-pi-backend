@@ -46,7 +46,6 @@ class CadastroELoginTests : ApoioDeTeste() {
         fun semCpf(email: String, extra: String = "") =
             chamar("POST", "/auth/register", corpo = """{"nome":"Sem Documento","email":"$email","senha":"$senha"$extra}""")
         assertEquals(201, semCpf("sem.cpf@example.test").status)
-        // Mais de uma conta sem CPF, inclusive quando o formulário manda o campo em branco.
         assertEquals(201, semCpf("sem.cpf.dois@example.test", ""","cpf":""""").status)
         assertEquals(null, usuarios.findByEmail("sem.cpf.dois@example.test")!!.cpf)
 
@@ -56,11 +55,9 @@ class CadastroELoginTests : ApoioDeTeste() {
         val pessoa = Pessoa(conta.id!!, conta.email, login.corpo)
         val propria = chamar("GET", "/api/usuarios/me", pessoa)
         assertEquals(200, propria.status, propria.corpo)
-        // Quem cadastra o condomínio sem ter CPF também vira síndico e enxerga a própria conta.
         val condominio = chamar("POST", "/api/condominios", pessoa,
             """{"nome":"Sem Documento","cnpj":"61000000000104","rua":"Rua A","numero":1,"bairro":"Centro","cidade":"Santos"}""")
         assertEquals(201, condominio.status, condominio.corpo)
-        // "Meus condomínios" mostra onde fica cada um; sem fotografia gravada, não há endereço de imagem.
         val acesso = chamar("GET", "/api/usuarios/me", pessoa).json.get("condominios").single()
         assertEquals("Centro", acesso.get("bairro").asText())
         assertEquals("Santos", acesso.get("cidade").asText())
@@ -68,12 +65,10 @@ class CadastroELoginTests : ApoioDeTeste() {
         val usuarioDoCadastro = chamar("GET", "/api/usuarios/${conta.id}", pessoa)
         assertEquals(200, usuarioDoCadastro.status, usuarioDoCadastro.corpo)
         assertEquals("", usuarioDoCadastro.json.get("cpf").asText())
-        // O CPF continua opcional ao alterar a conta; quando informado, precisa ter 11 dígitos.
         val semDocumento = chamar("PUT", "/api/usuarios/${conta.id}", pessoa, """{"nome":"Sem Documento","cpf":""}""")
         assertEquals(200, semDocumento.status, semDocumento.corpo)
         assertEquals(null, usuarios.findByEmail(conta.email)!!.cpf)
         assertEquals(400, chamar("PUT", "/api/usuarios/${conta.id}", pessoa, """{"nome":"Sem Documento","cpf":"123"}""").status)
-        // O síndico também cadastra pessoas sem CPF, e mais de uma.
         val pessoas = "/api/condominios/${chamar("GET", "/api/usuarios/me", pessoa).json.get("condominios").single().get("id").asLong()}/usuarios"
         for (numero in 1..2) {
             val nova = chamar("POST", pessoas, pessoa,

@@ -10,10 +10,6 @@ import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 
-/**
- * Fotografia do visitante. A visibilidade segue a do próprio visitante (`VisitanteService.exigirVisivel`);
- * enviar, substituir e remover seguem a edição (`AUTORIZAR_VISITAS` + autor, portaria ou síndico).
- */
 @Service
 @Transactional(readOnly = true)
 class FotoVisitanteService(
@@ -29,7 +25,6 @@ class FotoVisitanteService(
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun enviar(cid: Long, id: Long, arquivo: MultipartFile): ImagemService.Salva {
-        // A permissão e o bloqueio do visitante vêm antes da leitura do arquivo.
         val p = cadastro.paraEdicao(cid, id)
         imagens.exigirTamanho(arquivo.size)
         return imagens.salvar(p.condominio, TipoDonoImagem.VISITANTE, id, arquivo.bytes)

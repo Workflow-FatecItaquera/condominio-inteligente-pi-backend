@@ -9,7 +9,6 @@ data class ContaDTOResponse(
     val email: String,
     val telefone: String?,
     val foto: String?,
-    /** Texto, como o formulário de perfil envia. */
     val avisosAtivos: String,
     val condominioId: Long?,
     val condominios: List<CondominioAcessivelDTOResponse>,

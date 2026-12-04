@@ -55,7 +55,6 @@ data class Visita(
     @Column(nullable = false, updatable = false)
     val criadaEm: Instant = Instant.now()
 ) {
-    /** Uma autorização vencida é lida como expirada sem precisar de rotina de atualização. */
     @get:Transient
     var status: StatusVisita
         get() = statusEm(Instant.now())

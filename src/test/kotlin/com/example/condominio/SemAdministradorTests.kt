@@ -19,7 +19,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Só existem morador, porteiro e síndico. Cada um age apenas no próprio condomínio. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = [
     "spring.datasource.url=jdbc:h2:mem:sem-administrador;MODE=MySQL;DB_CLOSE_DELAY=-1"
 ])
@@ -137,7 +136,6 @@ class SemAdministradorTests : ApoioDeTeste() {
         assertEquals(403, status("GET", a.dispositivos, b.porteiro))
         assertEquals(404, status("GET", "${b.dispositivos}/$idA", b.porteiro))
 
-        // Equipamento que já publicou antes de ser associado: o passado continua sem condomínio.
         assertNull(publicar("esp-demo-vista")!!.condominio)
         val aproveitado = chamar("POST", b.dispositivos, b.sindico, """{"identificadorExterno":"esp-demo-vista"}""")
         assertEquals(201, aproveitado.status, aproveitado.corpo)
@@ -147,7 +145,6 @@ class SemAdministradorTests : ApoioDeTeste() {
         assertEquals(b.id, publicar("esp-demo-vista")!!.condominio!!.id)
         assertEquals(200, status("GET", "${b.dispositivos}/$idB/ultimo-movimento", b.porteiro))
 
-        // Desvincular devolve o equipamento; o histórico fica com o condomínio que o recebeu.
         assertEquals(403, status("DELETE", "${b.dispositivos}/$idB", b.porteiro))
         assertEquals(403, status("DELETE", "${b.dispositivos}/$idB", a.sindico))
         assertEquals(404, status("DELETE", "${a.dispositivos}/$idB", a.sindico))
@@ -158,7 +155,6 @@ class SemAdministradorTests : ApoioDeTeste() {
         assertEquals(201, migrado.status, migrado.corpo)
         assertEquals(0, ler("${a.dispositivos}/$idB/eventos", a.porteiro).get("total").asInt())
 
-        // Desativado continua no condomínio e volta com a mesma associação.
         assertEquals(200, status("POST", "${a.dispositivos}/$idA/desativar", a.sindico))
         assertEquals(409, status("POST", b.dispositivos, b.sindico, pedido))
         assertEquals(201, status("POST", a.dispositivos, a.sindico, pedido))

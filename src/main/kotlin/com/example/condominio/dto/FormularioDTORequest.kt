@@ -3,7 +3,6 @@ package com.example.condominio.dto
 import com.example.condominio.security.requisicaoInvalida
 import java.time.LocalDateTime
 
-/** Corpo dos formulários do portal: os valores chegam como texto e campos vazios vêm em branco. */
 class FormularioDTORequest(private val valores: Map<String, Any?> = emptyMap()) {
 
     fun texto(nome: String): String? = valores[nome]?.toString()?.trim()?.takeIf { it.isNotEmpty() }

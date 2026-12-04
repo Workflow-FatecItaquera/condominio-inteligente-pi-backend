@@ -51,7 +51,6 @@ fun respostaDeImagem(imagem: ImagemArmazenada): ResponseEntity<ByteArray> = Resp
     .header("X-Content-Type-Options", "nosniff")
     .body(imagem.dados)
 
-/** Erros de multipart que o Spring lança antes (ou fora) do controller. */
 @RestControllerAdvice
 class MultipartExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException::class)

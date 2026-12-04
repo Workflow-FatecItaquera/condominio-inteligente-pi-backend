@@ -19,18 +19,8 @@ const val STATUS_ABERTA = "Aberta"
 const val STATUS_EM_ANDAMENTO = "Em andamento"
 const val STATUS_RESOLVIDA = "Resolvida"
 
-/** [alterar]: editar, mudar a visibilidade e apagar. [gerenciar]: status e resposta, do síndico. */
 class AcessoOcorrencia(val alterar: Boolean, val gerenciar: Boolean)
 
-/**
- * Ocorrências são privadas por padrão. Quem decide o acesso é o vínculo ativo do usuário no condomínio da
- * ocorrência.
- *
- * - síndico: todas as ocorrências do próprio condomínio, e as gerencia;
- * - morador e portaria: as que escreveram e as que o autor liberou ([VisibilidadeOcorrencia]);
- * - autor: edita, muda a visibilidade e apaga a própria ocorrência enquanto estiver aberta, sem mexer em
- *   status nem resposta.
- */
 @Service
 class OcorrenciaService(
     private val repository: OcorrenciaRepository,
@@ -53,7 +43,6 @@ class OcorrenciaService(
         fun podeAlterar(o: Ocorrencia) = gerencia || (ehAutor(o) && o.status.equals(STATUS_ABERTA, ignoreCase = true))
     }
 
-    /** Vínculo ativo com algum papel que registra ocorrências. */
     private fun alcanceEm(condominioId: Long?): Alcance? {
         if (condominioId == null) return null
         val vinculo = autorizacao.vinculoAtivo(condominioId) ?: return null
@@ -73,7 +62,6 @@ class OcorrenciaService(
             else repository.findVisiveis(cid, requireNotNull(alcance.vinculo.id), alcance.visibilidades)
         }.sortedBy { it.id }
 
-    /** Nulo (404) quando não existe, é de outro condomínio ou o usuário não pode vê-la. */
     fun lerPorId(id: Long): Ocorrencia? =
         repository.findByIdAndActiveTrue(id)?.takeIf { alcanceEm(it.condominio.id)?.podeVer(it) == true }
 
@@ -96,10 +84,6 @@ class OcorrenciaService(
         return true
     }
 
-    /**
-     * Autor, criação e atividade vêm sempre do registro gravado. [visibilidade] nula mantém a atual: quem
-     * edita sem informar o campo não muda quem enxerga.
-     */
     fun atualizar(id: Long, ocorrencia: Ocorrencia, visibilidade: VisibilidadeOcorrencia? = null): Boolean {
         val existente = lerPorId(id) ?: return false
         val alcance = alcanceEm(existente.condominio.id) ?: return false

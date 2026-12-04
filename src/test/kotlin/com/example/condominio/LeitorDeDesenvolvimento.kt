@@ -4,7 +4,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
 
-/** Valores da demonstração: a variável de ambiente quando existe, senão o `application.properties` local. */
 class LeitorDeDesenvolvimento(
     private val arquivo: Properties,
     private val ambiente: (String) -> String? = System::getenv
@@ -12,7 +11,6 @@ class LeitorDeDesenvolvimento(
 
     fun ler(nome: String): String? {
         ambiente(nome)?.let { return it }
-        // O tópico do arquivo pertence ao broker do arquivo: não acompanha outro informado por fora.
         if (nome == "LUMEN_MQTT_TOPICO" && ambiente("LUMEN_MQTT_URL") != null) return null
         return CAMPOS[nome]?.let(arquivo::getProperty)
     }

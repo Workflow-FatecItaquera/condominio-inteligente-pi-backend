@@ -7,14 +7,12 @@ import com.example.condominio.model.VinculoCondominio
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 
-/** Resultado da consulta ao vínculo da sessão em um condomínio. */
 data class ContextoAcesso(
     val usuario: Usuario,
     val condominioId: Long,
     val vinculo: VinculoCondominio?,
     val papeis: Set<PapelCondominio>
 ) {
-    /** Use para registrar autoria. Nunca receba o autor no corpo da requisição. */
     fun vinculoObrigatorio(): VinculoCondominio = vinculo ?: throw acessoNegado("Ação exige vínculo com o condomínio")
 }
 

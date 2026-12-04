@@ -37,7 +37,6 @@ import java.util.UUID
 @Import(IsolamentoMultiTenantTests.SondaController::class)
 class IsolamentoMultiTenantTests {
 
-    /** Representa um módulo novo, com rotas aninhadas no condomínio. */
     @RestController
     class SondaController(
         private val autorizacao: AutorizacaoCondominioService,

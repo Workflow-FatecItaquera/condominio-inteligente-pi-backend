@@ -6,10 +6,6 @@ import org.springframework.security.core.GrantedAuthority
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.userdetails.UserDetails
 
-/**
- * Os papéis são a união dos vínculos ativos e servem apenas de filtro grosso nas rotas antigas:
- * NÃO dizem em qual condomínio o papel vale. A decisão é sempre do AutorizacaoCondominioService.
- */
 class UserDetailImplementation(
     val usuario: Usuario,
     private val papeisLocais: Set<PapelCondominio> = emptySet()

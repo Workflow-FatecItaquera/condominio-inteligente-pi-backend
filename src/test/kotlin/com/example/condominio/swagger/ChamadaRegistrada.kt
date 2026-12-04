@@ -13,10 +13,6 @@ data class ChamadaRegistrada(
     val corpoResposta: String
 )
 
-/**
- * Registra as chamadas dos testes em `build/swagger-evidencias/chamadas.md`,
- * como evidência de quais endpoints foram chamados e o que responderam.
- */
 object RegistroDeChamadas {
 
     private val arquivo = File("build/swagger-evidencias/chamadas.md")

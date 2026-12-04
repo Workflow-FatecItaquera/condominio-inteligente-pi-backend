@@ -29,7 +29,6 @@ class CondominioService(
         return repository.findByName(nome).filter { escopo.inclui(it.id) }
     }
 
-    /** Quem cadastra vira síndico, e o condomínio já aparece na busca e aceita pedidos. */
     @Transactional
     fun cadastrar(condominio: Condominio): Condominio {
         val autor = autorizacao.usuarioAtual()
@@ -50,7 +49,6 @@ class CondominioService(
             .take(50)
     }
 
-    /** Arquiva o próprio condomínio: o histórico continua no banco. */
     fun apagar(id: Long): Boolean {
         val condominio = lerPorId(id) ?: return false
         autorizacao.exigir(id, ADMINISTRAR_CONDOMINIO)
@@ -71,7 +69,6 @@ class CondominioService(
                 cidade = dados.cidade,
                 cnpj = dados.cnpj,
                 foto = dados.foto,
-                // Campos novos ausentes no corpo (clientes antigos) mantêm o valor atual.
                 cep = dados.cep ?: existente.cep,
                 uf = dados.uf ?: existente.uf,
                 complemento = dados.complemento ?: existente.complemento,

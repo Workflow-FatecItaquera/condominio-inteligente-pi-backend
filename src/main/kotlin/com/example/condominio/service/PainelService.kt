@@ -26,7 +26,6 @@ class PainelService(
         resultado["Unidades"] = apartamentos.lerTodos().count { filtrado(it.condominio.id) }
         resultado["Encomendas na portaria"] =
             encomendas.lerTodos().count { it.status != ENCOMENDA_RETIRADA && filtrado(it.apartamento.condominio.id) }
-        // Sem acesso a ocorrências o indicador não aparece: um "0" pareceria ausência de problemas.
         if (autorizacao.escopo(REGISTRAR_OCORRENCIAS).condominios.any(::filtrado)) {
             resultado["Ocorrências abertas"] =
                 ocorrencias.lerTodos().count { it.status != STATUS_RESOLVIDA && filtrado(it.condominio.id) }

@@ -3,7 +3,6 @@ package com.example.condominio.model
 import jakarta.persistence.*
 import java.time.LocalDateTime
 
-/** Quem, além do autor e da administração (síndico), enxerga a ocorrência. */
 enum class VisibilidadeOcorrencia { RESTRITA, PORTARIA, CONDOMINIO }
 
 @Entity
@@ -34,7 +33,6 @@ data class Ocorrencia(
     @Column(length = 255)
     val resposta: String? = null,
 
-    /** Vínculo que registrou a ocorrência. Vem da sessão, nunca do corpo; nulo em registros anteriores. */
     @ManyToOne
     @JoinColumn(name = "autor_vinculo_id", updatable = false)
     val autor: VinculoCondominio? = null,

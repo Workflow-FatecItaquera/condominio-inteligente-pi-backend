@@ -55,7 +55,6 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-// O JAR não leva o application.properties local, que contém credenciais.
 tasks.withType<Jar>().configureEach {
     exclude("application.properties", "**/application.properties")
 }

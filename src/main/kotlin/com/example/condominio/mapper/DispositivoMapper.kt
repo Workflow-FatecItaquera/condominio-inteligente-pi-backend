@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component
 @Component
 class DispositivoMapper(private val eventos: LogMovimentoMapper) {
 
-    /** Bases criadas antes da correção da marca guardam "Lumen"; a resposta usa o nome comercial sem alterar o registro. */
     fun toProdutoResponse(p: ProdutoIoT) = ProdutoIoTDTOResponse(
         requireNotNull(p.id), p.codigo, p.nome.replace("Lumen ", "Lume "), p.descricao, p.disponivelParaVenda
     )

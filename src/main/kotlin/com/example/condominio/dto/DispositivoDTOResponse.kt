@@ -17,7 +17,6 @@ data class DispositivoDTOResponse(
     val macAddress: String?,
     val ipAddress: String?,
     val ultimoContatoEm: Instant?,
-    /** Sempre DESCONHECIDA: o firmware não envia sinal periódico, silêncio não significa desligado. */
     val conectividade: String = "DESCONHECIDA",
     val ultimoMovimento: EventoDispositivoDTOResponse? = null
 )

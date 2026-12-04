@@ -20,7 +20,6 @@ import java.util.concurrent.atomic.AtomicInteger
 
 abstract class ApoioDeTeste {
 
-    /** Única na JVM: métodos da mesma classe de teste compartilham o banco. */
     private companion object { val sequencia = AtomicInteger(100) }
 
     @Value("\${local.server.port}") protected var porta: Int = 0
@@ -84,7 +83,6 @@ abstract class ApoioDeTeste {
         return Pessoa(usuarios.findByEmail(email)!!.id!!, email, entrar(email).corpo)
     }
 
-    /** Conta do antigo administrador global: o papel continua gravado no banco e não concede nada. */
     protected fun contaDeAntigoAdministrador(): Pessoa {
         val pessoa = pessoa("antigo-admin")
         usuarios.save(usuarios.findById(pessoa.id).orElseThrow().copy(papelGlobal = PapelGlobal.ADMIN))

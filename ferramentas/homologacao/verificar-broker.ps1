@@ -1,7 +1,4 @@
-﻿# Confere o broker protegido (TLS, autenticação e permissões por tópico). Não envia comando de abertura.
-# Uso, em backend\:  .\ferramentas\homologacao\verificar-broker.ps1
-#                    .\ferramentas\homologacao\verificar-broker.ps1 -Equipamento condominio-esp32-01
-param([string]$Equipamento = 'condominio-esp32-wk')
+﻿param([string]$Equipamento = 'condominio-esp32-wk')
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ambiente.ps1')

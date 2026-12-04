@@ -9,11 +9,6 @@ import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 
-/**
- * Confere o broker protegido: TLS validado, autenticação obrigatória e permissões por tópico.
- * Executado pelo Java, sem compilar: java -cp org.eclipse.paho.client.mqttv3.jar VerificarBroker.java
- * As mensagens de teste são {"teste":"homologacao"}: nenhuma é um comando de abertura.
- */
 public class VerificarBroker {
 
     private static final String TESTE = "{\"teste\":\"homologacao\"}";
@@ -40,7 +35,6 @@ public class VerificarBroker {
             if (!mqtt.isConnected()) mqtt.connect(opcoes).waitForCompletion(20000);
         }
 
-        /** Verdadeiro se o broker concedeu a inscrição. */
         boolean assinar(String topico) {
             try {
                 conectar();
@@ -58,7 +52,6 @@ public class VerificarBroker {
                 conectar();
                 mqtt.publish(topico, TESTE.getBytes(), 1, false).waitForCompletion(10000);
             } catch (MqttException e) {
-                // um broker pode derrubar a conexão ao negar; a entrega é conferida no assinante
             }
         }
 
@@ -76,7 +69,6 @@ public class VerificarBroker {
                 if (mqtt.isConnected()) mqtt.disconnectForcibly(0, 1000);
                 mqtt.close(true);
             } catch (MqttException ignorada) {
-                // encerrando
             }
         }
     }

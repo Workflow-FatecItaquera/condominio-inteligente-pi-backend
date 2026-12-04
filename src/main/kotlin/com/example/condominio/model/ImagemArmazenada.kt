@@ -7,10 +7,6 @@ import java.time.Instant
 
 enum class TipoDonoImagem { VISITANTE, USUARIO, CONDOMINIO, AREA_COMUM }
 
-/**
- * Imagem guardada no banco, fora da entidade do dono para que as listagens não carreguem os bytes.
- * Há no máximo uma por dono; o condomínio é nulo em fotos de perfil.
- */
 @Entity
 @Table(name = "imagens_armazenadas", uniqueConstraints = [
     UniqueConstraint(name = "uk_imagem_dono", columnNames = ["tipo_dono", "dono_id"])
@@ -23,7 +19,6 @@ data class ImagemArmazenada(
     @JoinColumn(name = "condominio_id", updatable = false)
     val condominio: Condominio? = null,
 
-    // Texto, e não ENUM do banco: um novo tipo de dono não exige ALTER.
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "tipo_dono", nullable = false, updatable = false, length = 24)
@@ -32,7 +27,6 @@ data class ImagemArmazenada(
     @Column(name = "dono_id", nullable = false, updatable = false)
     val donoId: Long,
 
-    /** Sempre deduzido do conteúdo (`image/jpeg` ou `image/png`), nunca do que o cliente declarou. */
     @Column(name = "content_type", nullable = false, length = 32)
     var contentType: String,
 

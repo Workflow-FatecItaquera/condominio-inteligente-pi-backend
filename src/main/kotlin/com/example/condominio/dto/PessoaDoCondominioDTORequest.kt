@@ -8,7 +8,6 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 
-/** Morador ou porteiro cadastrado pelo síndico. O condomínio vem da rota, nunca daqui. */
 data class PessoaDoCondominioDTORequest(
     @field:NotBlank(message = "Informe o nome.")
     @field:Size(min = 3, max = 100, message = "O nome precisa ter entre 3 e 100 caracteres.")

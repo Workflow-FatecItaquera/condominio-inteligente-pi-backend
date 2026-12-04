@@ -1,6 +1,5 @@
 package com.example.condominio.dto
 
-/** Formato comum das listagens do portal: os campos de cada cadastro ficam na raiz do JSON. */
 data class RegistroDTOResponse(
     val id: Long,
     val titulo: String,

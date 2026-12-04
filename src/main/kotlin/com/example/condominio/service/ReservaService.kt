@@ -51,7 +51,6 @@ class ReservaService(
     private fun area(reserva: Reserva): AreaComum =
         reserva.areaComum.id?.let(areas::findByIdAndActiveTrue) ?: throw naoEncontrado("Área comum não encontrada")
 
-    /** Só quem gerencia reservas pode reservar em nome de outro membro do mesmo condomínio. */
     private fun responsavel(informado: Long?, condominioId: Long): Usuario {
         val atual = autorizacao.usuarioAtual()
         if (informado == atual.id) return atual

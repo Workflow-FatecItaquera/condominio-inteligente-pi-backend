@@ -29,7 +29,6 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
     private lateinit var porteiro: Pessoa
     private lateinit var morador: Pessoa
     private lateinit var antigoAdmin: Pessoa
-    /** Síndico dos dois condomínios: é quem precisa do condomínio em uso para não misturar listagens. */
     private lateinit var duplo: Pessoa
 
     @BeforeAll
@@ -110,7 +109,6 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
 
     @Test
     fun cicloCompletoDeCondominioEDeUsuario() {
-        // Qualquer conta cadastra o próprio condomínio e, como síndico dele, altera e arquiva.
         val fundador = pessoa("fundador-c")
         fun condominioJson(nome: String) =
             """{"nome":"$nome","rua":"Rua","numero":1,"bairro":"Centro","cidade":"SP","cnpj":"33000000000199"}"""
@@ -123,7 +121,6 @@ class CadastrosDoCondominioTests : ApoioDeTeste() {
         assertEquals(409, status("POST", "/api/usuarios", sindico, nova))
         assertEquals(400, status("POST", "/api/usuarios", sindico, """{"nome":"X","cpf":"1","email":"errado","senha":"$senha"}"""))
 
-        // A conta é pessoal: somente a própria pessoa a altera e desativa.
         val criada = Pessoa(usuarios.findByEmail("criada@example.test")!!.id!!, "criada@example.test", entrar("criada@example.test").corpo)
         val edicao = """{"nome":"Conta Editada","cpf":"90000000001"}"""
         assertEquals(403, status("PUT", "/api/usuarios/${criada.id}", sindico, edicao))

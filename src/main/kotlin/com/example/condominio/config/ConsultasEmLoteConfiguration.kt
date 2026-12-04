@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Configuration
 @Configuration
 class ConsultasEmLoteConfiguration {
 
-    /** Associações são carregadas em lote: no banco remoto, cada consulta custa uma ida e volta. */
     @Bean
     fun carregamentoEmLote() = HibernatePropertiesCustomizer { it[AvailableSettings.DEFAULT_BATCH_FETCH_SIZE] = 32 }
 }

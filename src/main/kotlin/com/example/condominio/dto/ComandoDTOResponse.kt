@@ -21,7 +21,6 @@ data class ComandoDTOResponse(
     val motivoFalha: String?,
     val transporte: ModoTransporte,
     val simulado: Boolean,
-    /** Sempre falso: o firmware não informa se a abertura aconteceu. */
     val confirmacaoFisica: Boolean = false,
     val mensagem: String
 )
