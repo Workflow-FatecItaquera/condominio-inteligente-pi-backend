@@ -17,7 +17,8 @@ class VisitanteMapper {
             AUTORIZADA -> "Autorizado"
             ENTRADA_REGISTRADA -> "Entrou"
             FINALIZADA -> "Saiu"
-            CANCELADA, RECUSADA, EXPIRADA -> "Cancelada"
+            RECUSADA -> "Recusada"
+            CANCELADA, EXPIRADA -> "Cancelada"
         }
         return VisitanteDTOResponse(p.id!!, p.condominio.id!!, p.nome, p.documento, p.telefone,
             p.email, p.foto, p.active, p.dataRegistro, situacao, atual?.id, podeEditar)

@@ -250,6 +250,8 @@ class VisitasMultiTenantTests {
                 "RECUSADA" -> {
                     http(400, "POST", "$alvo/recusar", portaria, """{"motivo":"  "}""")
                     http(200, "POST", "$alvo/recusar", portaria, """{"motivo":"Identidade divergente"}""")
+                    val visitante = "$base/visitantes/${v["visitante"]["id"].asLong()}"
+                    assertEquals("Recusada", http(200, "GET", visitante, morador)["situacao"].asString())
                 }
                 "FINALIZADA" -> {
                     val entrada = http(200, "POST", "$alvo/entrada", portaria)
