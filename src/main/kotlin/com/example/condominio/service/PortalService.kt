@@ -20,7 +20,6 @@ import com.example.condominio.model.StatusSolicitacao
 import com.example.condominio.model.StatusVinculo
 import com.example.condominio.model.TipoOcupacao
 import com.example.condominio.model.VinculoApartamento
-import com.example.condominio.model.VinculoCondominio
 import com.example.condominio.security.Permissao.ADMINISTRAR_CONDOMINIO
 import com.example.condominio.security.Permissao.EXCLUIR_ENCOMENDAS
 import com.example.condominio.security.Permissao.GERENCIAR_AREAS
@@ -63,7 +62,7 @@ class PortalService(
         "areascomuns" -> areas.lerTodos().sortedBy { it.nome }.map { registro(it) }
         "ocorrencias" -> ocorrencias.lerTodos().sortedByDescending { it.id }.map { registro(it) }
         "encomendas" -> encomendas.lerTodos().sortedByDescending { it.id }.map { registro(it) }
-        "membros" -> membros.listar().sortedBy { it.usuario.nome }.map { registro(it) }
+        "membros" -> membros.detalhar(membros.listar().sortedBy { it.usuario.nome }).map { registro(it) }
         "ocupacoes" -> membros.ocupacoesAdministradas().sortedByDescending { it.id }.map { registro(it) }
         else -> pedidos.visiveis().map { registro(it) }
     }
@@ -74,7 +73,7 @@ class PortalService(
         "areascomuns" -> areas.lerPorId(id)?.let { registro(it) }
         "ocorrencias" -> ocorrencias.lerPorId(id)?.let { registro(it) }
         "encomendas" -> encomendas.lerPorId(id)?.let { registro(it) }
-        "membros" -> membros.buscar(id)?.let { registro(it) }
+        "membros" -> membros.buscar(id)?.let { registro(membros.detalhar(listOf(it)).single()) }
         "ocupacoes" -> membros.buscarOcupacao(id)?.let { registro(it) }
         else -> pedidos.buscarVisivel(id)?.let { registro(it) }
     }
@@ -206,18 +205,14 @@ class PortalService(
         autorizacao.pode(encomenda.apartamento.condominio.id, EXCLUIR_ENCOMENDAS)
     )
 
-    private fun registro(vinculo: VinculoCondominio): RegistroDTOResponse {
-        val vinculoId = requireNotNull(vinculo.id)
+    private fun registro(membro: MembroDetalhado): RegistroDTOResponse {
         val acoes = when {
-            vinculo.status == StatusVinculo.ENCERRADO || !membros.podeAlterar(vinculo) -> emptyList()
-            vinculo.status == StatusVinculo.SUSPENSO -> listOf("reativar", "encerrar")
+            membro.vinculo.status == StatusVinculo.ENCERRADO || !membro.alteravel -> emptyList()
+            membro.vinculo.status == StatusVinculo.SUSPENSO -> listOf("reativar", "encerrar")
             else -> listOf("suspender", "encerrar")
         }
         // A portaria recebe só o necessário para operar; o e-mail fica com a administração.
-        return membroMapper.toRegistro(
-            vinculo, membros.papeisDe(vinculoId), membros.unidadesDe(vinculoId),
-            autorizacao.pode(vinculo.condominio.id, GERENCIAR_MEMBROS), acoes
-        )
+        return membroMapper.toRegistro(membro.vinculo, membro.papeis, membro.unidades, membro.gerenciavel, acoes)
     }
 
     private fun registro(ocupacao: VinculoApartamento) = membroMapper.toRegistro(ocupacao)

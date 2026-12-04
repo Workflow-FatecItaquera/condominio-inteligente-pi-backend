@@ -13,6 +13,15 @@ import com.example.condominio.security.requisicaoInvalida
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
+/** O que as telas mostram de um vínculo, com o que o usuário atual pode fazer sobre ele. */
+class MembroDetalhado(
+    val vinculo: VinculoCondominio,
+    val papeis: List<PapelCondominio>,
+    val unidades: List<VinculoApartamento>,
+    val gerenciavel: Boolean,
+    val alteravel: Boolean
+)
+
 /** Gestão de membros e unidades com autorização. As regras de integridade ficam no [VinculoService]. */
 @Service
 @Transactional
@@ -36,21 +45,36 @@ class MembroService(
 
     fun papeisDe(vinculoId: Long): List<PapelCondominio> = papeis.findAllByVinculoId(vinculoId).map { it.papel }.sorted()
 
-    fun unidadesDe(vinculoId: Long): List<VinculoApartamento> = ocupacoes.findAllByVinculoIdAndFimEmIsNull(vinculoId)
+    /** Papéis e unidades vêm em lote e a permissão é conferida uma vez por condomínio: sem consultas por pessoa. */
+    fun detalhar(lista: List<VinculoCondominio>): List<MembroDetalhado> {
+        val ids = lista.map { requireNotNull(it.id) }
+        val papeisPorVinculo = papeis.findAllByVinculoIdIn(ids).groupBy({ it.vinculo.id }, { it.papel })
+        val unidadesPorVinculo = ocupacoes.findAllByVinculoIdInAndFimEmIsNull(ids).groupBy { it.vinculo.id }
+        val gerenciados = lista.mapNotNull { it.condominio.id }.toSet()
+            .filter { autorizacao.pode(it, GERENCIAR_MEMBROS) }.toSet()
+        return lista.map { vinculo ->
+            val doVinculo = papeisPorVinculo[vinculo.id].orEmpty().sorted()
+            val gerenciavel = vinculo.condominio.id in gerenciados
+            MembroDetalhado(
+                vinculo, doVinculo, unidadesPorVinculo[vinculo.id].orEmpty(), gerenciavel,
+                gerenciavel && impedimento(vinculo) { doVinculo } == null
+            )
+        }
+    }
 
     /** Ninguém altera o próprio vínculo; o de um síndico, só quem criou o condomínio. */
-    private fun impedimento(vinculo: VinculoCondominio): String? {
+    private fun impedimento(
+        vinculo: VinculoCondominio,
+        papeisDoVinculo: () -> List<PapelCondominio> = { papeisDe(requireNotNull(vinculo.id)) }
+    ): String? {
         val eu = autorizacao.usuarioAtual().id
         return when {
             vinculo.usuario.id == eu -> "Você não pode alterar o próprio vínculo"
-            vinculo.condominio.criadoPor?.id != eu && PapelCondominio.SINDICO in papeisDe(requireNotNull(vinculo.id)) ->
+            vinculo.condominio.criadoPor?.id != eu && PapelCondominio.SINDICO in papeisDoVinculo() ->
                 "Somente quem criou o condomínio altera o vínculo de outro síndico"
             else -> null
         }
     }
-
-    fun podeAlterar(vinculo: VinculoCondominio): Boolean =
-        autorizacao.pode(vinculo.condominio.id, GERENCIAR_MEMBROS) && impedimento(vinculo) == null
 
     private fun exigirAlteracao(vinculo: VinculoCondominio) {
         impedimento(vinculo)?.let { throw acessoNegado(it) }

@@ -14,5 +14,7 @@ interface VinculoCondominioRepository : JpaRepository<VinculoCondominio, Long> {
     fun findAllByUsuarioId(usuarioId: Long): List<VinculoCondominio>
     fun findAllByCondominioId(condominioId: Long): List<VinculoCondominio>
     fun findAllByUsuarioIdAndStatus(usuarioId: Long, status: StatusVinculo): List<VinculoCondominio>
+    @EntityGraph(attributePaths = ["usuario", "condominio", "condominio.criadoPor",
+        "aprovadoPor", "aprovadoPor.usuario", "aprovadoPor.condominio", "aprovadoPor.condominio.criadoPor"])
     fun findAllByCondominioIdIn(condominioIds: Collection<Long>): List<VinculoCondominio>
 }
