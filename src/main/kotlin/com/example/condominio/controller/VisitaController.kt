@@ -3,6 +3,7 @@ package com.example.condominio.controller
 import com.example.condominio.dto.*
 import com.example.condominio.model.StatusVisita
 import com.example.condominio.service.VisitaService
+import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -36,14 +37,10 @@ class VisitaController(private val service: VisitaService) {
     fun recusar(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: MotivoVisitaDTORequest) =
         service.recusar(cid, id, dto.motivo)
 
+    @Operation(summary = "Registra a entrada efetiva, depois da conferência visual (portaria e síndico)")
     @PostMapping("/{id}/entrada")
-    fun entrada(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: CodigoVisitaDTORequest) =
-        service.entrada(cid, id, dto.codigo)
+    fun entrada(@PathVariable cid: Long, @PathVariable id: Long) = service.entrada(cid, id)
 
     @PostMapping("/{id}/saida")
     fun saida(@PathVariable cid: Long, @PathVariable id: Long) = service.saida(cid, id)
-
-    @PostMapping("/validar-codigo")
-    fun validar(@PathVariable cid: Long, @Valid @RequestBody dto: CodigoVisitaDTORequest) =
-        service.validarCodigo(cid, dto.codigo)
 }

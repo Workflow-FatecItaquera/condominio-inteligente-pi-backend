@@ -27,14 +27,13 @@ class VisitaService(
 
     fun listar(cid: Long, status: StatusVisita?, apartamentoId: Long?, visitanteId: Long?,
                de: Instant?, ate: Instant?): List<VisitaDTOResponse> {
-        val ctx = acesso.exigir(cid, CONSULTAR_VISITAS)
+        acesso.exigir(cid, CONSULTAR_VISITAS)
         if (de != null && ate != null && de >= ate) throw requisicaoInvalida("Período inválido")
         val escopo = acesso.escopo()
         val agora = Instant.now()
-        val unidades = acesso.unidadesProprias(ctx)
         return comFotos(cid, visitas.listar(cid, cid in escopo.condominios, escopo.unidades, apartamentoId, visitanteId, de, ate)
             .filter { status == null || it.statusEm(agora) == status }
-            .map { mapper.toResponse(it, podeVerCodigo(ctx, it, unidades), agora) })
+            .map { mapper.toResponse(it, agora) })
     }
 
     fun buscarNoCondominio(condominioId: Long, visitaId: Long): Visita? {
@@ -47,14 +46,10 @@ class VisitaService(
     fun obter(cid: Long, id: Long): VisitaDTOResponse =
         montarResposta(cid, buscarNoCondominio(cid, id) ?: throw naoEncontrado())
 
-    private fun podeVerCodigo(ctx: ContextoAcesso, v: Visita, unidades: Set<Long>): Boolean =
-        SINDICO in ctx.papeis || v.apartamento.id in unidades ||
-            (PORTARIA !in ctx.papeis && v.autorizadoPor.id == ctx.vinculoObrigatorio().id)
-
     private fun montarResposta(cid: Long, visita: Visita): VisitaDTOResponse {
-        val ctx = acesso.exigir(cid, CONSULTAR_VISITAS)
+        acesso.exigir(cid, CONSULTAR_VISITAS)
         acesso.exigirUnidade(cid, visita.apartamento, CONSULTAR_VISITAS)
-        return comFoto(cid, mapper.toResponse(visita, podeVerCodigo(ctx, visita, acesso.unidadesProprias(ctx)), Instant.now()))
+        return comFoto(cid, mapper.toResponse(visita, Instant.now()))
     }
 
     private fun versoesDasFotos(cid: Long, visitantes: List<Long>): Map<Long, String> =
@@ -84,6 +79,7 @@ class VisitaService(
         val fim = dto.fimPrevisto?.truncatedTo(ChronoUnit.MICROS) ?: inicio.plus(1, ChronoUnit.DAYS)
         if (fim <= inicio || fim <= agora) throw requisicaoInvalida("Fim deve ser futuro e posterior ao início")
         val autor = ctx.vinculoObrigatorio()
+        // A coluna é obrigatória e única no banco existente; o valor é interno e não sai em nenhuma resposta.
         val codigo = buildString { repeat(20) { append(alfabeto[sorteio.nextInt(alfabeto.length)]) } }
         val v = visitas.save(
             Visita(
@@ -91,7 +87,7 @@ class VisitaService(
                 inicioPrevisto = inicio, fimPrevisto = fim, codigo = codigo
             )
         )
-        return comFoto(cid, mapper.toResponse(v, podeVerCodigo(ctx, v, acesso.unidadesProprias(ctx)), agora))
+        return comFoto(cid, mapper.toResponse(v, agora))
     }
 
     fun esperadas(condominioId: Long, data: LocalDate): List<Visita> = agenda(condominioId, data)
@@ -131,7 +127,7 @@ class VisitaService(
         exigirEstado(v, AUTORIZADA)
         v.status = CANCELADA
         v.motivo = motivo?.trim()?.takeIf { it.isNotEmpty() }
-        return comFoto(cid, mapper.toResponse(v, podeVerCodigo(ctx, v, unidades), Instant.now()))
+        return comFoto(cid, mapper.toResponse(v, Instant.now()))
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -145,36 +141,18 @@ class VisitaService(
         return montarResposta(cid, v)
     }
 
+    /** Sem código: quem decide é o porteiro, comparando a fotografia da visita esperada. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun entrada(cid: Long, id: Long, codigo: String): VisitaDTOResponse {
+    fun entrada(cid: Long, id: Long): VisitaDTOResponse {
         val ctx = acesso.exigir(cid, REGISTRAR_ACESSO)
         val v = visitas.bloquear(cid, id) ?: throw naoEncontrado()
-        registrarEntrada(v, codigo, ctx)
-        return montarResposta(cid, v)
-    }
-
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun registrarEntradaPorCodigo(condominioId: Long, codigo: String): Visita {
-        val ctx = acesso.exigir(condominioId, REGISTRAR_ACESSO)
-        // Código inexistente e código de outro condomínio respondem igual.
-        val semVisita = "Nenhuma visita deste condomínio tem esse código. Confira e digite novamente."
-        val v = visitas.bloquearPorCodigo(condominioId, codigo) ?: throw naoEncontrado(semVisita)
-        if (v.codigo != codigo) throw naoEncontrado(semVisita)
-        registrarEntrada(v, codigo, ctx)
-        return v
-    }
-
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun validarCodigo(cid: Long, codigo: String) = montarResposta(cid, registrarEntradaPorCodigo(cid, codigo))
-
-    private fun registrarEntrada(v: Visita, codigo: String, ctx: ContextoAcesso) {
         val agora = Instant.now()
         exigirEstado(v, AUTORIZADA, agora)
         if (agora < v.inicioPrevisto) throw conflito("Fora do período autorizado")
-        if (codigo != v.codigo) throw requisicaoInvalida("Código incorreto")
         v.entradaRegistradaPor = ctx.vinculoObrigatorio()
         v.entradaEm = agora
         v.status = ENTRADA_REGISTRADA
+        return montarResposta(cid, v)
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

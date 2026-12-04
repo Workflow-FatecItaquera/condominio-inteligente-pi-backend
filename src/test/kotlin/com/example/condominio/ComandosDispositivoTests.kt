@@ -163,6 +163,21 @@ class ComandosDispositivoTests : ApoioDeTeste() {
     }
 
     @Test
+    fun visitaRecusadaOuCanceladaNaoAcionaOEquipamento() {
+        val recusada = visita(a, a101, sindicoA)
+        assertEquals(200, status("POST", "/api/condominios/${a.id}/visitas/$recusada/recusar", porteiroA,
+            """{"motivo":"Foto não confere"}"""))
+        val cancelada = visita(a, a101, sindicoA)
+        assertEquals(200, status("POST", "/api/condominios/${a.id}/visitas/$cancelada/cancelar", sindicoA))
+        val antes = comandos.count()
+        for (visita in listOf(recusada, cancelada)) {
+            assertEquals(409, status("POST", rota(a, idA), porteiroA, """{"visitaId":$visita}"""))
+        }
+        assertTrue(publicados.isEmpty())
+        assertEquals(antes, comandos.count())
+    }
+
+    @Test
     fun vinculoSuspensoPerdeOComando() {
         val temporario = membro("porteiro-cmd-temp", a, PORTARIA)
         val vinculo = vinculos.findAll().single { it.usuario.id == temporario.id }

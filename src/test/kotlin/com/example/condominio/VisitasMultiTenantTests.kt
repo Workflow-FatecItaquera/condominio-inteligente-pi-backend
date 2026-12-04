@@ -116,8 +116,6 @@ class VisitasMultiTenantTests {
     private fun visita(p: Long = pessoa(), unidade: Apartamento = ap, token: String = morador, periodo: String = "") =
         http(201, "POST", "$base/visitas", token, pedido(p, unidade, periodo))
 
-    private fun codigo(v: JsonNode) = """{"codigo":"${v["codigo"].asString()}"}"""
-
     @Test
     fun cadastroDuplicidadeEdicaoBuscaEArquivamento() {
         val doc = "V" + UUID.randomUUID().toString().take(12)
@@ -153,15 +151,13 @@ class VisitasMultiTenantTests {
             Triple("GET", "/visitas/esperadas", null), Triple("GET", "/visitas/$id", null),
             Triple("POST", "/visitas", pedido(p, apB)), Triple("POST", "/visitas/$id/cancelar", "{}"),
             Triple("POST", "/visitas/$id/recusar", """{"motivo":"teste"}"""),
-            Triple("POST", "/visitas/$id/entrada", codigo(v)), Triple("POST", "/visitas/$id/saida", null),
-            Triple("POST", "/visitas/validar-codigo", codigo(v))
+            Triple("POST", "/visitas/$id/entrada", null), Triple("POST", "/visitas/$id/saida", null)
         )
         for (quem in listOf(morador, portaria, sindico, semVinculo, admin)) {
             for ((metodo, rota, corpo) in rotas) http(403, metodo, baseB + rota, quem, corpo)
         }
         for (quem in listOf(portaria, sindico)) {
-            for ((metodo, rota, corpo) in rotas.filter { it.second.contains("/$id") ||
-                    it.second == "/visitantes/$p" || it.second == "/visitas/validar-codigo" })
+            for ((metodo, rota, corpo) in rotas.filter { it.second.contains("/$id") || it.second == "/visitantes/$p" })
                 http(404, metodo, base + rota, quem, corpo)
             assertFalse(http(200, "GET", "$base/visitantes", quem).any { it["id"].asLong() == p })
             assertFalse(http(200, "GET", "$base/visitas", quem).any { it["id"].asLong() == id })
@@ -187,8 +183,7 @@ class VisitasMultiTenantTests {
         val p = pessoa()
         val v = visita(p)
         val id = v["id"].asLong()
-        val codigo = v["codigo"].asString()
-        assertTrue(codigo.length >= 8)
+        assertFalse(v.has("codigo"), "o fluxo não usa código de visita")
         assertEquals(24, Duration.between(Instant.parse(v["inicioPrevisto"].asString()),
             Instant.parse(v["fimPrevisto"].asString())).toHours())
         http(403, "POST", "$base/visitas", morador, pedido(p, vizinho))
@@ -196,8 +191,8 @@ class VisitasMultiTenantTests {
         http(403, "GET", "$base/visitas/$id", outro)
         http(403, "POST", "$base/visitas/$id/cancelar", outro)
         assertTrue(http(200, "GET", "$base/visitas?visitanteId=$p", outro).isEmpty)
-        assertFalse(http(200, "GET", "$base/visitas/$id", portaria).hasNonNull("codigo"))
-        assertEquals(codigo, http(200, "GET", "$base/visitas/$id", sindico)["codigo"].asString())
+        assertFalse(http(200, "GET", "$base/visitas/$id", portaria).has("codigo"))
+        assertFalse(http(200, "GET", "$base/visitas/$id", sindico).has("codigo"))
         http(403, "POST", "$base/visitas/$id/cancelar", portaria)
         val doVizinho = visita(p, vizinho, sindico)
         val atualVizinho = http(200, "GET", "$base/visitantes/$p", outro)
@@ -208,27 +203,23 @@ class VisitasMultiTenantTests {
         assertEquals("CANCELADA", cancelada["status"].asString())
         assertEquals("Desistência", cancelada["motivo"].asString())
         http(403, "GET", "$base/visitas/esperadas", morador)
-        for (acao in listOf("entrada", "saida", "recusar", "validar-codigo")) {
-            val destino = if (acao == "validar-codigo") "$base/visitas/$acao" else "$base/visitas/$id/$acao"
-            http(403, "POST", destino, morador, if (acao == "recusar") """{"motivo":"teste"}""" else codigo(v))
+        for (acao in listOf("entrada", "saida", "recusar")) {
+            http(403, "POST", "$base/visitas/$id/$acao", morador, if (acao == "recusar") """{"motivo":"teste"}""" else null)
         }
     }
 
     @Test
-    fun cicloCompletoECodigoDeUsoUnicoMesmoComEntradasSimultaneas() {
+    fun cicloCompletoSemCodigoMesmoComEntradasSimultaneas() {
         val p = pessoa()
         val v = visita(p)
         val id = v["id"].asLong()
         val alvo = "$base/visitas/$id"
         http(409, "POST", "$alvo/saida", portaria)
-        http(400, "POST", "$alvo/entrada", portaria, """{"codigo":"INCORRETO"}""")
         http(409, "DELETE", "$base/visitantes/$p", morador)
         val pool = Executors.newFixedThreadPool(2)
         try {
             val inicio = CountDownLatch(1)
-            val pedidos = listOf("$alvo/entrada", "$base/visitas/validar-codigo").map { caminho ->
-                pool.submit<Int> { inicio.await(); executar("POST", caminho, portaria, codigo(v)).status }
-            }
+            val pedidos = List(2) { pool.submit<Int> { inicio.await(); executar("POST", "$alvo/entrada", portaria).status } }
             inicio.countDown()
             assertEquals(listOf(200, 409), pedidos.map { it.get(30, TimeUnit.SECONDS) }.sorted())
         } finally { pool.shutdownNow() }
@@ -261,7 +252,7 @@ class VisitasMultiTenantTests {
                     http(200, "POST", "$alvo/recusar", portaria, """{"motivo":"Identidade divergente"}""")
                 }
                 "FINALIZADA" -> {
-                    val entrada = http(200, "POST", "$base/visitas/validar-codigo", portaria, codigo(v))
+                    val entrada = http(200, "POST", "$alvo/entrada", portaria)
                     assertEquals("Pessoa visitante", entrada["nome"].asString())
                     http(200, "POST", "$alvo/saida", portaria)
                 }
@@ -271,8 +262,7 @@ class VisitasMultiTenantTests {
             }
             assertEquals(estado, http(200, "GET", alvo, sindico)["status"].asString())
             assertTrue(http(200, "GET", "$base/visitas?status=$estado", sindico).any { it["id"].asLong() == id })
-            http(409, "POST", "$alvo/entrada", portaria, codigo(v))
-            http(409, "POST", "$base/visitas/validar-codigo", portaria, codigo(v))
+            http(409, "POST", "$alvo/entrada", portaria)
             http(409, "POST", "$alvo/saida", portaria)
             http(409, "POST", "$alvo/cancelar", sindico)
             http(409, "POST", "$alvo/recusar", portaria, """{"motivo":"teste"}""")
@@ -304,7 +294,7 @@ class VisitasMultiTenantTests {
         for (v in listOf(anterior, posterior, cancelada)) assertFalse(lista.any { it["id"] == v["id"] })
         val filtro = "status=AUTORIZADA&apartamentoId=${ap.id}&visitanteId=$p&de=$meiaNoite&ate=$amanha"
         assertEquals(cruza["id"], http(200, "GET", "$base/visitas?$filtro", morador).single()["id"])
-        http(409, "POST", "$base/visitas/${cruza["id"]}/entrada", portaria, codigo(cruza))
+        http(409, "POST", "$base/visitas/${cruza["id"]}/entrada", portaria)
         http(400, "POST", "$base/visitas", morador, pedido(p, ap, periodo(amanha, meiaNoite)))
         http(400, "POST", "$base/visitas", morador, pedido(p, ap, periodo(Instant.EPOCH, Instant.EPOCH.plusSeconds(1))))
         http(400, "GET", "$base/visitas?de=$amanha&ate=$meiaNoite", morador)

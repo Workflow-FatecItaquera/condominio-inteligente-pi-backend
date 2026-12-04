@@ -5,6 +5,7 @@ import com.example.condominio.model.Dispositivo
 import com.example.condominio.model.ModoTransporte
 import com.example.condominio.model.StatusAtivacao
 import com.example.condominio.model.StatusComando
+import com.example.condominio.model.StatusVisita
 import com.example.condominio.repository.ComandoDispositivoRepository
 import com.example.condominio.repository.DispositivoRepository
 import com.example.condominio.security.*
@@ -41,7 +42,11 @@ class ComandoDispositivoService(
             ?: throw naoEncontrado()
         if (dispositivo.statusAtivacao != StatusAtivacao.ATIVADO) throw conflito("O equipamento não está ativado")
         if (visitaId != null) {
-            visitas.buscarNoCondominio(condominioId, visitaId) ?: throw naoEncontrado("Visita não encontrada neste condomínio")
+            val visita = visitas.buscarNoCondominio(condominioId, visitaId)
+                ?: throw naoEncontrado("Visita não encontrada neste condomínio")
+            if (visita.status != StatusVisita.AUTORIZADA && visita.status != StatusVisita.ENTRADA_REGISTRADA) {
+                throw conflito("Esta visita não permite acionar o equipamento")
+            }
         }
 
         var comando = repository.save(

@@ -13,10 +13,6 @@ interface VisitaRepository : JpaRepository<Visita, Long> {
     @Query("select v from Visita v where v.condominio.id = :cid and v.id = :id")
     fun bloquear(cid: Long, id: Long): Visita?
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select v from Visita v where v.condominio.id = :cid and v.codigo = :codigo")
-    fun bloquearPorCodigo(cid: Long, codigo: String): Visita?
-
     @Query("""select v from Visita v where v.condominio.id = :cid
         and (:inteiro = true or v.apartamento.id in :unidades)
         and (:apartamentoId is null or v.apartamento.id = :apartamentoId)
