@@ -1,6 +1,6 @@
 ﻿# Sem parâmetros: a aplicação normal (bootRun) com src\main\resources\application.properties.
 # Com qualquer parâmetro: demonstração com dados fictícios em http://127.0.0.1:8080.
-#   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado    contingência local
+#   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado    broker interno, sem equipamento
 #   .\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt local        tudo local e simulado
 #   .\ferramentas\homologacao\iniciar-backend.ps1 -Mqtt publico                HiveMQ público (firmware original)
 #       -Equipamento condominio-esp32-wk (Wokwi, padrão) ou condominio-esp32-01 (placa física)
@@ -47,9 +47,6 @@ try {
                 LUMEN_DEV_MQTT = 'externo'; LUMEN_MQTT_URL = 'tcp://broker.hivemq.com:1883'
                 LUMEN_MQTT_TOPICO = "condominio/$Equipamento/eventos"
             }.GetEnumerator()) { Set-VariavelLumen $par.Key $par.Value }
-        # Credenciais de outro broker não podem ser enviadas ao público.
-        $env:LUMEN_MQTT_USUARIO = $null
-        $env:LUMEN_MQTT_SENHA = $null
         Write-Host "HiveMQ público, ouvindo condominio/$Equipamento/eventos. A abertura aciona o LED do protótipo."
     } elseif ($Mqtt -eq 'local') {
         Set-VariavelLumen 'LUMEN_DEV_MQTT' 'local'

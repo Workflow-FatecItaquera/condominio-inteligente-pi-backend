@@ -31,15 +31,13 @@ O modelo já vem pronto para o firmware original do Arduino: HiveMQ público, se
 | --- | --- |
 | `app.mqtt.enabled` | `true` |
 | `app.mqtt.broker-url` | `tcp://broker.hivemq.com:1883` |
-| `app.mqtt.username` e `app.mqtt.password` | vazios |
 | `app.mqtt.topic-events` | `condominio/+/eventos` |
-| `app.iot.comandos.transporte` | `MQTT` (`SIMULADO` apenas registra; `DESATIVADO` recusa) |
 
 O equipamento `condominio-esp32-01` publica em `condominio/condominio-esp32-01/eventos` e recebe `{"command":"OPEN"}` em `condominio/condominio-esp32-01/comandos`. Os eventos só aparecem no condomínio onde o equipamento está ativado. Para ouvir um só equipamento, troque o `+` pelo identificador. Duas instâncias do backend ligadas ao mesmo banco gravam o mesmo evento duas vezes.
 
-O broker é público e o firmware obedece a qualquer mensagem que contenha `OPEN`: use somente dados fictícios e deixe a abertura restrita ao LED do protótipo, sem fechadura, portão ou outro atuador real. Pela API, apenas a portaria do condomínio envia o comando. A situação da conexão aparece em `GET /admin/dispositivos/diagnostico`.
+O broker é público e o firmware obedece a qualquer mensagem que contenha `OPEN`: use somente dados fictícios e deixe a abertura restrita ao LED do protótipo, sem fechadura, portão ou outro atuador real. Pela API, apenas a portaria do condomínio envia o comando. A situação da conexão aparece em `GET /admin/dispositivos/diagnostico`. O listener e o envio ficam em `service/LogMovimentoService.kt`; o backend conecta sem usuário e senha.
 
-Ajustes opcionais de IoT: `app.iot.fuso-dispositivo` (padrão `-03:00`), `app.iot.limite-pendentes` (50) e `app.iot.comandos.tempo-limite-ms` (8000). Fotografias: até 1.048.576 bytes e 4096 pixels por lado.
+Ajuste opcional de IoT: `app.iot.limite-pendentes` (50). O horário do equipamento é lido em UTC−3 e o envio do comando espera até 8 segundos. Fotografias: até 1.048.576 bytes e 4096 pixels por lado.
 
 ## Demonstração e contingência H2
 
@@ -47,10 +45,10 @@ A demonstração (`bootTestRun`) sobe H2 em memória com dados fictícios, escut
 
 | Objetivo | Comando na raiz do backend |
 | --- | --- |
-| Contingência: H2, MQTT desligado, abertura simulada | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado` |
+| Contingência: H2 e broker interno, sem equipamento | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt desligado` |
 | Broker e equipamentos simulados no próprio computador | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt local` |
 | Eventos reais do firmware original, somente recebimento | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt publico -Equipamento condominio-esp32-01` |
-| Broker protegido configurado no arquivo | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt externo` |
+| Broker do arquivo (sem usuário e senha) | `.\ferramentas\homologacao\iniciar-backend.ps1 -Banco h2 -Mqtt externo` |
 
 Sem o script, `.\gradlew.bat bootTestRun` equivale à contingência. Sem nenhum parâmetro, o script executa a aplicação normal (`bootRun`).
 
@@ -58,11 +56,11 @@ Sem o script, `.\gradlew.bat bootTestRun` equivale à contingência. Sem nenhum 
 
 **Wokwi:** o console da demonstração mostra o código de ativação de `condominio-esp32-wk` daquela execução; o síndico usa o código em Equipamentos → Ativar equipamento.
 
-`-Banco mysql` é a demonstração **gravando a massa fictícia** no banco do arquivo, e só aceita nomes com `homolog` ou `ensaio`. No modo `publico`, as credenciais MQTT do arquivo não são enviadas ao broker.
+`-Banco mysql` é a demonstração **gravando a massa fictícia** no banco do arquivo, e só aceita nomes com `homolog` ou `ensaio`.
 
 ## Ferramentas opcionais de ensaio
 
-`homologar-mysql.ps1` (com `-SomenteVerificar` não altera nada; sem ele grava dados de ensaio) e `verificar-broker.ps1` usam o `application.properties` e perguntam no terminal apenas o que faltar, com senhas ocultas. Para o `verificar-broker.ps1`, o usuário de um equipamento pode ficar em `lumen.homolog.mqtt-dispositivo.usuario` e `lumen.homolog.mqtt-dispositivo.senha`. Variáveis `LUMEN_*` definidas no terminal continuam valendo sobre o arquivo, mas não são necessárias. Se uma delas indicar outro broker (`LUMEN_MQTT_URL`), as credenciais MQTT do arquivo não são usadas.
+`homologar-mysql.ps1` (com `-SomenteVerificar` não altera nada; sem ele grava dados de ensaio) e `verificar-broker.ps1` usam o `application.properties` e perguntam no terminal apenas o que faltar, com senhas ocultas. Para o `verificar-broker.ps1`, o usuário de um equipamento pode ficar em `lumen.homolog.mqtt-dispositivo.usuario` e `lumen.homolog.mqtt-dispositivo.senha`. Variáveis `LUMEN_*` definidas no terminal continuam valendo sobre o arquivo, mas não são necessárias. O `verificar-broker.ps1` serve apenas para conferir um broker protegido, que o backend desta versão não utiliza.
 
 ## Compartilhamento
 

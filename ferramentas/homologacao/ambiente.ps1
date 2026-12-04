@@ -48,12 +48,9 @@ function Import-Banco {
 }
 
 function Import-Broker {
-    # Quem informou outro broker informa também as credenciais dele.
     if (Test-Path Env:LUMEN_MQTT_URL) { return }
     Import-PropriedadesLocais @{
-        LUMEN_MQTT_URL = 'app.mqtt.broker-url'; LUMEN_MQTT_USUARIO = 'app.mqtt.username'
-        LUMEN_MQTT_SENHA = 'app.mqtt.password'
-        LUMEN_MQTT_TOPICO = 'app.mqtt.topic-events'
+        LUMEN_MQTT_URL = 'app.mqtt.broker-url'; LUMEN_MQTT_TOPICO = 'app.mqtt.topic-events'
     }
 }
 

@@ -98,7 +98,7 @@ class Backend:
     def esperar(self):
         while time.time() - self.inicio < 600:
             tudo = '\n'.join(self.linhas)
-            if 'MQTT local isolado' in tudo and 'Listener MQTT inscrito' in tudo:
+            if 'MQTT local em' in tudo and 'Listener MQTT inscrito' in tudo:
                 return True
             if self.proc.poll() is not None:
                 break
