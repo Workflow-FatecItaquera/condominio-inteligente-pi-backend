@@ -10,11 +10,12 @@ import java.time.Instant
 class VisitanteMapper {
     fun toResponse(p: Visitante, historico: List<Visita>, agora: Instant, podeEditar: Boolean): VisitanteDTOResponse {
         val atual = historico.filter { it.status == ENTRADA_REGISTRADA }.maxByOrNull { it.entradaEm!! }
-            ?: historico.filter { it.statusEm(agora) == AUTORIZADA }.minByOrNull { it.inicioPrevisto }
+            ?: historico.filter { it.statusEm(agora) in StatusVisita.ANTES_DA_ENTRADA }.minByOrNull { it.inicioPrevisto }
             ?: historico.maxWithOrNull(compareBy<Visita> { it.inicioPrevisto }.thenBy { it.id })
         val situacao = when (atual?.statusEm(agora)) {
             null -> "Cadastrado"
             AUTORIZADA -> "Autorizado"
+            LIBERADA_PELA_PORTARIA -> "Liberado"
             ENTRADA_REGISTRADA -> "Entrou"
             FINALIZADA -> "Saiu"
             RECUSADA -> "Recusada"

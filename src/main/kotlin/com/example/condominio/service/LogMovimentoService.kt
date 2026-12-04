@@ -29,6 +29,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
+import org.springframework.transaction.support.TransactionTemplate
 import java.io.IOException
 import java.net.URI
 import java.time.Instant
@@ -47,6 +48,7 @@ class LogMovimentoService(
     private val mapper: LogMovimentoMapper,
     private val dispositivos: DispositivoService,
     private val validador: Validator,
+    private val transacoes: TransactionTemplate,
     @Value("\${app.mqtt.enabled:true}") private val mqttHabilitado: Boolean,
     @Value("\${app.mqtt.broker-url:tcp://broker.hivemq.com:1883}") private val brokerUrl: String,
     @Value("\${app.mqtt.topic-events:condominio/+/eventos}") private val topicoEventos: String
@@ -159,11 +161,14 @@ class LogMovimentoService(
         if (retida) return null
         val mensagem = lerMensagem(topico, corpo)
         val agora = Instant.now()
-        val dispositivo = dispositivos.registrarContato(mensagem.deviceId, mensagem.macAddress, mensagem.ipAddress, agora)
-        // O que o equipamento envia nunca escolhe o condomínio: vale a ativação feita pelo síndico.
-        val condominio = dispositivo?.takeIf { it.statusAtivacao == StatusAtivacao.ATIVADO && it.active }?.condominio
-        val recebidoEm = LocalDateTime.ofInstant(agora, LogMovimento.FUSO_DO_DISPOSITIVO)
-        val salvo = repository.save(mapper.toModel(mensagem, recebidoEm, dispositivo, condominio))
+        // Último contato e evento entram juntos: se a gravação do evento falhar, o contato não avança.
+        val salvo = transacoes.execute {
+            val dispositivo = dispositivos.registrarContato(mensagem.deviceId, mensagem.macAddress, mensagem.ipAddress, agora)
+            // O que o equipamento envia nunca escolhe o condomínio: vale a ativação feita pelo síndico.
+            val condominio = dispositivo?.takeIf { it.statusAtivacao == StatusAtivacao.ATIVADO && it.active }?.condominio
+            val recebidoEm = LocalDateTime.ofInstant(agora, LogMovimento.FUSO_DO_DISPOSITIVO)
+            repository.save(mapper.toModel(mensagem, recebidoEm, dispositivo, condominio))
+        }
         log.info("Evento {} do dispositivo {} gravado", mensagem.eventType, mensagem.deviceId)
         return salvo
     }

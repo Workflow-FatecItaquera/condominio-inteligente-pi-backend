@@ -6,5 +6,7 @@ data class CondominioPublicoDTOResponse(
     val nome: String,
     val bairro: String,
     val cidade: String,
-    val uf: String?
+    val uf: String?,
+    val fotoUrl: String? = null,
+    val fotoVersao: String? = null
 )

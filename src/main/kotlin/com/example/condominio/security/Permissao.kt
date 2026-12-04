@@ -36,7 +36,9 @@ enum class Permissao(val papeis: Set<PapelCondominio>) {
 
     CONSULTAR_VISITAS(setOf(MORADOR, PORTARIA, SINDICO)),
     AUTORIZAR_VISITAS(setOf(MORADOR, PORTARIA, SINDICO)),
-    REGISTRAR_ACESSO(setOf(PORTARIA, SINDICO)),
+    CONSULTAR_AGENDA(setOf(PORTARIA, SINDICO)),
+    /** Autorizar, recusar, registrar entrada e saída: quem opera a portaria. */
+    REGISTRAR_ACESSO(setOf(PORTARIA)),
 
     CONSULTAR_DISPOSITIVOS(setOf(PORTARIA, SINDICO)),
     CONFIGURAR_DISPOSITIVOS(setOf(SINDICO)),

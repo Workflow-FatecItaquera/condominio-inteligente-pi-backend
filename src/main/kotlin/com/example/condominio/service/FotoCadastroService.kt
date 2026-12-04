@@ -63,6 +63,12 @@ class FotoCadastroService(
         return imagens.buscar(cid, TipoDonoImagem.CONDOMINIO, cid) ?: throw naoEncontrado("Condomínio sem fotografia")
     }
 
+    /** Quem ainda não participa vê apenas a foto, e só dos condomínios que aceitam pedidos. */
+    fun obterNaBusca(cid: Long): ImagemArmazenada {
+        condominios.findByIdAndActiveTrue(cid)?.takeIf { it.habilitado() && it.visivelNaBusca } ?: throw naoEncontrado()
+        return imagens.buscar(cid, TipoDonoImagem.CONDOMINIO, cid) ?: throw naoEncontrado("Condomínio sem fotografia")
+    }
+
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun enviarDeCondominio(cid: Long, arquivo: MultipartFile) =
         gravar(condominio(cid, ADMINISTRAR_CONDOMINIO), TipoDonoImagem.CONDOMINIO, cid, arquivo)

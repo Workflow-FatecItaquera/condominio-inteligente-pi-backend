@@ -83,6 +83,24 @@ class FotoCadastroTests : ApoioDeTeste() {
     }
 
     @Test
+    fun `quem ainda nao participa ve a foto somente pela busca`() {
+        val leste = condominio("Vitrine Leste", "45000000000103")
+        val id = leste.id!!
+        val dono = membro("sindico-vitrine", leste, PapelCondominio.SINDICO)
+        assertEquals(201, enviar("/api/condominios/$id/foto", dono, png(7)))
+
+        val caminho = "/api/primeiro-acesso/condominios/$id/foto"
+        assertEquals(caminho, ler("/api/primeiro-acesso/condominios?q=Vitrine", sindicoSul).single().get("fotoUrl").asText())
+        assertEquals(200, baixar(caminho, sindicoSul).statusCode())
+        assertNotEquals(200, baixar("/api/condominios/$id/foto", sindicoSul).statusCode())
+        assertTrue(baixar(caminho, null).statusCode() in listOf(401, 403))
+        assertEquals(404, baixar("/api/primeiro-acesso/condominios/$sul/foto", sindico).statusCode())
+
+        condominios.save(condominios.findById(id).get().copy(visivelNaBusca = false))
+        assertEquals(404, baixar(caminho, sindicoSul).statusCode())
+    }
+
+    @Test
     fun `cada pessoa gerencia somente a propria foto de perfil`() {
         val primeira = png(1)
         assertEquals(201, enviar("/api/usuarios/me/foto", morador, primeira))

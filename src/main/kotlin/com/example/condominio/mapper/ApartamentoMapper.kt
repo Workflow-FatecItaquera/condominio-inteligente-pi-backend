@@ -54,5 +54,6 @@ class ApartamentoMapper {
         condominioId = apartamento.condominio.id
     )
 
-    fun toUnidadeResponse(apartamento: Apartamento) = UnidadeDTOResponse(apartamento.id, apartamento.nomeDaUnidade())
+    fun toUnidadeResponse(apartamento: Apartamento) =
+        UnidadeDTOResponse(apartamento.id, apartamento.nomeDaUnidade(), apartamento.bloco, apartamento.numero)
 }

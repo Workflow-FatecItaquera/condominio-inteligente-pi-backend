@@ -22,6 +22,7 @@ class ContaService(
     private val passwordEncoder: PasswordEncoder,
     private val autorizacao: AutorizacaoCondominioService,
     private val imagens: ImagemService,
+    private val fotografias: ImagemArmazenadaRepository,
     private val mapper: ContaMapper
 ) {
 
@@ -32,8 +33,11 @@ class ContaService(
         val id = requireNotNull(usuario.id)
         val meus = vinculos.findAllByUsuarioId(id).filter { it.status != StatusVinculo.ENCERRADO }.sortedBy { it.id }
         val papeisDe = meus.associate { v -> v.id to papeis.findAllByVinculoId(requireNotNull(v.id)).map { it.papel }.sorted() }
-        val acessiveis = meus.filter { it.status == StatusVinculo.ATIVO && it.condominio.habilitado() }
-            .map { mapper.toCondominioResponse(it, papeisDe[it.id].orEmpty()) }
+        val abertos = meus.filter { it.status == StatusVinculo.ATIVO && it.condominio.habilitado() }
+        val fotos = if (abertos.isEmpty()) emptyMap() else
+            fotografias.versoesDe(TipoDonoImagem.CONDOMINIO, abertos.map { requireNotNull(it.condominio.id) })
+                .associate { it.donoId to it.sha256 }
+        val acessiveis = abertos.map { mapper.toCondominioResponse(it, papeisDe[it.id].orEmpty(), fotos[it.condominio.id]) }
 
         val linhas = meus.flatMap { vinculo ->
             val situacao = when {

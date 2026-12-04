@@ -6,6 +6,7 @@ import com.example.condominio.dto.CondominioPublicoDTOResponse
 import com.example.condominio.dto.FormularioDTORequest
 import com.example.condominio.dto.RegistroDTOResponse
 import com.example.condominio.dto.caminhoFotoCondominio
+import com.example.condominio.dto.caminhoFotoNaBusca
 import com.example.condominio.model.Condominio
 import com.example.condominio.model.StatusVerificacao
 import org.springframework.stereotype.Component
@@ -87,7 +88,9 @@ class CondominioMapper {
         else -> "Suspenso"
     }
 
-    fun toPublicoResponse(condominio: Condominio) = CondominioPublicoDTOResponse(
-        condominio.id, condominio.nome, condominio.bairro, condominio.cidade, condominio.uf
+    fun toPublicoResponse(condominio: Condominio, fotoVersao: String? = null) = CondominioPublicoDTOResponse(
+        condominio.id, condominio.nome, condominio.bairro, condominio.cidade, condominio.uf,
+        fotoUrl = fotoVersao?.let { caminhoFotoNaBusca(condominio.id ?: 0) },
+        fotoVersao = fotoVersao
     )
 }

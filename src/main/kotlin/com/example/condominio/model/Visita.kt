@@ -62,7 +62,7 @@ data class Visita(
         set(value) { estadoGravado = value }
 
     fun statusEm(agora: Instant): StatusVisita =
-        if (estadoGravado == StatusVisita.AUTORIZADA && agora >= fimPrevisto) StatusVisita.EXPIRADA else estadoGravado
+        if (estadoGravado in StatusVisita.ANTES_DA_ENTRADA && agora >= fimPrevisto) StatusVisita.EXPIRADA else estadoGravado
 
     @PrePersist @PreUpdate
     private fun validarCondominio() {

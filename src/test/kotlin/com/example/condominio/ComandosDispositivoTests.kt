@@ -120,9 +120,25 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         assertTrue(ler("/api/condominios/${b.id}/dispositivos", porteiroB).single()["ultimoMovimento"].isNull)
     }
 
+    private fun liberar(onde: Condominio, visita: Long, porteiro: Pessoa) =
+        assertEquals(200, status("POST", "/api/condominios/${onde.id}/visitas/$visita/autorizar", porteiro))
+
+    @Test
+    fun soVisitaAutorizadaPelaPortariaAcionaEPedidoRepetidoERecusado() {
+        val agendada = visita(a, a101, sindicoA)
+        val pedido = """{"visitaId":$agendada}"""
+        assertEquals(409, status("POST", rota(a, idA), porteiroA, pedido))
+        assertTrue(publicados.isEmpty())
+        liberar(a, agendada, porteiroA)
+        assertEquals(201, status("POST", rota(a, idA), porteiroA, pedido))
+        assertEquals(409, status("POST", rota(a, idA), porteiroA, pedido))
+        assertEquals(1, publicados.size)
+    }
+
     @Test
     fun porteiroAbreEOPedidoFicaAuditado() {
         val visitaA = visita(a, a101, sindicoA)
+        liberar(a, visitaA, porteiroA)
         val resposta = chamar("POST", rota(a, idA), porteiroA, """{"visitaId":$visitaA,"condominioId":${b.id}}""")
         assertEquals(201, resposta.status, resposta.corpo)
         assertEquals(listOf("esp-cmd-a"), publicados)

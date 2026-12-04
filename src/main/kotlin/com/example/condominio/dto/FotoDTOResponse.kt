@@ -13,4 +13,6 @@ const val CAMINHO_FOTO_DO_PERFIL = "/api/usuarios/me/foto"
 
 fun caminhoFotoCondominio(condominioId: Long) = "/api/condominios/$condominioId/foto"
 
+fun caminhoFotoNaBusca(condominioId: Long) = "/api/primeiro-acesso/condominios/$condominioId/foto"
+
 fun caminhoFotoArea(condominioId: Long, areaId: Long) = "/api/condominios/$condominioId/areascomuns/$areaId/foto"

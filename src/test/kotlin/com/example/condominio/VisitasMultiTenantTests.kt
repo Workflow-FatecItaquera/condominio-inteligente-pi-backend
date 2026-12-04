@@ -150,15 +150,18 @@ class VisitasMultiTenantTests {
             Triple("DELETE", "/visitantes/$p", null), Triple("GET", "/visitas", null),
             Triple("GET", "/visitas/esperadas", null), Triple("GET", "/visitas/$id", null),
             Triple("POST", "/visitas", pedido(p, apB)), Triple("POST", "/visitas/$id/cancelar", "{}"),
-            Triple("POST", "/visitas/$id/recusar", """{"motivo":"teste"}"""),
+            Triple("POST", "/visitas/$id/recusar", """{"motivo":"teste"}"""), Triple("POST", "/visitas/$id/autorizar", null),
             Triple("POST", "/visitas/$id/entrada", null), Triple("POST", "/visitas/$id/saida", null)
         )
         for (quem in listOf(morador, portaria, sindico, semVinculo, admin)) {
             for ((metodo, rota, corpo) in rotas) http(403, metodo, baseB + rota, quem, corpo)
         }
         for (quem in listOf(portaria, sindico)) {
-            for ((metodo, rota, corpo) in rotas.filter { it.second.contains("/$id") || it.second == "/visitantes/$p" })
-                http(404, metodo, base + rota, quem, corpo)
+            for ((metodo, rota, corpo) in rotas.filter { it.second.contains("/$id") || it.second == "/visitantes/$p" }) {
+                // Registrar acesso é só do porteiro: o síndico é barrado pela permissão, antes de qualquer busca.
+                val operacional = listOf("/autorizar", "/entrada", "/saida", "/recusar").any(rota::endsWith)
+                http(if (operacional && quem == sindico) 403 else 404, metodo, base + rota, quem, corpo)
+            }
             assertFalse(http(200, "GET", "$base/visitantes", quem).any { it["id"].asLong() == p })
             assertFalse(http(200, "GET", "$base/visitas", quem).any { it["id"].asLong() == id })
             assertFalse(http(200, "GET", "$base/visitas/esperadas", quem).any { it["id"].asLong() == id })
@@ -203,7 +206,7 @@ class VisitasMultiTenantTests {
         assertEquals("CANCELADA", cancelada["status"].asString())
         assertEquals("Desistência", cancelada["motivo"].asString())
         http(403, "GET", "$base/visitas/esperadas", morador)
-        for (acao in listOf("entrada", "saida", "recusar")) {
+        for (acao in listOf("autorizar", "entrada", "saida", "recusar")) {
             http(403, "POST", "$base/visitas/$id/$acao", morador, if (acao == "recusar") """{"motivo":"teste"}""" else null)
         }
     }
@@ -215,6 +218,18 @@ class VisitasMultiTenantTests {
         val id = v["id"].asLong()
         val alvo = "$base/visitas/$id"
         http(409, "POST", "$alvo/saida", portaria)
+        http(409, "DELETE", "$base/visitantes/$p", morador)
+        // A autorização prévia do morador não basta: a entrada depende da decisão do porteiro.
+        http(409, "POST", "$alvo/entrada", portaria)
+        for (acao in listOf("autorizar", "entrada", "saida")) http(403, "POST", "$alvo/$acao", sindico)
+        val liberada = http(200, "POST", "$alvo/autorizar", portaria)
+        assertEquals("LIBERADA_PELA_PORTARIA", liberada["status"].asString())
+        assertFalse(liberada.hasNonNull("entradaEm"))
+        assertEquals("LIBERADA_PELA_PORTARIA", http(200, "GET", alvo, morador)["status"].asString())
+        assertEquals("Liberado", http(200, "GET", "$base/visitantes/$p", morador)["situacao"].asString())
+        assertTrue(http(200, "GET", "$base/visitas/esperadas", sindico).any { it["id"].asLong() == id })
+        http(409, "POST", "$alvo/autorizar", portaria)
+        http(409, "POST", "$alvo/cancelar", morador)
         http(409, "DELETE", "$base/visitantes/$p", morador)
         val pool = Executors.newFixedThreadPool(2)
         try {
@@ -240,6 +255,25 @@ class VisitasMultiTenantTests {
     }
 
     @Test
+    fun porteiroPodeRecusarDepoisDeAutorizarEAutorizacaoVenceComOPeriodo() {
+        val recusada = visita()
+        val alvo = "$base/visitas/${recusada["id"]}"
+        http(200, "POST", "$alvo/autorizar", portaria)
+        val resposta = http(200, "POST", "$alvo/recusar", portaria, """{"motivo":"Pessoa diferente"}""")
+        assertEquals("RECUSADA", resposta["status"].asString())
+        http(409, "POST", "$alvo/entrada", portaria)
+
+        val vencida = visita()
+        val outra = "$base/visitas/${vencida["id"]}"
+        http(200, "POST", "$outra/autorizar", portaria)
+        jdbc.update("update visitas set inicio_previsto=?, fim_previsto=? where id=?",
+            java.sql.Timestamp.from(Instant.now().minusSeconds(120)),
+            java.sql.Timestamp.from(Instant.now().minusSeconds(60)), vencida["id"].asLong())
+        assertEquals("EXPIRADA", http(200, "GET", outra, portaria)["status"].asString())
+        http(409, "POST", "$outra/entrada", portaria)
+    }
+
+    @Test
     fun todasAsAcoesSobreEstadosTerminaisSaoConflitos() {
         for (estado in listOf("CANCELADA", "RECUSADA", "FINALIZADA", "EXPIRADA")) {
             val v = visita()
@@ -254,6 +288,7 @@ class VisitasMultiTenantTests {
                     assertEquals("Recusada", http(200, "GET", visitante, morador)["situacao"].asString())
                 }
                 "FINALIZADA" -> {
+                    http(200, "POST", "$alvo/autorizar", portaria)
                     val entrada = http(200, "POST", "$alvo/entrada", portaria)
                     assertEquals("Pessoa visitante", entrada["nome"].asString())
                     http(200, "POST", "$alvo/saida", portaria)
@@ -264,6 +299,7 @@ class VisitasMultiTenantTests {
             }
             assertEquals(estado, http(200, "GET", alvo, sindico)["status"].asString())
             assertTrue(http(200, "GET", "$base/visitas?status=$estado", sindico).any { it["id"].asLong() == id })
+            http(409, "POST", "$alvo/autorizar", portaria)
             http(409, "POST", "$alvo/entrada", portaria)
             http(409, "POST", "$alvo/saida", portaria)
             http(409, "POST", "$alvo/cancelar", sindico)
@@ -296,6 +332,7 @@ class VisitasMultiTenantTests {
         for (v in listOf(anterior, posterior, cancelada)) assertFalse(lista.any { it["id"] == v["id"] })
         val filtro = "status=AUTORIZADA&apartamentoId=${ap.id}&visitanteId=$p&de=$meiaNoite&ate=$amanha"
         assertEquals(cruza["id"], http(200, "GET", "$base/visitas?$filtro", morador).single()["id"])
+        http(409, "POST", "$base/visitas/${cruza["id"]}/autorizar", portaria)
         http(409, "POST", "$base/visitas/${cruza["id"]}/entrada", portaria)
         http(400, "POST", "$base/visitas", morador, pedido(p, ap, periodo(amanha, meiaNoite)))
         http(400, "POST", "$base/visitas", morador, pedido(p, ap, periodo(Instant.EPOCH, Instant.EPOCH.plusSeconds(1))))

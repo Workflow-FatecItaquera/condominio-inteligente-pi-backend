@@ -4,6 +4,7 @@ import com.example.condominio.dto.CAMINHO_FOTO_DO_PERFIL
 import com.example.condominio.dto.CondominioAcessivelDTOResponse
 import com.example.condominio.dto.ContaDTOResponse
 import com.example.condominio.dto.VinculoContaDTOResponse
+import com.example.condominio.dto.caminhoFotoCondominio
 import com.example.condominio.model.Apartamento
 import com.example.condominio.model.Condominio
 import com.example.condominio.model.ImagemArmazenada
@@ -33,11 +34,18 @@ class ContaMapper {
         vinculos = vinculos
     )
 
-    fun toCondominioResponse(vinculo: VinculoCondominio, papeis: List<PapelCondominio>) = CondominioAcessivelDTOResponse(
+    fun toCondominioResponse(
+        vinculo: VinculoCondominio, papeis: List<PapelCondominio>, fotoVersao: String?
+    ) = CondominioAcessivelDTOResponse(
         id = vinculo.condominio.id,
         nome = vinculo.condominio.nome,
         papeis = papeis.map { it.name },
-        statusVerificacao = vinculo.condominio.statusVerificacao.name
+        statusVerificacao = vinculo.condominio.statusVerificacao.name,
+        bairro = vinculo.condominio.bairro,
+        cidade = vinculo.condominio.cidade,
+        uf = vinculo.condominio.uf,
+        fotoUrl = fotoVersao?.let { caminhoFotoCondominio(requireNotNull(vinculo.condominio.id)) },
+        fotoVersao = fotoVersao
     )
 
     fun toVinculoResponse(

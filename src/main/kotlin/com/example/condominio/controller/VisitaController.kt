@@ -37,7 +37,11 @@ class VisitaController(private val service: VisitaService) {
     fun recusar(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: MotivoVisitaDTORequest) =
         service.recusar(cid, id, dto.motivo)
 
-    @Operation(summary = "Registra a entrada efetiva, depois da conferência visual (portaria e síndico)")
+    @Operation(summary = "Decisão do porteiro: autoriza a entrada, sem registrá-la nem acionar o equipamento")
+    @PostMapping("/{id}/autorizar")
+    fun liberar(@PathVariable cid: Long, @PathVariable id: Long) = service.liberar(cid, id)
+
+    @Operation(summary = "Registra a entrada efetiva de uma visita autorizada pela portaria")
     @PostMapping("/{id}/entrada")
     fun entrada(@PathVariable cid: Long, @PathVariable id: Long) = service.entrada(cid, id)
 

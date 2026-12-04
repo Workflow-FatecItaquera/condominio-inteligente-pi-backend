@@ -32,6 +32,8 @@ class ComandoDispositivoService(
     private val mqtt: LogMovimentoService
 ) {
 
+    private val registro = Any()
+
     /**
      * Sem transação envolvendo o método: o pedido precisa estar gravado antes de qualquer
      * comunicação, e o resultado é gravado depois, mesmo que o envio falhe.
@@ -44,17 +46,24 @@ class ComandoDispositivoService(
         if (visitaId != null) {
             val visita = visitas.buscarNoCondominio(condominioId, visitaId)
                 ?: throw naoEncontrado("Visita não encontrada neste condomínio")
-            if (visita.status != StatusVisita.AUTORIZADA && visita.status != StatusVisita.ENTRADA_REGISTRADA) {
+            if (visita.status == StatusVisita.AUTORIZADA) {
+                throw conflito("Autorize a entrada desta visita antes de acionar o equipamento")
+            }
+            if (visita.status != StatusVisita.LIBERADA_PELA_PORTARIA && visita.status != StatusVisita.ENTRADA_REGISTRADA) {
                 throw conflito("Esta visita não permite acionar o equipamento")
             }
         }
 
-        var comando = repository.save(
-            ComandoDispositivo(
-                dispositivo = dispositivo, condominio = vinculo.condominio, solicitadoPor = vinculo,
-                transporte = mqtt.modoDeEnvio(), visitaId = visitaId
+        // Conferir e registrar juntos impede que dois cliques seguidos publiquem dois comandos.
+        var comando = synchronized(registro) {
+            exigirSemPedidoRecente(condominioId, dispositivoId, visitaId)
+            repository.save(
+                ComandoDispositivo(
+                    dispositivo = dispositivo, condominio = vinculo.condominio, solicitadoPor = vinculo,
+                    transporte = mqtt.modoDeEnvio(), visitaId = visitaId
+                )
             )
-        )
+        }
         mqtt.envioIndisponivel()?.let { return falhar(comando, it, DesfechoDoPedido.BLOQUEADO) }
         try {
             mqtt.publicarComandoAbertura(dispositivo.identificadorExterno)
@@ -68,6 +77,13 @@ class ComandoDispositivoService(
         comando.enviadoEm = Instant.now()
         comando = repository.save(comando)
         return PedidoDeAbertura(comando, DesfechoDoPedido.ENVIADO)
+    }
+
+    private fun exigirSemPedidoRecente(condominioId: Long, dispositivoId: Long, visitaId: Long?) {
+        val desde = Instant.now().minusSeconds(INTERVALO_ENTRE_PEDIDOS)
+        val repetido = repository.findByCondominioIdAndDispositivoIdAndSolicitadoEmAfter(condominioId, dispositivoId, desde)
+            .any { it.visitaId == visitaId && it.status in setOf(StatusComando.SOLICITADO, StatusComando.ENVIADO) }
+        if (repetido) throw conflito("Um pedido de abertura acabou de ser feito. Aguarde alguns segundos antes de repetir")
     }
 
     fun disponibilidade(condominioId: Long, dispositivo: Dispositivo): DisponibilidadeDeAbertura {
@@ -104,5 +120,9 @@ class ComandoDispositivoService(
         if (comando.status != StatusComando.SOLICITADO || comando.expiraEm.isAfter(Instant.now())) return comando
         comando.status = StatusComando.EXPIRADO
         return repository.save(comando)
+    }
+
+    private companion object {
+        const val INTERVALO_ENTRE_PEDIDOS = 8L
     }
 }

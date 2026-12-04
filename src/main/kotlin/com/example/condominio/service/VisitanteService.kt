@@ -106,7 +106,7 @@ class VisitanteService(
         val p = paraEdicao(cid, id)
         val agora = Instant.now()
         if (visitas.historico(cid, listOf(id), true, emptySet()).any {
-                it.statusEm(agora) in setOf(StatusVisita.AUTORIZADA, StatusVisita.ENTRADA_REGISTRADA)
+                it.statusEm(agora) in StatusVisita.ANTES_DA_ENTRADA + StatusVisita.ENTRADA_REGISTRADA
             }) throw conflito("Visitante possui visita em aberto")
         p.active = false
         // A fotografia ficaria inacessível: é apagada junto com o arquivamento.

@@ -60,6 +60,11 @@ class CadastroELoginTests : ApoioDeTeste() {
         val condominio = chamar("POST", "/api/condominios", pessoa,
             """{"nome":"Sem Documento","cnpj":"61000000000104","rua":"Rua A","numero":1,"bairro":"Centro","cidade":"Santos"}""")
         assertEquals(201, condominio.status, condominio.corpo)
+        // "Meus condomínios" mostra onde fica cada um; sem fotografia gravada, não há endereço de imagem.
+        val acesso = chamar("GET", "/api/usuarios/me", pessoa).json.get("condominios").single()
+        assertEquals("Centro", acesso.get("bairro").asText())
+        assertEquals("Santos", acesso.get("cidade").asText())
+        assertTrue(acesso.get("fotoUrl")?.isNull != false)
         val usuarioDoCadastro = chamar("GET", "/api/usuarios/${conta.id}", pessoa)
         assertEquals(200, usuarioDoCadastro.status, usuarioDoCadastro.corpo)
         assertEquals("", usuarioDoCadastro.json.get("cpf").asText())

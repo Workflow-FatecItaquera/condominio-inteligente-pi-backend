@@ -6,7 +6,9 @@ import com.example.condominio.dto.UnidadeDTOResponse
 import com.example.condominio.mapper.ApartamentoMapper
 import com.example.condominio.mapper.CondominioMapper
 import com.example.condominio.mapper.SolicitacaoIngressoMapper
+import com.example.condominio.model.TipoDonoImagem
 import com.example.condominio.service.CondominioService
+import com.example.condominio.service.FotoCadastroService
 import com.example.condominio.service.SolicitacaoIngressoService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
@@ -24,13 +26,21 @@ class IngressoController(
     private val solicitacoes: SolicitacaoIngressoService,
     private val condominioMapper: CondominioMapper,
     private val apartamentoMapper: ApartamentoMapper,
-    private val solicitacaoMapper: SolicitacaoIngressoMapper
+    private val solicitacaoMapper: SolicitacaoIngressoMapper,
+    private val fotos: FotoCadastroService
 ) {
 
     @Operation(summary = "Pesquisa condomínios que aceitam pedidos de acesso")
     @GetMapping("/api/condominios/busca", "/api/primeiro-acesso/condominios")
-    fun pesquisar(@RequestParam(name = "q", defaultValue = "") termo: String): List<CondominioPublicoDTOResponse> =
-        condominios.buscarDisponiveis(termo).map(condominioMapper::toPublicoResponse)
+    fun pesquisar(@RequestParam(name = "q", defaultValue = "") termo: String): List<CondominioPublicoDTOResponse> {
+        val achados = condominios.buscarDisponiveis(termo)
+        val versoes = fotos.versoes(TipoDonoImagem.CONDOMINIO, achados.map { it.id })
+        return achados.map { condominioMapper.toPublicoResponse(it, versoes[it.id]) }
+    }
+
+    @Operation(summary = "Baixa a foto de um condomínio que aparece na busca")
+    @GetMapping("/api/primeiro-acesso/condominios/{cid}/foto")
+    fun foto(@PathVariable("cid") cid: Long) = respostaDeImagem(fotos.obterNaBusca(cid))
 
     @Operation(summary = "Unidades que podem ser escolhidas em um pedido de morador")
     @GetMapping("/api/primeiro-acesso/condominios/{cid}/apartamentos")

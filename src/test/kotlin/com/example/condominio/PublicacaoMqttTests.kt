@@ -10,12 +10,13 @@ import jakarta.validation.Validator
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.springframework.transaction.support.TransactionTemplate
 
 class PublicacaoMqttTests {
 
     private fun servico(url: String, habilitado: Boolean = true) = LogMovimentoService(
         mock(LogMovimentoRepository::class.java), mock(LogMovimentoMapper::class.java),
-        mock(DispositivoService::class.java), mock(Validator::class.java),
+        mock(DispositivoService::class.java), mock(Validator::class.java), mock(TransactionTemplate::class.java),
         habilitado, url, "condominio/+/eventos"
     )
 

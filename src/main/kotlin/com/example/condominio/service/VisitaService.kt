@@ -93,13 +93,13 @@ class VisitaService(
     fun esperadas(condominioId: Long, data: LocalDate): List<Visita> = agenda(condominioId, data)
 
     private fun agenda(cid: Long, data: LocalDate?): List<Visita> {
-        val ctx = acesso.exigir(cid, REGISTRAR_ACESSO)
+        val ctx = acesso.exigir(cid, CONSULTAR_AGENDA)
         val zona = ZoneId.of(ctx.vinculoObrigatorio().condominio.fusoHorario)
         val dia = data ?: LocalDate.now(zona)
         val agora = Instant.now()
         return visitas.listar(cid, true, emptySet(), null, null,
             dia.atStartOfDay(zona).toInstant(), dia.plusDays(1).atStartOfDay(zona).toInstant())
-            .filter { it.statusEm(agora) in setOf(AUTORIZADA, ENTRADA_REGISTRADA, FINALIZADA) }
+            .filter { it.statusEm(agora) in setOf(AUTORIZADA, LIBERADA_PELA_PORTARIA, ENTRADA_REGISTRADA, FINALIZADA) }
     }
 
     fun consultarEsperadas(cid: Long, data: LocalDate?): List<VisitaEsperadaDTOResponse> {
@@ -113,8 +113,20 @@ class VisitaService(
         }
     }
 
-    private fun exigirEstado(v: Visita, esperado: StatusVisita, agora: Instant = Instant.now()) {
-        if (v.statusEm(agora) != esperado) throw conflito("Estado da visita incompatível com esta operação")
+    private fun exigirEstado(v: Visita, vararg esperados: StatusVisita, agora: Instant = Instant.now()) {
+        if (v.statusEm(agora) !in esperados) throw conflito("Estado da visita incompatível com esta operação")
+    }
+
+    /** Decisão do porteiro depois de conferir a fotografia. Não registra entrada nem aciona equipamento. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    fun liberar(cid: Long, id: Long): VisitaDTOResponse {
+        acesso.exigir(cid, REGISTRAR_ACESSO)
+        val v = visitas.bloquear(cid, id) ?: throw naoEncontrado()
+        val agora = Instant.now()
+        exigirEstado(v, AUTORIZADA, agora = agora)
+        if (agora < v.inicioPrevisto) throw conflito("A visita ainda não começou: aguarde o horário marcado")
+        v.status = LIBERADA_PELA_PORTARIA
+        return montarResposta(cid, v)
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -134,7 +146,7 @@ class VisitaService(
     fun recusar(cid: Long, id: Long, motivo: String?): VisitaDTOResponse {
         acesso.exigir(cid, REGISTRAR_ACESSO)
         val v = visitas.bloquear(cid, id) ?: throw naoEncontrado()
-        exigirEstado(v, AUTORIZADA)
+        exigirEstado(v, AUTORIZADA, LIBERADA_PELA_PORTARIA)
         if (motivo.isNullOrBlank()) throw requisicaoInvalida("Informe o motivo da recusa")
         v.motivo = motivo.trim()
         v.status = RECUSADA
@@ -147,8 +159,8 @@ class VisitaService(
         val ctx = acesso.exigir(cid, REGISTRAR_ACESSO)
         val v = visitas.bloquear(cid, id) ?: throw naoEncontrado()
         val agora = Instant.now()
-        exigirEstado(v, AUTORIZADA, agora)
-        if (agora < v.inicioPrevisto) throw conflito("Fora do período autorizado")
+        if (v.statusEm(agora) == AUTORIZADA) throw conflito("Autorize a entrada antes de registrá-la")
+        exigirEstado(v, LIBERADA_PELA_PORTARIA, agora = agora)
         v.entradaRegistradaPor = ctx.vinculoObrigatorio()
         v.entradaEm = agora
         v.status = ENTRADA_REGISTRADA
