@@ -1,10 +1,12 @@
 package com.example.condominio.model
 
 import jakarta.persistence.*
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import org.hibernate.annotations.ColumnDefault
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
-import java.time.Instant
 
 @Entity
 @Table(name = "condominios")
@@ -81,4 +83,9 @@ data class Condominio(
     /** Condomínios rejeitados, suspensos ou arquivados não dão acesso aos membros. */
     fun habilitado(): Boolean =
         active && (statusVerificacao == StatusVerificacao.PENDENTE || statusVerificacao == StatusVerificacao.VERIFICADO)
+
+    /** Data e hora no fuso do condomínio, como o portal as exibe. */
+    fun horarioLocal(instante: Instant): String =
+        instante.atZone(runCatching { ZoneId.of(fusoHorario) }.getOrDefault(ZoneId.of("America/Sao_Paulo")))
+            .toLocalDateTime().truncatedTo(ChronoUnit.SECONDS).toString()
 }

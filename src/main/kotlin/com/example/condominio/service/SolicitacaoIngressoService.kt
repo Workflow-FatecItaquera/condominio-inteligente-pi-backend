@@ -38,6 +38,24 @@ class SolicitacaoIngressoService(
         return (solicitacoes.findAllByUsuarioId(eu) + administradas).distinctBy { it.id }.sortedByDescending { it.id }
     }
 
+    /** Um pedido aprovado passa a "Encerrado" quando o acesso que ele gerou deixa de existir. */
+    fun situacao(solicitacao: SolicitacaoIngresso): String = when (solicitacao.status) {
+        StatusSolicitacao.PENDENTE -> "Aguardando"
+        StatusSolicitacao.RECUSADA -> "Recusado"
+        StatusSolicitacao.CANCELADA -> "Encerrado"
+        StatusSolicitacao.APROVADA -> if (acessoVigente(solicitacao)) "Aprovado" else "Encerrado"
+    }
+
+    private fun acessoVigente(solicitacao: SolicitacaoIngresso): Boolean {
+        val vinculo = vinculos.findByUsuarioIdAndCondominioId(
+            requireNotNull(solicitacao.usuario.id), requireNotNull(solicitacao.condominio.id)
+        )?.takeIf { it.status != StatusVinculo.ENCERRADO } ?: return false
+        val vinculoId = requireNotNull(vinculo.id)
+        val unidadeId = solicitacao.apartamento?.id
+            ?: return papeis.findByVinculoIdAndPapel(vinculoId, solicitacao.papel) != null
+        return ocupacoes.findByVinculoIdAndApartamentoIdAndFimEmIsNull(vinculoId, unidadeId) != null
+    }
+
     fun buscarVisivel(id: Long): SolicitacaoIngresso? {
         val solicitacao = solicitacoes.findById(id).orElse(null) ?: return null
         val minha = solicitacao.usuario.id == autorizacao.usuarioAtual().id

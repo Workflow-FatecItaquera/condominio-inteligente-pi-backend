@@ -41,7 +41,7 @@ class ContaService(
             }
             fun linha(unidade: Apartamento?) = linhaDeVinculo(
                 vinculo.id, vinculo.condominio, unidade,
-                unidade?.let(::nomeDaUnidade) ?: descricaoSemUnidade(funcoes), funcoes.map { it.name }, situacao
+                unidade?.nomeDaUnidade() ?: descricaoSemUnidade(funcoes), funcoes.map { it.name }, situacao
             )
             val ocupadas = ocupacoes.findAllByVinculoIdAndFimEmIsNull(requireNotNull(vinculo.id))
             if (ocupadas.isEmpty()) listOf(linha(null)) else ocupadas.map { linha(it.apartamento) }
@@ -52,7 +52,7 @@ class ContaService(
             .distinctBy { Triple(it.condominio.id, it.papel, it.alvo) }
             .map {
                 linhaDeVinculo(
-                    null, it.condominio, it.apartamento, it.apartamento?.let(::nomeDaUnidade) ?: "Portaria",
+                    null, it.condominio, it.apartamento, it.apartamento?.nomeDaUnidade() ?: "Portaria",
                     listOf(it.papel.name), if (it.status == StatusSolicitacao.PENDENTE) "Aguardando" else "Recusado"
                 )
             }
@@ -117,5 +117,3 @@ class ContaService(
         usuarios.save(usuario.copy(senha = codificada, atualizadoEm = Instant.now()))
     }
 }
-
-fun nomeDaUnidade(unidade: Apartamento) = "Bloco ${unidade.bloco} · ${unidade.numero}"

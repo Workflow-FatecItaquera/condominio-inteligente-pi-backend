@@ -7,7 +7,6 @@ import com.example.condominio.security.naoEncontrado
 import com.example.condominio.service.AutorizacaoCondominioService
 import com.example.condominio.service.CondominioService
 import com.example.condominio.service.SolicitacaoIngressoService
-import com.example.condominio.service.nomeDaUnidade
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -41,7 +40,7 @@ class IngressoController(
             ?: throw naoEncontrado("Condomínio não encontrado")
         return apartamentos.findAllByCondominioIdInAndActiveTrue(listOf(cid))
             .sortedWith(compareBy({ it.bloco }, { it.numero }))
-            .map { mapOf("id" to it.id, "nome" to nomeDaUnidade(it)) }
+            .map { mapOf("id" to it.id, "nome" to it.nomeDaUnidade()) }
     }
 
     @Operation(summary = "Pendências que a sessão pode decidir")
@@ -50,7 +49,7 @@ class IngressoController(
         val pedidos = solicitacoes.pendentesParaDecidir()
             .filter { condominioId == null || it.condominio.id == condominioId }
             .map {
-                val alvo = it.apartamento?.let(::nomeDaUnidade) ?: "Portaria"
+                val alvo = it.apartamento?.nomeDaUnidade() ?: "Portaria"
                 mapOf("id" to it.id, "recurso" to "vinculos", "tituloExibicao" to "${it.usuario.nome} · $alvo · ${it.condominio.nome}")
             }
         val verificacoes = if (autorizacao.ehAdminPlataforma() && condominioId == null) {

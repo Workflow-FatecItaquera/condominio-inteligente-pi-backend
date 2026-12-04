@@ -6,9 +6,15 @@ import com.example.condominio.repository.ApartamentoRepository
 import com.example.condominio.repository.EncomendaRepository
 import com.example.condominio.security.Permissao.CONSULTAR_ENCOMENDAS
 import com.example.condominio.security.Permissao.REGISTRAR_ENCOMENDAS
+import com.example.condominio.security.conflito
 import com.example.condominio.security.naoEncontrado
 import com.example.condominio.security.requisicaoInvalida
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import org.springframework.stereotype.Service
+
+const val ENCOMENDA_NA_PORTARIA = "Na portaria"
+const val ENCOMENDA_RETIRADA = "Retirada"
 
 @Service
 class EncomendaService(
@@ -58,5 +64,14 @@ class EncomendaService(
     fun buscaPorCodigo(codigo: String): List<Encomenda> {
         val escopo = escopo()
         return repository.buscarPorCodigo(codigo.trim()).filter { escopo.inclui(it.apartamento) }
+    }
+
+    fun registrarRetirada(id: Long) {
+        val atual = lerPorId(id) ?: throw naoEncontrado()
+        autorizacao.exigir(atual.apartamento.condominio.id, REGISTRAR_ENCOMENDAS)
+        if (atual.status == ENCOMENDA_RETIRADA) throw conflito("A retirada já foi registrada")
+        repository.save(
+            atual.copy(status = ENCOMENDA_RETIRADA, retiradaEm = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS))
+        )
     }
 }

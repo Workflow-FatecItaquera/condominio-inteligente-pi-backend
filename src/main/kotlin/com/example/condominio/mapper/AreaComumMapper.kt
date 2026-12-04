@@ -2,6 +2,8 @@ package com.example.condominio.mapper
 
 import com.example.condominio.dto.AreaComumDTORequest
 import com.example.condominio.dto.AreaComumDTOResponse
+import com.example.condominio.dto.FormularioDTORequest
+import com.example.condominio.dto.RegistroDTOResponse
 import com.example.condominio.dto.caminhoFotoArea
 import com.example.condominio.model.AreaComum
 import com.example.condominio.model.Condominio
@@ -37,4 +39,23 @@ class AreaComumMapper {
             fotoVersao = fotoVersao
         )
     }
+
+    fun toDTORequest(dados: FormularioDTORequest, atual: AreaComum?) = AreaComumDTORequest(
+        condominioId = dados.numeroObrigatorio("condominioId"), nome = dados.obrigatorio("nome"),
+        tipo = dados.obrigatorio("tipo"), capacidade = dados.inteiro("capacidade"), foto = atual?.foto
+    )
+
+    fun toRegistro(areaComum: AreaComum, gerencia: Boolean) = RegistroDTOResponse(
+        id = areaComum.id ?: 0,
+        titulo = areaComum.nome,
+        status = "Ativa",
+        campos = linkedMapOf(
+            "condominioId" to areaComum.condominio.id, "nome" to areaComum.nome, "tipo" to areaComum.tipo,
+            "capacidade" to areaComum.capacidade
+        ),
+        referencias = mapOf("condominioId" to areaComum.condominio.nome),
+        podeEditar = gerencia,
+        podeExcluir = gerencia,
+        condominioId = areaComum.condominio.id
+    )
 }

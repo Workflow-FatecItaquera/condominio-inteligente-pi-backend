@@ -34,4 +34,6 @@ data class Apartamento(
     val dataCriacao: Instant? = Instant.now(),
 
     val atualizadoEm: Instant? = null
-)
+) {
+    fun nomeDaUnidade() = "Bloco $bloco · $numero"
+}

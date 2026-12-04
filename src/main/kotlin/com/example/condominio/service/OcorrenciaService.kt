@@ -10,10 +10,14 @@ import com.example.condominio.repository.OcorrenciaRepository
 import com.example.condominio.security.Permissao.GERENCIAR_OCORRENCIAS
 import com.example.condominio.security.Permissao.REGISTRAR_OCORRENCIAS
 import com.example.condominio.security.acessoNegado
+import com.example.condominio.security.conflito
+import com.example.condominio.security.naoEncontrado
 import com.example.condominio.security.requisicaoInvalida
 import org.springframework.stereotype.Service
 
-private const val STATUS_ABERTA = "Aberta"
+const val STATUS_ABERTA = "Aberta"
+const val STATUS_EM_ANDAMENTO = "Em andamento"
+const val STATUS_RESOLVIDA = "Resolvida"
 
 /** [alterar]: editar, mudar a visibilidade e apagar. [gerenciar]: administração (status e resposta). */
 class AcessoOcorrencia(val alterar: Boolean, val gerenciar: Boolean)
@@ -121,4 +125,19 @@ class OcorrenciaService(
 
     fun buscaPorCategoria(categoria: String): List<Ocorrencia> =
         lerTodos().filter { it.categoria.contains(categoria.trim(), ignoreCase = true) }
+
+    fun atender(id: Long, resposta: String?) = responder(id, STATUS_EM_ANDAMENTO, resposta)
+
+    fun resolver(id: Long, resposta: String?) = responder(id, STATUS_RESOLVIDA, resposta)
+
+    private fun responder(id: Long, status: String, resposta: String?) {
+        val atual = lerPorId(id) ?: throw naoEncontrado()
+        autorizacao.exigir(atual.condominio.id, GERENCIAR_OCORRENCIAS)
+        if (atual.status == STATUS_RESOLVIDA) throw conflito("A ocorrência já foi resolvida")
+        if (resposta != null && resposta.length > 255) throw requisicaoInvalida("A resposta aceita até 255 caracteres")
+        if (status == STATUS_RESOLVIDA && resposta == null && atual.resposta == null) {
+            throw requisicaoInvalida("Informe a resposta da administração")
+        }
+        atualizar(id, atual.copy(status = status, resposta = resposta ?: atual.resposta))
+    }
 }
