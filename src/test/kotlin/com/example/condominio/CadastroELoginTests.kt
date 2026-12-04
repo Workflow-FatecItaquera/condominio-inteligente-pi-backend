@@ -68,9 +68,18 @@ class CadastroELoginTests : ApoioDeTeste() {
         val usuarioDoCadastro = chamar("GET", "/api/usuarios/${conta.id}", pessoa)
         assertEquals(200, usuarioDoCadastro.status, usuarioDoCadastro.corpo)
         assertEquals("", usuarioDoCadastro.json.get("cpf").asText())
-        // O cadastro acadêmico de Usuário continua exigindo o CPF ao alterar.
-        val semDocumento = chamar("PUT", "/api/usuarios/${conta.id}", pessoa, """{"nome":"Sem Documento"}""")
-        assertEquals(400, semDocumento.status, semDocumento.corpo)
+        // O CPF continua opcional ao alterar a conta; quando informado, precisa ter 11 dígitos.
+        val semDocumento = chamar("PUT", "/api/usuarios/${conta.id}", pessoa, """{"nome":"Sem Documento","cpf":""}""")
+        assertEquals(200, semDocumento.status, semDocumento.corpo)
+        assertEquals(null, usuarios.findByEmail(conta.email)!!.cpf)
+        assertEquals(400, chamar("PUT", "/api/usuarios/${conta.id}", pessoa, """{"nome":"Sem Documento","cpf":"123"}""").status)
+        // O síndico também cadastra pessoas sem CPF, e mais de uma.
+        val pessoas = "/api/condominios/${chamar("GET", "/api/usuarios/me", pessoa).json.get("condominios").single().get("id").asLong()}/usuarios"
+        for (numero in 1..2) {
+            val nova = chamar("POST", pessoas, pessoa,
+                """{"nome":"Porteiro Sem Documento","cpf":"","email":"porteiro.sem.cpf$numero@example.test","senha":"$senha","papel":"PORTARIA"}""")
+            assertEquals(201, nova.status, nova.corpo)
+        }
         val completo = chamar("PUT", "/api/usuarios/${conta.id}", pessoa, """{"nome":"Com Documento","cpf":"61000000009"}""")
         assertEquals(200, completo.status, completo.corpo)
         assertEquals("61000000009", usuarios.findByEmail("sem.cpf@example.test")!!.cpf)

@@ -11,9 +11,9 @@ data class UsuarioDTORequest(
     @Schema(example = "Maria Souza")
     val nome: String = "",
 
-    @Pattern(regexp = "\\d{11}", message = "O CPF deve ter 11 dígitos, apenas números")
-    @Schema(example = "12345678901")
-    val cpf: String = "",
+    @Pattern(regexp = "(\\d{11})?", message = "O CPF deve ter 11 dígitos, apenas números")
+    @Schema(example = "12345678901", description = "Opcional")
+    val cpf: String? = null,
 
     @Size(min = 8, max = 20)
     @Schema(example = "11988887777")

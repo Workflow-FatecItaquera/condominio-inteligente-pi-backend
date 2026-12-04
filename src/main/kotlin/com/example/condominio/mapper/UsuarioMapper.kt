@@ -13,7 +13,7 @@ class UsuarioMapper {
         return Usuario(
             id = null,
             nome = usuarioDto.nome,
-            cpf = usuarioDto.cpf,
+            cpf = usuarioDto.cpf?.ifBlank { null },
             telefone = usuarioDto.telefone,
             foto = usuarioDto.foto
         )

@@ -105,10 +105,11 @@ class MembroService(
         if (papel == PapelCondominio.PORTARIA && dados.apartamentoId != null) {
             throw requisicaoInvalida("Porteiros não são associados a unidades")
         }
-        usuarios.motivoDeDuplicidade(dados.email, dados.cpf)?.let { throw conflito(it) }
+        val cpf = dados.cpf?.ifBlank { null }
+        usuarios.motivoDeDuplicidade(dados.email, cpf)?.let { throw conflito(it) }
         usuarios.cadastrar(
             Usuario(
-                nome = dados.nome, cpf = dados.cpf, email = dados.email, senha = dados.senha,
+                nome = dados.nome, cpf = cpf, email = dados.email, senha = dados.senha,
                 telefone = dados.telefone?.ifBlank { null }
             )
         )

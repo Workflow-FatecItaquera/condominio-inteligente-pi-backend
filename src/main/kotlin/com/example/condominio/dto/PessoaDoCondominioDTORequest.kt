@@ -14,8 +14,8 @@ data class PessoaDoCondominioDTORequest(
     @field:Size(min = 3, max = 100, message = "O nome precisa ter entre 3 e 100 caracteres.")
     val nome: String = "",
 
-    @field:Pattern(regexp = "\\d{11}", message = "O CPF precisa ter 11 dígitos.")
-    val cpf: String = "",
+    @field:Pattern(regexp = "(\\d{11})?", message = "O CPF precisa ter 11 dígitos.")
+    val cpf: String? = null,
 
     @field:NotBlank(message = "Informe o e-mail.")
     @field:Email(message = "Informe um e-mail válido.")

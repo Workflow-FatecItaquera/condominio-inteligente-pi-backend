@@ -92,9 +92,10 @@ class UsuarioController(
     )
     @PostMapping
     fun cadastrar(@Valid @RequestBody dados: UsuarioCadastroDTO): ResponseEntity<String> {
-        service.motivoDeDuplicidade(dados.email, dados.cpf)?.let { throw conflito(it) }
+        val cpf = dados.cpf?.ifBlank { null }
+        service.motivoDeDuplicidade(dados.email, cpf)?.let { throw conflito(it) }
         val usuario = Usuario(
-            nome = dados.nome, cpf = dados.cpf, email = dados.email, senha = dados.senha,
+            nome = dados.nome, cpf = cpf, email = dados.email, senha = dados.senha,
             telefone = dados.telefone, papeis = Papeis.MORADOR, active = true
         )
         return if (service.cadastrar(usuario)) ResponseEntity.status(201).body("Usuário cadastrado com sucesso")
