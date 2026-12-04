@@ -42,6 +42,36 @@ class CadastroELoginTests : ApoioDeTeste() {
     }
 
     @Test
+    fun contaPublicaNaoExigeCpf() {
+        fun semCpf(email: String, extra: String = "") =
+            chamar("POST", "/auth/register", corpo = """{"nome":"Sem Documento","email":"$email","senha":"$senha"$extra}""")
+        assertEquals(201, semCpf("sem.cpf@example.test").status)
+        // Mais de uma conta sem CPF, inclusive quando o formulário manda o campo em branco.
+        assertEquals(201, semCpf("sem.cpf.dois@example.test", ""","cpf":""""").status)
+        assertEquals(null, usuarios.findByEmail("sem.cpf.dois@example.test")!!.cpf)
+
+        val login = entrar("sem.cpf@example.test")
+        assertEquals(200, login.status)
+        val conta = usuarios.findByEmail("sem.cpf@example.test")!!
+        val pessoa = Pessoa(conta.id!!, conta.email, login.corpo)
+        val propria = chamar("GET", "/api/usuarios/me", pessoa)
+        assertEquals(200, propria.status, propria.corpo)
+        // Quem cadastra o condomínio sem ter CPF também vira síndico e enxerga a própria conta.
+        val condominio = chamar("POST", "/api/condominios", pessoa,
+            """{"nome":"Sem Documento","cnpj":"61000000000104","rua":"Rua A","numero":1,"bairro":"Centro","cidade":"Santos"}""")
+        assertEquals(201, condominio.status, condominio.corpo)
+        val usuarioDoCadastro = chamar("GET", "/api/usuarios/${conta.id}", pessoa)
+        assertEquals(200, usuarioDoCadastro.status, usuarioDoCadastro.corpo)
+        assertEquals("", usuarioDoCadastro.json.get("cpf").asText())
+        // O cadastro acadêmico de Usuário continua exigindo o CPF ao alterar.
+        val semDocumento = chamar("PUT", "/api/usuarios/${conta.id}", pessoa, """{"nome":"Sem Documento"}""")
+        assertEquals(400, semDocumento.status, semDocumento.corpo)
+        val completo = chamar("PUT", "/api/usuarios/${conta.id}", pessoa, """{"nome":"Com Documento","cpf":"61000000009"}""")
+        assertEquals(200, completo.status, completo.corpo)
+        assertEquals("61000000009", usuarios.findByEmail("sem.cpf@example.test")!!.cpf)
+    }
+
+    @Test
     fun contaGravadaComMaiusculasContinuaEntrando() {
         usuarios.save(
             Usuario(nome = "Conta Antiga", cpf = "61000000003", email = "Conta.Antiga@example.test",

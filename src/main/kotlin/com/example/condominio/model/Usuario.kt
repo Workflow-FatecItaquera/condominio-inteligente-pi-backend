@@ -17,8 +17,9 @@ data class Usuario(
     @Column(nullable = false, length = 100)
     val nome: String = "",
 
-    @Column(nullable = false, unique = true, length = 11)
-    val cpf: String = "",
+    /** Vazio nas contas criadas pelo cadastro público, que pede só nome, e-mail e senha. */
+    @Column(unique = true, length = 11)
+    val cpf: String? = null,
 
     @Column(nullable = false, unique = true, length = 200)
     val email: String = "",

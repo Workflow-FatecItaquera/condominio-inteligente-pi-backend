@@ -61,14 +61,14 @@ class UsuarioService(
         // CPF e e-mail só vão para a própria pessoa e para o síndico do condomínio dela.
         val completos = membros(autorizacao.escopo(GERENCIAR_MEMBROS).condominios) + eu
         // A cópia sem esses dados serve apenas para a resposta e nunca é salva.
-        return usuarios.filter { it.id in visiveis }.map { if (it.id in completos) it else it.copy(cpf = "", email = "") }
+        return usuarios.filter { it.id in visiveis }.map { if (it.id in completos) it else it.copy(cpf = null, email = "") }
     }
 
     fun lerPorNome(nome: String): List<Usuario> = filtrar(repository.findByName(nome))
 
-    fun motivoDeDuplicidade(email: String, cpf: String): String? = when {
+    fun motivoDeDuplicidade(email: String, cpf: String?): String? = when {
         porEmail(email) != null -> "O e-mail informado já está cadastrado."
-        repository.findByCpf(cpf) != null -> "O CPF informado já está cadastrado."
+        cpf != null && repository.findByCpf(cpf) != null -> "O CPF informado já está cadastrado."
         else -> null
     }
 
@@ -93,7 +93,7 @@ class UsuarioService(
     fun atualizar(id: Long, dados: Usuario): Boolean {
         exigirPropriaConta(id)
         val existente = repository.findById(id).orElse(null) ?: return false
-        if (dados.cpf != existente.cpf && repository.findByCpf(dados.cpf) != null) {
+        if (dados.cpf != existente.cpf && dados.cpf?.let(repository::findByCpf) != null) {
             throw conflito("O CPF informado já está cadastrado.")
         }
         repository.save(

@@ -23,7 +23,7 @@ class UsuarioMapper {
         return UsuarioDTOResponse(
             id = usuario.id ?: 0,
             nome = usuario.nome,
-            cpf = usuario.cpf,
+            cpf = usuario.cpf.orEmpty(),
             email = usuario.email,
             telefone = usuario.telefone,
             foto = usuario.foto,

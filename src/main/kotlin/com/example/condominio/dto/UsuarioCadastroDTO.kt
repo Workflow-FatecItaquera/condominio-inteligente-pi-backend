@@ -12,9 +12,9 @@ data class UsuarioCadastroDTO(
     @Schema(example = "Maria Souza")
     val nome: String = "",
 
-    @Pattern(regexp = "\\d{11}", message = "O CPF precisa ter 11 dígitos.")
-    @Schema(example = "12345678901")
-    val cpf: String = "",
+    @Pattern(regexp = "(\\d{11})?", message = "O CPF precisa ter 11 dígitos.")
+    @Schema(example = "12345678901", description = "Opcional")
+    val cpf: String? = null,
 
     @NotBlank(message = "Informe o e-mail.")
     @Email(message = "Informe um e-mail válido.")

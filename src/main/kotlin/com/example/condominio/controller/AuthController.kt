@@ -114,14 +114,15 @@ class AuthController(
     @ApiResponses(
         ApiResponse(responseCode = "201", description = "Usuário cadastrado com sucesso"),
         ApiResponse(responseCode = "400", description = "Dados inválidos (campos obrigatórios ou formato)"),
-        ApiResponse(responseCode = "409", description = "E-mail ou CPF já cadastrado")
+        ApiResponse(responseCode = "409", description = "E-mail (ou CPF, quando informado) já cadastrado")
     )
     @PostMapping("/register", "/signup")
     fun register(@Valid @RequestBody usuarioCadastroDTO: UsuarioCadastroDTO): ResponseEntity<String> {
-        service.motivoDeDuplicidade(usuarioCadastroDTO.email, usuarioCadastroDTO.cpf)?.let { throw conflito(it) }
+        val cpf = usuarioCadastroDTO.cpf?.ifBlank { null }
+        service.motivoDeDuplicidade(usuarioCadastroDTO.email, cpf)?.let { throw conflito(it) }
         val usuario = Usuario(
             nome = usuarioCadastroDTO.nome,
-            cpf = usuarioCadastroDTO.cpf,
+            cpf = cpf,
             email = usuarioCadastroDTO.email,
             senha = usuarioCadastroDTO.senha,
             telefone = usuarioCadastroDTO.telefone,

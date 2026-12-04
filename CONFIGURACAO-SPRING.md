@@ -19,6 +19,12 @@ Nenhum perfil, script ou variável de ambiente é necessário. A precedência pa
 
 Use o host exato do painel, porta 3306 e o nome do banco MariaDB já homologado. Mantenha `sslMode=VERIFY_IDENTITY`, o driver `com.mysql.cj.jdbc.Driver`, o pool de até cinco conexões, o dialeto `com.example.condominio.config.MariaDbComConectorMySql` e `spring.jpa.hibernate.ddl-auto=validate`: a aplicação confere o esquema existente e não o altera. Usuário e senha ficam nos campos próprios, fora da URL. Ao iniciar contra o MariaDB, o aviso `HHH100045` (coluna `RESERVED`) é conhecido e não impede a validação.
 
+O cadastro público pede só nome, e-mail e senha, então `usuarios.cpf` precisa aceitar vazio. Um banco criado antes dessa mudança é ajustado uma única vez, sem alterar linhas; o banco do projeto na Alwaysdata já foi ajustado em 04/12/2026:
+
+```sql
+ALTER TABLE usuarios MODIFY cpf varchar(11) NULL;
+```
+
 `app.jwt.secret` precisa de uma chave aleatória privativa (por exemplo, 32 bytes em Base64 gerados por um gerenciador de senhas). `app.jwt.expiration` está em milissegundos (86.400.000 = 24 h). Trocar a chave invalida os logins abertos. Não há conta de administrador: quem cadastra um condomínio passa a ser o síndico dele, e as chaves `app.admin.*` de arquivos antigos são ignoradas.
 
 O CORS está em `SecurityConfiguration.origensDoFrontend()` (localhost e 127.0.0.1 em qualquer porta) e não tem chave no arquivo.
