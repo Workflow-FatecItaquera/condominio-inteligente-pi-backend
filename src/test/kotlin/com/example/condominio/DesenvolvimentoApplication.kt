@@ -165,16 +165,16 @@ class DadosDeDesenvolvimento {
 
         // O equipamento do grupo já vem ativado no Aurora; o do Wokwi fica no estoque para o síndico ativar.
         val lumenAccess = produtos.lumenAccess()
-        val fisico = dispositivos.save(Dispositivo(DEVICE_FISICO, statusAtivacao = StatusAtivacao.ATIVADO).apply {
+        val fisico = dispositivos.save(Dispositivo(identificadorExterno = DEVICE_FISICO, statusAtivacao = StatusAtivacao.ATIVADO).apply {
             numeroSerie = "DEMO-0001"
             produto = lumenAccess
             condominio = aurora
             localizacao = "Entrada principal"
             ativadoEm = Instant.now()
         })
-        ativacoes.save(AtivacaoDispositivo(fisico, aurora, sindicoDoAurora))
+        ativacoes.save(AtivacaoDispositivo(dispositivo = fisico, condominio = aurora, ativadoPor = sindicoDoAurora))
         val codigoWokwi = UUID.randomUUID().toString().take(13)
-        dispositivos.save(Dispositivo(DEVICE_WOKWI, statusAtivacao = StatusAtivacao.DISPONIVEL).apply {
+        dispositivos.save(Dispositivo(identificadorExterno = DEVICE_WOKWI, statusAtivacao = StatusAtivacao.DISPONIVEL).apply {
             numeroSerie = "DEMO-0002"
             produto = lumenAccess
             codigoAtivacaoHash = codificador.encode(codigoWokwi)

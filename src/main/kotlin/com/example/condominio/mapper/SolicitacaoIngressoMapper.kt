@@ -1,5 +1,6 @@
 package com.example.condominio.mapper
 
+import com.example.condominio.dto.AprovacaoDTOResponse
 import com.example.condominio.dto.RegistroDTOResponse
 import com.example.condominio.model.SolicitacaoIngresso
 import org.springframework.stereotype.Component
@@ -31,6 +32,13 @@ class SolicitacaoIngressoMapper {
             podeExcluir = minha && situacao == "Aguardando",
             // Os próprios pedidos aparecem mesmo com outro condomínio selecionado.
             condominioId = if (minha) null else condominio.id
+        )
+    }
+
+    fun toAprovacaoResponse(solicitacao: SolicitacaoIngresso): AprovacaoDTOResponse {
+        val unidade = solicitacao.apartamento?.nomeDaUnidade() ?: "Portaria"
+        return AprovacaoDTOResponse(
+            solicitacao.id, "vinculos", "${solicitacao.usuario.nome} · $unidade · ${solicitacao.condominio.nome}"
         )
     }
 }

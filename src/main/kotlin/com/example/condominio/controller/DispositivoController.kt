@@ -1,7 +1,7 @@
 package com.example.condominio.controller
 
-import com.example.condominio.dto.AtivacaoRequest
-import com.example.condominio.dto.DispositivoConfiguracaoRequest
+import com.example.condominio.dto.AtivacaoDTORequest
+import com.example.condominio.dto.DispositivoConfiguracaoDTORequest
 import com.example.condominio.dto.SituacaoDispositivoDTOResponse
 import com.example.condominio.mapper.DispositivoMapper
 import com.example.condominio.model.Dispositivo
@@ -45,13 +45,13 @@ class DispositivoController(
 
     @Operation(summary = "Ativa no condomínio um equipamento autorizado, com o código de ativação (síndico)")
     @PostMapping("/ativar")
-    fun ativar(@PathVariable cid: Long, @Valid @RequestBody dados: AtivacaoRequest) =
+    fun ativar(@PathVariable cid: Long, @Valid @RequestBody dados: AtivacaoDTORequest) =
         resposta(cid, service.ativar(cid, dados))
 
     @Operation(summary = "Altera nome de exibição, localização e área comum (síndico)")
     @PutMapping("/{id}")
     fun configurar(
-        @PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dados: DispositivoConfiguracaoRequest
+        @PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dados: DispositivoConfiguracaoDTORequest
     ) = resposta(cid, service.configurar(cid, id, dados))
 
     @Operation(summary = "Desativa o equipamento (síndico)")

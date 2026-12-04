@@ -1,6 +1,7 @@
 package com.example.condominio.service
 
-import com.example.condominio.dto.CAMINHO_FOTO_DO_PERFIL
+import com.example.condominio.dto.ContaDTOResponse
+import com.example.condominio.mapper.ContaMapper
 import com.example.condominio.model.*
 import com.example.condominio.repository.*
 import com.example.condominio.security.requisicaoInvalida
@@ -20,75 +21,41 @@ class ContaService(
     private val solicitacoes: SolicitacaoIngressoRepository,
     private val passwordEncoder: PasswordEncoder,
     private val autorizacao: AutorizacaoCondominioService,
-    private val imagens: ImagemService
+    private val imagens: ImagemService,
+    private val mapper: ContaMapper
 ) {
 
     private fun conta(): Usuario = usuarios.findById(requireNotNull(autorizacao.usuarioAtual().id)).orElseThrow()
 
-    fun resumo(): Map<String, Any?> {
+    fun resumo(): ContaDTOResponse {
         val usuario = conta()
         val id = requireNotNull(usuario.id)
         val meus = vinculos.findAllByUsuarioId(id).filter { it.status != StatusVinculo.ENCERRADO }.sortedBy { it.id }
         val papeisDe = meus.associate { v -> v.id to papeis.findAllByVinculoId(requireNotNull(v.id)).map { it.papel }.sorted() }
         val acessiveis = meus.filter { it.status == StatusVinculo.ATIVO && it.condominio.habilitado() }
+            .map { mapper.toCondominioResponse(it, papeisDe[it.id].orEmpty()) }
 
         val linhas = meus.flatMap { vinculo ->
-            val funcoes = papeisDe[vinculo.id].orEmpty()
             val situacao = when {
                 vinculo.condominio.statusVerificacao == StatusVerificacao.REJEITADO -> "Recusado"
                 vinculo.status == StatusVinculo.SUSPENSO || !vinculo.condominio.habilitado() -> "Suspenso"
                 else -> "Aprovado"
             }
-            fun linha(unidade: Apartamento?) = linhaDeVinculo(
-                vinculo.id, vinculo.condominio, unidade,
-                unidade?.nomeDaUnidade() ?: descricaoSemUnidade(funcoes), funcoes.map { it.name }, situacao
-            )
-            val ocupadas = ocupacoes.findAllByVinculoIdAndFimEmIsNull(requireNotNull(vinculo.id))
-            if (ocupadas.isEmpty()) listOf(linha(null)) else ocupadas.map { linha(it.apartamento) }
+            val unidades = ocupacoes.findAllByVinculoIdAndFimEmIsNull(requireNotNull(vinculo.id)).map { it.apartamento }
+            (unidades.ifEmpty { listOf(null) }).map {
+                mapper.toVinculoResponse(vinculo.id, vinculo.condominio, it, papeisDe[vinculo.id].orEmpty(), situacao)
+            }
         }
         val pedidos = solicitacoes.findAllByUsuarioId(id)
             .filter { it.status == StatusSolicitacao.PENDENTE || it.status == StatusSolicitacao.RECUSADA }
             .sortedByDescending { it.id }
             .distinctBy { Triple(it.condominio.id, it.papel, it.alvo) }
             .map {
-                linhaDeVinculo(
-                    null, it.condominio, it.apartamento, it.apartamento?.nomeDaUnidade() ?: "Portaria",
-                    listOf(it.papel.name), if (it.status == StatusSolicitacao.PENDENTE) "Aguardando" else "Recusado"
-                )
+                val situacao = if (it.status == StatusSolicitacao.PENDENTE) "Aguardando" else "Recusado"
+                mapper.toVinculoResponse(null, it.condominio, it.apartamento, listOf(it.papel), situacao)
             }
 
-        val fotografia = imagens.buscarPessoal(TipoDonoImagem.USUARIO, id)
-
-        return linkedMapOf(
-            "temFoto" to (fotografia != null), "fotoUrl" to fotografia?.let { CAMINHO_FOTO_DO_PERFIL },
-            "fotoVersao" to fotografia?.sha256,
-            "id" to id, "nome" to usuario.nome, "email" to usuario.email, "telefone" to usuario.telefone,
-            "foto" to usuario.foto, "avisosAtivos" to usuario.avisosAtivos.toString(),
-            "papelGlobal" to if (usuario.ehAdminPlataforma()) "ADMIN" else "USUARIO",
-            "condominioId" to acessiveis.firstOrNull()?.condominio?.id,
-            "condominios" to acessiveis.map {
-                mapOf(
-                    "id" to it.condominio.id, "nome" to it.condominio.nome,
-                    "papeis" to papeisDe[it.id].orEmpty().map { p -> p.name },
-                    "statusVerificacao" to it.condominio.statusVerificacao.name
-                )
-            },
-            "vinculos" to linhas + pedidos
-        )
-    }
-
-    private fun linhaDeVinculo(
-        vinculoId: Long?, condominio: Condominio, unidade: Apartamento?, descricao: String,
-        funcoes: List<String>, situacao: String
-    ): Map<String, Any?> = linkedMapOf(
-        "vinculoId" to vinculoId, "condominioId" to condominio.id, "condominio" to condominio.nome,
-        "apartamentoId" to unidade?.id, "unidade" to descricao, "papeis" to funcoes, "status" to situacao
-    )
-
-    private fun descricaoSemUnidade(funcoes: List<PapelCondominio>) = when {
-        PapelCondominio.SINDICO in funcoes -> "Administração"
-        PapelCondominio.PORTARIA in funcoes -> "Portaria"
-        else -> "Sem unidade"
+        return mapper.toResponse(usuario, imagens.buscarPessoal(TipoDonoImagem.USUARIO, id), acessiveis, linhas + pedidos)
     }
 
     fun atualizarPerfil(nome: String?, telefone: String?, foto: String?, avisosAtivos: String?) {

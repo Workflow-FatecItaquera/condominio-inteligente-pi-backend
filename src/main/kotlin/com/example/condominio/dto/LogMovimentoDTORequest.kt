@@ -1,5 +1,6 @@
 package com.example.condominio.dto
 
+import com.example.condominio.model.Dispositivo
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
@@ -8,7 +9,7 @@ import java.time.LocalDateTime
 /** Campos enviados pelo equipamento. `id` e `receivedAt` são sempre produzidos pelo servidor. */
 data class LogMovimentoDTORequest(
     @field:NotBlank(message = "O campo deviceId precisa ser preenchido")
-    @field:Pattern(regexp = FORMATO_DEVICE_ID, message = "deviceId em formato inválido")
+    @field:Pattern(regexp = Dispositivo.FORMATO_DEVICE_ID, message = "deviceId em formato inválido")
     val deviceId: String = "",
 
     @field:NotBlank(message = "O campo eventType precisa ser preenchido")

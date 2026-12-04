@@ -17,5 +17,5 @@ class ProdutoIoTController(private val service: ProdutoIoTService, private val m
 
     @Operation(summary = "Lista os produtos conhecidos")
     @GetMapping
-    fun listar() = service.catalogo().map(mapper::produto)
+    fun listar() = service.catalogo().map(mapper::toProdutoResponse)
 }

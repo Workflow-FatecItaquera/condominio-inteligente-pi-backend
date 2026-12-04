@@ -8,7 +8,7 @@ import java.time.Instant
 
 @Component
 class VisitanteMapper {
-    fun resposta(p: Visitante, historico: List<Visita>, agora: Instant, podeEditar: Boolean): VisitanteDTOResponse {
+    fun toResponse(p: Visitante, historico: List<Visita>, agora: Instant, podeEditar: Boolean): VisitanteDTOResponse {
         // Entrada aberta primeiro; depois a autorização mais próxima e o último histórico visível.
         val atual = historico.filter { it.status == ENTRADA_REGISTRADA }.maxByOrNull { it.entradaEm!! }
             ?: historico.filter { it.statusEm(agora) == AUTORIZADA }.minByOrNull { it.inicioPrevisto }

@@ -1,7 +1,10 @@
 package com.example.condominio.mapper
 
+import com.example.condominio.dto.AprovacaoDTOResponse
 import com.example.condominio.dto.CondominioDTORequest
 import com.example.condominio.dto.CondominioDTOResponse
+import com.example.condominio.dto.CondominioPublicoDTOResponse
+import com.example.condominio.dto.CondominioVerificacaoDTOResponse
 import com.example.condominio.dto.FormularioDTORequest
 import com.example.condominio.dto.RegistroDTOResponse
 import com.example.condominio.dto.caminhoFotoCondominio
@@ -87,4 +90,16 @@ class CondominioMapper {
         condominio.statusVerificacao == StatusVerificacao.REJEITADO -> "Recusado"
         else -> "Suspenso"
     }
+
+    fun toPublicoResponse(condominio: Condominio) = CondominioPublicoDTOResponse(
+        condominio.id, condominio.nome, condominio.bairro, condominio.cidade, condominio.uf
+    )
+
+    fun toVerificacaoResponse(condominio: Condominio) = CondominioVerificacaoDTOResponse(
+        condominio.id, condominio.nome, condominio.bairro, condominio.cidade, condominio.uf,
+        condominio.cnpj, condominio.criadoPor?.nome
+    )
+
+    fun toAprovacaoResponse(condominio: Condominio) =
+        AprovacaoDTOResponse(condominio.id, "condominios", "Verificar · ${condominio.nome}")
 }

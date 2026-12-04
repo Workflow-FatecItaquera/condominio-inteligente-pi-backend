@@ -45,7 +45,7 @@ class VisitanteService(
         val agora = Instant.now()
         val versoes = fotos.versoes(cid, TipoDonoImagem.VISITANTE, lista.map { it.id!! }).associate { it.donoId to it.sha256 }
         return lista.map {
-            val r = mapper.resposta(it, historicos[it.id].orEmpty(), agora, podeEditar(it, ctx))
+            val r = mapper.toResponse(it, historicos[it.id].orEmpty(), agora, podeEditar(it, ctx))
             val versao = versoes[it.id] ?: return@map r
             r.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, it.id!!), fotoVersao = versao)
         }
@@ -60,9 +60,12 @@ class VisitanteService(
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun cadastrar(cid: Long, dto: VisitanteDTORequest): VisitanteDTOResponse {
         val autor = acesso.exigir(cid, AUTORIZAR_VISITAS).vinculoObrigatorio()
-        val p = Visitante(autor.condominio, autor, dto.nome.trim(), dto.documento.trim(), dto.telefone, dto.email, dto.foto)
+        val p = Visitante(
+            condominio = autor.condominio, cadastradoPor = autor, nome = dto.nome.trim(),
+            documento = dto.documento.trim(), telefone = dto.telefone, email = dto.email, foto = dto.foto
+        )
         salvar(cid, p)
-        return mapper.resposta(p, emptyList(), Instant.now(), true)
+        return mapper.toResponse(p, emptyList(), Instant.now(), true)
     }
 
     private fun salvar(cid: Long, p: Visitante) {

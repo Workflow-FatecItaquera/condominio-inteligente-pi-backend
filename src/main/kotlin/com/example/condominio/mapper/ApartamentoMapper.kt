@@ -4,6 +4,7 @@ import com.example.condominio.dto.ApartamentoDTORequest
 import com.example.condominio.dto.ApartamentoDTOResponse
 import com.example.condominio.dto.FormularioDTORequest
 import com.example.condominio.dto.RegistroDTOResponse
+import com.example.condominio.dto.UnidadeDTOResponse
 import com.example.condominio.model.Apartamento
 import com.example.condominio.model.Condominio
 import org.springframework.stereotype.Component
@@ -52,4 +53,6 @@ class ApartamentoMapper {
         podeExcluir = gerencia,
         condominioId = apartamento.condominio.id
     )
+
+    fun toUnidadeResponse(apartamento: Apartamento) = UnidadeDTOResponse(apartamento.id, apartamento.nomeDaUnidade())
 }

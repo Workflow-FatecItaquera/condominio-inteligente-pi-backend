@@ -5,9 +5,6 @@ import com.example.condominio.model.StatusComando
 import com.example.condominio.model.TipoComando
 import java.time.Instant
 
-/** Corpo opcional. Autor, condomínio e equipamento vêm da sessão e da rota. */
-data class ComandoDTORequest(val visitaId: Long? = null)
-
 data class ComandoDTOResponse(
     val id: Long,
     val dispositivoId: Long,

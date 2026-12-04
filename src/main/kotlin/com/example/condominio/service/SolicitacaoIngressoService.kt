@@ -30,6 +30,13 @@ class SolicitacaoIngressoService(
     fun aceitaPedidos(condominio: Condominio) = condominio.active &&
         condominio.statusVerificacao == StatusVerificacao.VERIFICADO && condominio.visivelNaBusca
 
+    fun unidadesParaPedido(condominioId: Long): List<Apartamento> {
+        condominios.findByIdAndActiveTrue(condominioId)?.takeIf(::aceitaPedidos)
+            ?: throw naoEncontrado("Condomínio não encontrado")
+        return apartamentos.findAllByCondominioIdInAndActiveTrue(listOf(condominioId))
+            .sortedWith(compareBy({ it.bloco }, { it.numero }))
+    }
+
     /** Pedidos da própria conta e os dos condomínios que ela administra. */
     fun visiveis(): List<SolicitacaoIngresso> {
         val eu = requireNotNull(autorizacao.usuarioAtual().id)

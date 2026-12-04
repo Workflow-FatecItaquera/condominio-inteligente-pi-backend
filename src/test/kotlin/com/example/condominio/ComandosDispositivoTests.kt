@@ -225,7 +225,8 @@ class ComandosDispositivoTests : ApoioDeTeste() {
         val dispositivo = dispositivos.findById(idA).orElseThrow()
         val vinculo = vinculos.findAll().first { it.usuario.id == porteiroA.id }
         val antigo = comandos.save(ComandoDispositivo(
-            dispositivo, a, vinculo, ModoTransporte.MQTT, solicitadoEm = Instant.now().minusSeconds(120)
+            dispositivo = dispositivo, condominio = a, solicitadoPor = vinculo, transporte = ModoTransporte.MQTT,
+            solicitadoEm = Instant.now().minusSeconds(120)
         ))
         assertEquals("EXPIRADO", ler("/api/condominios/${a.id}/comandos/${antigo.id}", porteiroA)["status"].asText())
         assertEquals(StatusComando.EXPIRADO, comandos.findById(antigo.id!!).orElseThrow().status)

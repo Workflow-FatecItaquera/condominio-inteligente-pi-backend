@@ -29,21 +29,21 @@ class VisitaController(private val service: VisitaService) {
     fun autorizar(@PathVariable cid: Long, @Valid @RequestBody dto: VisitaDTORequest) = service.autorizar(cid, dto)
 
     @PostMapping("/{id}/cancelar")
-    fun cancelar(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody(required = false) dto: MotivoVisitaRequest?) =
+    fun cancelar(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody(required = false) dto: MotivoVisitaDTORequest?) =
         service.cancelar(cid, id, dto?.motivo)
 
     @PostMapping("/{id}/recusar")
-    fun recusar(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: MotivoVisitaRequest) =
+    fun recusar(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: MotivoVisitaDTORequest) =
         service.recusar(cid, id, dto.motivo)
 
     @PostMapping("/{id}/entrada")
-    fun entrada(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: CodigoVisitaRequest) =
+    fun entrada(@PathVariable cid: Long, @PathVariable id: Long, @Valid @RequestBody dto: CodigoVisitaDTORequest) =
         service.entrada(cid, id, dto.codigo)
 
     @PostMapping("/{id}/saida")
     fun saida(@PathVariable cid: Long, @PathVariable id: Long) = service.saida(cid, id)
 
     @PostMapping("/validar-codigo")
-    fun validar(@PathVariable cid: Long, @Valid @RequestBody dto: CodigoVisitaRequest) =
+    fun validar(@PathVariable cid: Long, @Valid @RequestBody dto: CodigoVisitaDTORequest) =
         service.validarCodigo(cid, dto.codigo)
 }

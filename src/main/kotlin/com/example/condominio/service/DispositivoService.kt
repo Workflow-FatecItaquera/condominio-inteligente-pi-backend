@@ -36,7 +36,7 @@ class DispositivoService(
 
     /** Autoriza um equipamento novo, ou um que até então só tinha aparecido no MQTT. */
     @Transactional
-    fun registrarNoEstoque(dados: DispositivoEstoqueRequest): Dispositivo {
+    fun registrarNoEstoque(dados: DispositivoEstoqueDTORequest): Dispositivo {
         autorizacao.exigirAdminPlataforma()
         val existente = repository.findByIdentificadorExterno(dados.identificadorExterno)
         if (existente != null && existente.statusAtivacao != StatusAtivacao.PENDENTE) {
@@ -44,7 +44,7 @@ class DispositivoService(
         }
         val serie = dados.numeroSerie.trim()
         if (repository.existsByNumeroSerie(serie)) throw conflito("Número de série já registrado")
-        val dispositivo = existente ?: Dispositivo(dados.identificadorExterno)
+        val dispositivo = existente ?: Dispositivo(identificadorExterno = dados.identificadorExterno)
         dados.nome?.trim()?.ifBlank { null }?.let { dispositivo.nome = it }
         dispositivo.numeroSerie = serie
         dispositivo.produto = produtos.lumenAccess()
@@ -55,7 +55,7 @@ class DispositivoService(
 
     /** Devolve o equipamento ao estoque, com código novo. Só assim ele muda de condomínio. */
     @Transactional
-    fun liberar(id: Long, dados: LiberacaoRequest): Dispositivo {
+    fun liberar(id: Long, dados: LiberacaoDTORequest): Dispositivo {
         autorizacao.exigirAdminPlataforma()
         val dispositivo = repository.findById(id).orElseThrow { naoEncontrado() }
         if (dispositivo.statusAtivacao == StatusAtivacao.PENDENTE) throw conflito("Registre o equipamento primeiro")
@@ -85,7 +85,7 @@ class DispositivoService(
     }
 
     @Transactional
-    fun ativar(condominioId: Long, dados: AtivacaoRequest): Dispositivo {
+    fun ativar(condominioId: Long, dados: AtivacaoDTORequest): Dispositivo {
         val vinculo = autorizacao.exigir(condominioId, CONFIGURAR_DISPOSITIVOS).vinculoObrigatorio()
         val dispositivo = repository.findByIdentificadorExterno(dados.identificadorExterno)
         val resumo = dispositivo?.codigoAtivacaoHash
@@ -104,12 +104,12 @@ class DispositivoService(
         dados.nome?.trim()?.ifBlank { null }?.let { dispositivo.nome = it }
         dados.localizacao?.trim()?.ifBlank { null }?.let { dispositivo.localizacao = it }
         val salvo = repository.saveAndFlush(dispositivo)
-        ativacoes.save(AtivacaoDispositivo(salvo, vinculo.condominio, vinculo))
+        ativacoes.save(AtivacaoDispositivo(dispositivo = salvo, condominio = vinculo.condominio, ativadoPor = vinculo))
         return salvo
     }
 
     @Transactional
-    fun configurar(condominioId: Long, id: Long, dados: DispositivoConfiguracaoRequest): Dispositivo {
+    fun configurar(condominioId: Long, id: Long, dados: DispositivoConfiguracaoDTORequest): Dispositivo {
         autorizacao.exigir(condominioId, CONFIGURAR_DISPOSITIVOS)
         val dispositivo = doCondominio(condominioId, id)
         dispositivo.nome = dados.nome.trim()
@@ -139,7 +139,7 @@ class DispositivoService(
     fun registrarContato(deviceId: String, mac: String, ip: String, quando: Instant): Dispositivo? {
         val dispositivo = repository.findByIdentificadorExterno(deviceId)
             ?: if (repository.countByStatusAtivacao(StatusAtivacao.PENDENTE) >= limitePendentes) null
-            else repository.save(Dispositivo(deviceId))
+            else repository.save(Dispositivo(identificadorExterno = deviceId))
         dispositivo?.let { repository.registrarContato(requireNotNull(it.id), quando, mac, ip) }
         return dispositivo
     }

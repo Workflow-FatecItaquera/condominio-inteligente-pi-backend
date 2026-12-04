@@ -47,7 +47,10 @@ class ComandoDispositivoService(
         }
 
         var comando = repository.save(
-            ComandoDispositivo(dispositivo, vinculo.condominio, vinculo, transporte.modo, visitaId)
+            ComandoDispositivo(
+                dispositivo = dispositivo, condominio = vinculo.condominio, solicitadoPor = vinculo,
+                transporte = transporte.modo, visitaId = visitaId
+            )
         )
         transporte.indisponibilidade()?.let { return falhar(comando, it, DesfechoDoPedido.BLOQUEADO) }
         try {

@@ -23,5 +23,3 @@ data class EventoDispositivoDTOResponse(
     /** Sempre falso: qualquer imagem exibida junto do evento é demonstrativa. */
     val imagemReal: Boolean = false
 )
-
-data class PaginaDTOResponse<T>(val content: List<T>, val total: Long)

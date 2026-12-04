@@ -104,7 +104,10 @@ class ImagemService(
         val hash = MessageDigest.getInstance("SHA-256").digest(dados).joinToString("") { "%02x".format(it) }
         val atual = imagens.findByTipoDonoAndDonoId(tipo, donoId)
         if (atual == null) {
-            return Salva(imagens.saveAndFlush(ImagemArmazenada(condominio, tipo, donoId, formato, dados.size, hash, dados)), true)
+            return Salva(imagens.saveAndFlush(ImagemArmazenada(
+                condominio = condominio, tipoDono = tipo, donoId = donoId, contentType = formato,
+                tamanho = dados.size, sha256 = hash, dados = dados
+            )), true)
         }
         atual.contentType = formato
         atual.tamanho = dados.size

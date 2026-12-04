@@ -34,7 +34,7 @@ class VisitaService(
         val unidades = acesso.unidadesProprias(ctx)
         return comFotos(cid, visitas.listar(cid, cid in escopo.condominios, escopo.unidades, apartamentoId, visitanteId, de, ate)
             .filter { status == null || it.statusEm(agora) == status }
-            .map { mapper.resposta(it, podeVerCodigo(ctx, it, unidades), agora) })
+            .map { mapper.toResponse(it, podeVerCodigo(ctx, it, unidades), agora) })
     }
 
     fun buscarNoCondominio(condominioId: Long, visitaId: Long): Visita? {
@@ -45,16 +45,16 @@ class VisitaService(
     }
 
     fun obter(cid: Long, id: Long): VisitaDTOResponse =
-        resposta(cid, buscarNoCondominio(cid, id) ?: throw naoEncontrado())
+        montarResposta(cid, buscarNoCondominio(cid, id) ?: throw naoEncontrado())
 
     private fun podeVerCodigo(ctx: ContextoAcesso, v: Visita, unidades: Set<Long>): Boolean =
         SINDICO in ctx.papeis || v.apartamento.id in unidades ||
             (PORTARIA !in ctx.papeis && v.autorizadoPor.id == ctx.vinculoObrigatorio().id)
 
-    private fun resposta(cid: Long, visita: Visita): VisitaDTOResponse {
+    private fun montarResposta(cid: Long, visita: Visita): VisitaDTOResponse {
         val ctx = acesso.exigir(cid, CONSULTAR_VISITAS)
         acesso.exigirUnidade(cid, visita.apartamento, CONSULTAR_VISITAS)
-        return comFoto(cid, mapper.resposta(visita, podeVerCodigo(ctx, visita, acesso.unidadesProprias(ctx)), Instant.now()))
+        return comFoto(cid, mapper.toResponse(visita, podeVerCodigo(ctx, visita, acesso.unidadesProprias(ctx)), Instant.now()))
     }
 
     private fun versoesDasFotos(cid: Long, visitantes: List<Long>): Map<Long, String> =
@@ -86,8 +86,13 @@ class VisitaService(
         if (fim <= inicio || fim <= agora) throw requisicaoInvalida("Fim deve ser futuro e posterior ao início")
         val autor = ctx.vinculoObrigatorio()
         val codigo = buildString { repeat(20) { append(alfabeto[sorteio.nextInt(alfabeto.length)]) } }
-        val v = visitas.save(Visita(autor.condominio, p, ap, autor, inicio, fim, codigo))
-        return comFoto(cid, mapper.resposta(v, podeVerCodigo(ctx, v, acesso.unidadesProprias(ctx)), agora))
+        val v = visitas.save(
+            Visita(
+                condominio = autor.condominio, visitante = p, apartamento = ap, autorizadoPor = autor,
+                inicioPrevisto = inicio, fimPrevisto = fim, codigo = codigo
+            )
+        )
+        return comFoto(cid, mapper.toResponse(v, podeVerCodigo(ctx, v, acesso.unidadesProprias(ctx)), agora))
     }
 
     fun esperadas(condominioId: Long, data: LocalDate): List<Visita> = agenda(condominioId, data)
@@ -102,11 +107,11 @@ class VisitaService(
             .filter { it.statusEm(agora) in setOf(AUTORIZADA, ENTRADA_REGISTRADA, FINALIZADA) }
     }
 
-    fun consultarEsperadas(cid: Long, data: LocalDate?): List<VisitaEsperadaDTO> {
+    fun consultarEsperadas(cid: Long, data: LocalDate?): List<VisitaEsperadaDTOResponse> {
         val lista = agenda(cid, data)
         val versoes = versoesDasFotos(cid, lista.map { it.visitante.id!! })
         return lista.map {
-            val e = mapper.esperada(it)
+            val e = mapper.toEsperadaResponse(it)
             val pid = it.visitante.id!!
             val versao = versoes[pid] ?: return@map e
             e.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, pid), fotoVersao = versao)
@@ -127,7 +132,7 @@ class VisitaService(
         exigirEstado(v, AUTORIZADA)
         v.status = CANCELADA
         v.motivo = motivo?.trim()?.takeIf { it.isNotEmpty() }
-        return comFoto(cid, mapper.resposta(v, podeVerCodigo(ctx, v, unidades), Instant.now()))
+        return comFoto(cid, mapper.toResponse(v, podeVerCodigo(ctx, v, unidades), Instant.now()))
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -138,7 +143,7 @@ class VisitaService(
         if (motivo.isNullOrBlank()) throw requisicaoInvalida("Informe o motivo da recusa")
         v.motivo = motivo.trim()
         v.status = RECUSADA
-        return resposta(cid, v)
+        return montarResposta(cid, v)
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -146,7 +151,7 @@ class VisitaService(
         val ctx = acesso.exigir(cid, REGISTRAR_ACESSO)
         val v = visitas.bloquear(cid, id) ?: throw naoEncontrado()
         registrarEntrada(v, codigo, ctx)
-        return resposta(cid, v)
+        return montarResposta(cid, v)
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -161,7 +166,7 @@ class VisitaService(
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun validarCodigo(cid: Long, codigo: String) = resposta(cid, registrarEntradaPorCodigo(cid, codigo))
+    fun validarCodigo(cid: Long, codigo: String) = montarResposta(cid, registrarEntradaPorCodigo(cid, codigo))
 
     private fun registrarEntrada(v: Visita, codigo: String, ctx: ContextoAcesso) {
         val agora = Instant.now()
@@ -181,6 +186,6 @@ class VisitaService(
         v.saidaRegistradaPor = ctx.vinculoObrigatorio()
         v.saidaEm = Instant.now()
         v.status = FINALIZADA
-        return resposta(cid, v)
+        return montarResposta(cid, v)
     }
 }

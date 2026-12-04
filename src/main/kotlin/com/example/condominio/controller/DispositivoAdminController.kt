@@ -1,7 +1,7 @@
 package com.example.condominio.controller
 
-import com.example.condominio.dto.DispositivoEstoqueRequest
-import com.example.condominio.dto.LiberacaoRequest
+import com.example.condominio.dto.DispositivoEstoqueDTORequest
+import com.example.condominio.dto.LiberacaoDTORequest
 import com.example.condominio.mapper.DispositivoMapper
 import com.example.condominio.model.StatusAtivacao
 import com.example.condominio.service.DispositivoService
@@ -25,11 +25,11 @@ class DispositivoAdminController(private val service: DispositivoService, privat
 
     @Operation(summary = "Registra um equipamento e o seu código de ativação")
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    fun registrar(@Valid @RequestBody dados: DispositivoEstoqueRequest) =
+    fun registrar(@Valid @RequestBody dados: DispositivoEstoqueDTORequest) =
         mapper.toResponse(service.registrarNoEstoque(dados))
 
     @Operation(summary = "Libera um equipamento para nova ativação, com outro código")
     @PostMapping("/{id}/liberar")
-    fun liberar(@PathVariable id: Long, @Valid @RequestBody dados: LiberacaoRequest) =
+    fun liberar(@PathVariable id: Long, @Valid @RequestBody dados: LiberacaoDTORequest) =
         mapper.toResponse(service.liberar(id, dados))
 }
