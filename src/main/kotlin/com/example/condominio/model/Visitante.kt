@@ -20,22 +20,22 @@ data class Visitante(
     val cadastradoPor: VinculoCondominio? = null,
 
     @Column(length = 100, nullable = false)
-    var nome: String = "",
+    val nome: String = "",
 
     @Column(length = 20, nullable = false)
-    var documento: String = "",
+    val documento: String = "",
 
     @Column(length = 20)
-    var telefone: String? = null,
+    val telefone: String? = null,
 
     @Column(length = 100)
-    var email: String? = null,
+    val email: String? = null,
 
     @Column(length = 255)
-    var foto: String? = null,
+    val foto: String? = null,
 
     @Column(nullable = false)
-    var active: Boolean = true,
+    val active: Boolean = true,
 
     @Column(nullable = false, updatable = false)
     val dataRegistro: LocalDateTime = LocalDateTime.now(),

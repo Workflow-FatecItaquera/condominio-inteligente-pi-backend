@@ -38,6 +38,7 @@ class VisitasMultiTenantTests {
     @Autowired private lateinit var usuarios: UsuarioRepository
     @Autowired private lateinit var vinculos: VinculoService
     @Autowired private lateinit var visitas: VisitaRepository
+    @Autowired private lateinit var visitantes: VisitanteRepository
     @Autowired private lateinit var jdbc: JdbcTemplate
     private lateinit var mvc: MockMvc
     private lateinit var a: Condominio
@@ -115,6 +116,29 @@ class VisitasMultiTenantTests {
 
     private fun visita(p: Long = pessoa(), unidade: Apartamento = ap, token: String = morador, periodo: String = "") =
         http(201, "POST", "$base/visitas", token, pedido(p, unidade, periodo))
+
+    @Test
+    fun edicaoEExclusaoLogicaPreservamAutoriaERegistro() {
+        val id = pessoa()
+        val alvo = "$base/visitantes/$id"
+        val antes = visitantes.findById(id).orElseThrow()
+        val doc = "E" + UUID.randomUUID().toString().take(12)
+        http(200, "PUT", alvo, morador,
+            """{"nome":" Nome novo ","documento":"$doc","telefone":"11999990000","email":"v@example.test"}""")
+        val depois = visitantes.findById(id).orElseThrow()
+        assertEquals(listOf("Nome novo", doc, "11999990000", "v@example.test", null),
+            listOf(depois.nome, depois.documento, depois.telefone, depois.email, depois.foto))
+        assertEquals(antes.cadastradoPor!!.id, depois.cadastradoPor!!.id)
+        assertEquals(antes.condominio.id, depois.condominio.id)
+        assertEquals(antes.dataRegistro, depois.dataRegistro)
+        assertTrue(depois.active)
+        val total = visitantes.count()
+        http(200, "DELETE", alvo, morador)
+        val apagado = visitantes.findById(id).orElseThrow()
+        assertFalse(apagado.active)
+        assertEquals("Nome novo", apagado.nome)
+        assertEquals(total, visitantes.count())
+    }
 
     @Test
     fun cadastroDuplicidadeEdicaoBuscaEArquivamento() {

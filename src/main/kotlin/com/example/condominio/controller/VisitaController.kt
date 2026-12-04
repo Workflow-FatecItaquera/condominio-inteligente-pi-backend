@@ -18,15 +18,15 @@ import java.time.LocalDate
 @RequestMapping("/api/condominios/{cid}/visitas")
 class VisitaController(private val service: VisitaService) {
     @GetMapping
-    fun listar(@PathVariable cid: Long, @RequestParam status: StatusVisita?, @RequestParam apartamentoId: Long?,
+    fun lerTodos(@PathVariable cid: Long, @RequestParam status: StatusVisita?, @RequestParam apartamentoId: Long?,
                @RequestParam visitanteId: Long?, @RequestParam de: Instant?, @RequestParam ate: Instant?) =
-        service.listar(cid, status, apartamentoId, visitanteId, de, ate)
+        service.lerTodos(cid, status, apartamentoId, visitanteId, de, ate)
 
     @GetMapping("/esperadas")
     fun esperadas(@PathVariable cid: Long, @RequestParam data: LocalDate?) = service.consultarEsperadas(cid, data)
 
     @GetMapping("/{id}")
-    fun obter(@PathVariable cid: Long, @PathVariable id: Long) = service.obter(cid, id)
+    fun lerPorId(@PathVariable cid: Long, @PathVariable id: Long) = service.lerPorId(cid, id)
 
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     fun autorizar(@PathVariable cid: Long, @Valid @RequestBody dto: VisitaDTORequest) = service.autorizar(cid, dto)

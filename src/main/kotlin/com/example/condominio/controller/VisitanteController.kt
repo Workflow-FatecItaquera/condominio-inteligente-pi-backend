@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/condominios/{cid}/visitantes")
 class VisitanteController(private val service: VisitanteService) {
     @GetMapping
-    fun listar(@PathVariable cid: Long, @RequestParam(defaultValue = "") q: String) = service.listar(cid, q)
+    fun lerTodos(@PathVariable cid: Long, @RequestParam(defaultValue = "") q: String) = service.lerTodos(cid, q)
 
     @GetMapping("/{id}")
-    fun obter(@PathVariable cid: Long, @PathVariable id: Long) = service.obter(cid, id)
+    fun lerPorId(@PathVariable cid: Long, @PathVariable id: Long) = service.lerPorId(cid, id)
 
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     fun cadastrar(@PathVariable cid: Long, @Valid @RequestBody dto: VisitanteDTORequest) = service.cadastrar(cid, dto)
@@ -29,7 +29,7 @@ class VisitanteController(private val service: VisitanteService) {
         service.atualizar(cid, id, dto)
 
     @DeleteMapping("/{id}")
-    fun arquivar(@PathVariable cid: Long, @PathVariable id: Long) = service.arquivar(cid, id)
+    fun apagar(@PathVariable cid: Long, @PathVariable id: Long) = service.apagar(cid, id)
 }
 
 @Hidden

@@ -1,25 +1,47 @@
 package com.example.condominio.mapper
 
 import com.example.condominio.dto.*
-import com.example.condominio.model.Visita
+import com.example.condominio.model.*
 import org.springframework.stereotype.Component
 import java.time.Instant
 
 @Component
 class VisitaMapper {
-    fun toResponse(v: Visita, agora: Instant): VisitaDTOResponse {
-        val p = v.visitante
-        val ap = v.apartamento
-        return VisitaDTOResponse(v.id!!, v.condominio.id!!, PessoaVisitanteDTOResponse(p.id!!, p.nome, p.documento, p.foto),
-            p.nome, ap.id!!, ap.bloco, ap.numero, "${ap.bloco} ${ap.numero}", v.autorizadoPor.usuario.nome,
-            v.inicioPrevisto, v.fimPrevisto, v.statusEm(agora),
-            v.entradaEm, v.saidaEm, v.motivo)
+    fun toModel(
+        autor: VinculoCondominio, visitante: Visitante, apartamento: Apartamento,
+        inicio: Instant, fim: Instant, codigo: String
+    ) = Visita(
+        condominio = autor.condominio, visitante = visitante, apartamento = apartamento, autorizadoPor = autor,
+        inicioPrevisto = inicio, fimPrevisto = fim, codigo = codigo
+    )
+
+    fun toResponse(visita: Visita, agora: Instant, versaoDaFoto: String? = null): VisitaDTOResponse {
+        val visitante = visita.visitante
+        val apartamento = visita.apartamento
+        val condominioId = visita.condominio.id!!
+        val pessoa = PessoaVisitanteDTOResponse(
+            visitante.id!!, visitante.nome, visitante.documento, visitante.foto,
+            temFoto = versaoDaFoto != null,
+            fotoUrl = versaoDaFoto?.let { caminhoFotoVisitante(condominioId, visitante.id!!) },
+            fotoVersao = versaoDaFoto
+        )
+        return VisitaDTOResponse(visita.id!!, condominioId, pessoa,
+            visitante.nome, apartamento.id!!, apartamento.bloco, apartamento.numero,
+            "${apartamento.bloco} ${apartamento.numero}", visita.autorizadoPor.usuario.nome,
+            visita.inicioPrevisto, visita.fimPrevisto, visita.statusEm(agora),
+            visita.entradaEm, visita.saidaEm, visita.motivo)
     }
 
-    fun toEsperadaResponse(v: Visita): VisitaEsperadaDTOResponse {
-        val ap = v.apartamento
-        return VisitaEsperadaDTOResponse(v.id!!, v.visitante.id!!, v.visitante.nome, v.visitante.foto,
-            ap.id!!, ap.bloco, ap.numero, "${ap.bloco} ${ap.numero}", v.autorizadoPor.usuario.nome,
-            v.inicioPrevisto, v.fimPrevisto, v.statusEm(Instant.now()), v.entradaEm, v.saidaEm)
+    fun toEsperadaResponse(visita: Visita, versaoDaFoto: String? = null): VisitaEsperadaDTOResponse {
+        val visitante = visita.visitante
+        val apartamento = visita.apartamento
+        return VisitaEsperadaDTOResponse(visita.id!!, visitante.id!!, visitante.nome, visitante.foto,
+            apartamento.id!!, apartamento.bloco, apartamento.numero,
+            "${apartamento.bloco} ${apartamento.numero}", visita.autorizadoPor.usuario.nome,
+            visita.inicioPrevisto, visita.fimPrevisto, visita.statusEm(Instant.now()),
+            visita.entradaEm, visita.saidaEm,
+            temFoto = versaoDaFoto != null,
+            fotoUrl = versaoDaFoto?.let { caminhoFotoVisitante(visita.condominio.id!!, visitante.id!!) },
+            fotoVersao = versaoDaFoto)
     }
 }

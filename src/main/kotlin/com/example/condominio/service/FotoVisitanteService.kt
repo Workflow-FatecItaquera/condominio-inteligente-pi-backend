@@ -13,26 +13,26 @@ import org.springframework.web.multipart.MultipartFile
 @Service
 @Transactional(readOnly = true)
 class FotoVisitanteService(
-    private val pessoas: VisitanteRepository, private val cadastro: VisitanteService,
+    private val visitanteRepository: VisitanteRepository, private val visitanteService: VisitanteService,
     private val imagens: ImagemService, private val acesso: AcessoVisitas
 ) {
     fun obter(cid: Long, id: Long): ImagemArmazenada {
-        val ctx = acesso.exigir(cid, CONSULTAR_VISITAS)
-        val p = pessoas.findByIdAndCondominioIdAndActiveTrue(id, cid) ?: throw naoEncontrado()
-        cadastro.exigirVisivel(p, ctx, acesso.escopo())
+        val contexto = acesso.exigir(cid, CONSULTAR_VISITAS)
+        val visitante = visitanteRepository.findByIdAndCondominioIdAndActiveTrue(id, cid) ?: throw naoEncontrado()
+        visitanteService.exigirVisivel(visitante, contexto, acesso.escopo())
         return imagens.buscar(cid, TipoDonoImagem.VISITANTE, id) ?: throw naoEncontrado("Visitante sem fotografia")
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun enviar(cid: Long, id: Long, arquivo: MultipartFile): ImagemService.Salva {
-        val p = cadastro.paraEdicao(cid, id)
+        val visitante = visitanteService.paraEdicao(cid, id)
         imagens.exigirTamanho(arquivo.size)
-        return imagens.salvar(p.condominio, TipoDonoImagem.VISITANTE, id, arquivo.bytes)
+        return imagens.salvar(visitante.condominio, TipoDonoImagem.VISITANTE, id, arquivo.bytes)
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun remover(cid: Long, id: Long) {
-        cadastro.paraEdicao(cid, id)
+        visitanteService.paraEdicao(cid, id)
         if (!imagens.remover(cid, TipoDonoImagem.VISITANTE, id)) throw naoEncontrado("Visitante sem fotografia")
     }
 }

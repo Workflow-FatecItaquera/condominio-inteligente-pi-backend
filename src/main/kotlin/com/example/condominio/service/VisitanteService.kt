@@ -14,66 +14,66 @@ import java.time.Instant
 @Service
 @Transactional(readOnly = true)
 class VisitanteService(
-    private val pessoas: VisitanteRepository, private val visitas: VisitaRepository,
+    private val repository: VisitanteRepository, private val visitaRepository: VisitaRepository,
     private val acesso: AcessoVisitas, private val mapper: VisitanteMapper,
-    private val fotos: ImagemArmazenadaRepository
+    private val imagemRepository: ImagemArmazenadaRepository
 ) {
-    fun listar(cid: Long, q: String): List<VisitanteDTOResponse> {
-        val ctx = acesso.exigir(cid, CONSULTAR_VISITAS)
+    fun lerTodos(cid: Long, q: String): List<VisitanteDTOResponse> {
+        val contexto = acesso.exigir(cid, CONSULTAR_VISITAS)
         val escopo = acesso.escopo()
-        val lista = pessoas.listar(cid, q.trim(), cid in escopo.condominios, ctx.vinculoObrigatorio().id!!, escopo.unidades)
-        return respostas(ctx, lista, escopo)
+        val visitantes = repository.listar(
+            cid, q.trim(), cid in escopo.condominios, contexto.vinculoObrigatorio().id!!, escopo.unidades)
+        return respostas(contexto, visitantes, escopo)
     }
 
-    fun obter(cid: Long, id: Long): VisitanteDTOResponse {
-        val ctx = acesso.exigir(cid, CONSULTAR_VISITAS)
-        val p = pessoas.findByIdAndCondominioIdAndActiveTrue(id, cid) ?: throw naoEncontrado()
+    fun lerPorId(cid: Long, id: Long): VisitanteDTOResponse {
+        val contexto = acesso.exigir(cid, CONSULTAR_VISITAS)
+        val visitante = repository.findByIdAndCondominioIdAndActiveTrue(id, cid) ?: throw naoEncontrado()
         val escopo = acesso.escopo()
-        exigirVisivel(p, ctx, escopo)
-        return respostas(ctx, listOf(p), escopo).single()
+        exigirVisivel(visitante, contexto, escopo)
+        return respostas(contexto, listOf(visitante), escopo).single()
     }
 
-    private fun podeEditar(p: Visitante, ctx: ContextoAcesso) =
-        p.cadastradoPor?.id == ctx.vinculoObrigatorio().id ||
-            PapelCondominio.PORTARIA in ctx.papeis || PapelCondominio.SINDICO in ctx.papeis
+    private fun podeEditar(visitante: Visitante, contexto: ContextoAcesso) =
+        visitante.cadastradoPor?.id == contexto.vinculoObrigatorio().id ||
+            PapelCondominio.PORTARIA in contexto.papeis || PapelCondominio.SINDICO in contexto.papeis
 
-    private fun respostas(ctx: ContextoAcesso, lista: List<Visitante>, escopo: EscopoUnidades): List<VisitanteDTOResponse> {
-        if (lista.isEmpty()) return emptyList()
-        val cid = ctx.condominioId
-        val historicos = visitas.historico(cid, lista.map { it.id!! }, cid in escopo.condominios, escopo.unidades)
+    private fun respostas(
+        contexto: ContextoAcesso, visitantes: List<Visitante>, escopo: EscopoUnidades
+    ): List<VisitanteDTOResponse> {
+        if (visitantes.isEmpty()) return emptyList()
+        val cid = contexto.condominioId
+        val ids = visitantes.map { it.id!! }
+        val historicos = visitaRepository.historico(cid, ids, cid in escopo.condominios, escopo.unidades)
             .groupBy { it.visitante.id }
         val agora = Instant.now()
-        val versoes = fotos.versoes(cid, TipoDonoImagem.VISITANTE, lista.map { it.id!! }).associate { it.donoId to it.sha256 }
-        return lista.map {
-            val r = mapper.toResponse(it, historicos[it.id].orEmpty(), agora, podeEditar(it, ctx))
-            val versao = versoes[it.id] ?: return@map r
-            r.copy(temFoto = true, fotoUrl = caminhoFotoVisitante(cid, it.id!!), fotoVersao = versao)
+        val versoes = imagemRepository.versoes(cid, TipoDonoImagem.VISITANTE, ids).associate { it.donoId to it.sha256 }
+        return visitantes.map {
+            mapper.toResponse(it, historicos[it.id].orEmpty(), agora, podeEditar(it, contexto), versoes[it.id])
         }
     }
 
-    internal fun exigirVisivel(p: Visitante, ctx: ContextoAcesso, escopo: EscopoUnidades) {
-        if (ctx.condominioId in escopo.condominios || p.cadastradoPor?.id == ctx.vinculoObrigatorio().id) return
-        if (escopo.unidades.isEmpty() || !visitas.existsByCondominioIdAndVisitanteIdAndApartamentoIdIn(
-                ctx.condominioId, p.id!!, escopo.unidades)) throw acessoNegado()
+    internal fun exigirVisivel(visitante: Visitante, contexto: ContextoAcesso, escopo: EscopoUnidades) {
+        if (contexto.condominioId in escopo.condominios ||
+            visitante.cadastradoPor?.id == contexto.vinculoObrigatorio().id) return
+        if (escopo.unidades.isEmpty() || !visitaRepository.existsByCondominioIdAndVisitanteIdAndApartamentoIdIn(
+                contexto.condominioId, visitante.id!!, escopo.unidades)) throw acessoNegado()
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun cadastrar(cid: Long, dto: VisitanteDTORequest): VisitanteDTOResponse {
         val autor = acesso.exigir(cid, AUTORIZAR_VISITAS).vinculoObrigatorio()
-        val p = Visitante(
-            condominio = autor.condominio, cadastradoPor = autor, nome = dto.nome.trim(),
-            documento = dto.documento.trim(), telefone = dto.telefone, email = dto.email, foto = dto.foto
-        )
-        salvar(cid, p)
-        return mapper.toResponse(p, emptyList(), Instant.now(), true)
+        val visitante = salvar(cid, mapper.toModel(dto, autor))
+        return mapper.toResponse(visitante, emptyList(), Instant.now(), true)
     }
 
-    private fun salvar(cid: Long, p: Visitante) {
-        if (p.nome.length < 3 || p.documento.length < 5) throw requisicaoInvalida("Nome ou documento muito curto")
+    private fun salvar(cid: Long, visitante: Visitante): Visitante {
+        if (visitante.nome.length < 3 || visitante.documento.length < 5)
+            throw requisicaoInvalida("Nome ou documento muito curto")
         try {
-            val outro = pessoas.findByCondominioIdAndDocumento(cid, p.documento)
-            if (outro != null && outro.id != p.id) throw conflito("Documento já cadastrado")
-            pessoas.saveAndFlush(p)
+            val outro = repository.findByCondominioIdAndDocumento(cid, visitante.documento)
+            if (outro != null && outro.id != visitante.id) throw conflito("Documento já cadastrado")
+            return repository.saveAndFlush(visitante)
         } catch (e: DataIntegrityViolationException) {
             if (generateSequence<Throwable>(e) { it.cause }.any { it.message.orEmpty().contains("uk_visitante_documento", true) })
                 throw conflito("Documento já cadastrado")
@@ -82,32 +82,27 @@ class VisitanteService(
     }
 
     internal fun paraEdicao(cid: Long, id: Long): Visitante {
-        val ctx = acesso.exigir(cid, AUTORIZAR_VISITAS)
-        val p = pessoas.bloquear(cid, id) ?: throw naoEncontrado()
-        if (!podeEditar(p, ctx)) throw acessoNegado()
-        return p
+        val contexto = acesso.exigir(cid, AUTORIZAR_VISITAS)
+        val visitante = repository.bloquear(cid, id) ?: throw naoEncontrado()
+        if (!podeEditar(visitante, contexto)) throw acessoNegado()
+        return visitante
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun atualizar(cid: Long, id: Long, dto: VisitanteDTORequest): VisitanteDTOResponse {
-        val p = paraEdicao(cid, id)
-        p.nome = dto.nome.trim()
-        p.documento = dto.documento.trim()
-        p.telefone = dto.telefone
-        p.email = dto.email
-        p.foto = dto.foto
-        salvar(cid, p)
-        return respostas(acesso.exigir(cid, AUTORIZAR_VISITAS), listOf(p), acesso.escopo()).single()
+        val visitante = salvar(cid, mapper.toModel(dto, paraEdicao(cid, id)))
+        return respostas(acesso.exigir(cid, AUTORIZAR_VISITAS), listOf(visitante), acesso.escopo()).single()
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun arquivar(cid: Long, id: Long) {
-        val p = paraEdicao(cid, id)
+    fun apagar(cid: Long, id: Long) {
+        val visitante = paraEdicao(cid, id)
         val agora = Instant.now()
-        if (visitas.historico(cid, listOf(id), true, emptySet()).any {
+        if (visitaRepository.historico(cid, listOf(id), true, emptySet()).any {
                 it.statusEm(agora) in StatusVisita.ANTES_DA_ENTRADA + StatusVisita.ENTRADA_REGISTRADA
             }) throw conflito("Visitante possui visita em aberto")
-        p.active = false
-        fotos.findByCondominioIdAndTipoDonoAndDonoId(cid, TipoDonoImagem.VISITANTE, id)?.let(fotos::delete)
+        repository.save(visitante.copy(active = false))
+        imagemRepository.findByCondominioIdAndTipoDonoAndDonoId(cid, TipoDonoImagem.VISITANTE, id)
+            ?.let(imagemRepository::delete)
     }
 }
