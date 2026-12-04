@@ -4,6 +4,7 @@ import com.example.condominio.dto.VisitanteDTORequest
 import com.example.condominio.security.acessoNegado
 import com.example.condominio.service.VisitanteService
 import io.swagger.v3.oas.annotations.Hidden
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*
 
 @RestController
 @Tag(name = "Visitantes")
+@SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/api/condominios/{cid}/visitantes")
 class VisitanteController(private val service: VisitanteService) {
     @GetMapping

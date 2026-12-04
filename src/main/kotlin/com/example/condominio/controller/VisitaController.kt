@@ -4,6 +4,7 @@ import com.example.condominio.dto.*
 import com.example.condominio.model.StatusVisita
 import com.example.condominio.service.VisitaService
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -13,6 +14,7 @@ import java.time.LocalDate
 
 @RestController
 @Tag(name = "Visitas")
+@SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/api/condominios/{cid}/visitas")
 class VisitaController(private val service: VisitaService) {
     @GetMapping
