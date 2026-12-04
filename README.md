@@ -8,6 +8,7 @@ API do Lume para gestão e automação condominial, em Kotlin e Spring Boot.
 
 ## Requisitos
 
+- IntelliJ IDEA ou terminal
 - JDK 17
 - Banco MariaDB (Alwaysdata) com o esquema já criado
 
@@ -34,7 +35,7 @@ No IntelliJ, abra esta pasta, selecione o JDK 17 e execute a função `main` de 
 
 Swagger: `http://localhost:8080/swagger-ui.html`
 
-Testes (banco em memória, sem tocar na Alwaysdata nem no broker):
+Testes (banco em memória e broker local, sem tocar na Alwaysdata nem no broker público):
 
 ```powershell
 .\gradlew.bat test
@@ -42,7 +43,13 @@ Testes (banco em memória, sem tocar na Alwaysdata nem no broker):
 
 ## Arduino (firmware original)
 
-No firmware, altere somente o nome e a senha do Wi-Fi. A configuração MQTT do `application.properties` já é compatível:
+No firmware, altere somente o nome e a senha do Wi-Fi (constantes `REDE_WIFI` e `SENHA_WIFI`). A configuração MQTT já vem pronta no `application.properties`:
+
+```properties
+app.mqtt.enabled=true
+app.mqtt.broker-url=tcp://broker.hivemq.com:1883
+app.mqtt.topic-events=condominio/+/eventos
+```
 
 | Item | Valor |
 | --- | --- |
@@ -58,7 +65,16 @@ Evento publicado pelo firmware:
 {"deviceId":"condominio-esp32-01","eventType":"MOTION_DETECTED","sensor":"PIR","macAddress":"AA:BB:CC:DD:EE:FF","ipAddress":"192.168.0.10","timestamp":"2026-12-03T20:15:30","cameraTriggered":true}
 ```
 
-O equipamento precisa estar ativado em um condomínio. As movimentações aparecem na central de portaria, e o botão de abertura (perfil Portaria) publica o comando.
+O equipamento é identificado pela constante `ID_DISPOSITIVO` do firmware, o mesmo identificador mostrado em **Equipamentos** (síndico) e na central de portaria. Ele precisa estar ativado em um condomínio.
+
+Para conferir uma movimentação:
+
+1. Inicie o backend e aguarde `Listener MQTT inscrito` no console.
+2. Ligue o equipamento e acione o sensor de presença.
+3. O console mostra `Evento MOTION_DETECTED do dispositivo condominio-esp32-01 gravado`.
+4. A movimentação aparece na central de portaria.
+
+Para demonstrar o comando, peça a abertura na central de portaria (perfil Portaria) e confirme: o LED que representa a trava acende por 3 segundos. O aplicativo informa apenas que o broker recebeu o pedido; o equipamento não devolve confirmação.
 
 O broker é público: use somente dados fictícios. O comando aciona apenas o LED do protótipo acadêmico; não ligue fechadura, portão ou outro atuador real. Evite deixar dois backends ligados ao mesmo banco, pois cada um grava o mesmo evento.
 
